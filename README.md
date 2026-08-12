@@ -110,7 +110,7 @@ So:
 | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **0** | The answer is on stdout. An **empty but present** store is a legitimate answer. A bare `diarie`, or `--help`/`--version`, also exits 0 — with the help on stdout. |
 | **1** | You asked wrong. A machine-readable `code` says how: `ENOSTORE` (no store here), `EUSAGE`, `EEXIST`, `ETWOSTORES`, `ELEGACY`, `ELOSSY`, `EPLUGINSTORE`.           |
-| **2** | It ran, and the answer is **no**: the store is unsound (`validate` found errors, or `ready --strict` on a store with dropped rows).                               |
+| **2** | It ran, and the answer is **no**: the store is unsound (`validate` found errors, or `ready --strict` on a store with dropped rows or dropped files).              |
 
 With `--json`, an error is a JSON object on **stdout**, not a message on stderr:
 
@@ -132,9 +132,14 @@ orientation is the answer in every mode. A **flag standing where a command belon
 `diarie --json ready` exits 1 with `EUSAGE`, because the command was given and would otherwise be
 silently discarded. `git --short status` refuses for the same reason.
 
-`ready --strict` exits 2 if the store is unsound: the loader rejected a field, a row survived but could
-not be made sense of, or the queue cannot be walked at all (nothing ready while work exists — everything
-claimed, or a cycle). Use it in a hook or CI step that must not proceed on a store it cannot trust.
+`ready --strict` exits 2 if the store is unsound: the loader rejected a field, a whole **file** went
+unread, a row survived but could not be made sense of, or the queue cannot be walked at all (nothing
+ready while work exists — everything claimed, or a cycle). Use it in a hook or CI step that must not
+proceed on a store it cannot trust.
+
+A file in `tasks/` that is not named `tasks-<slug>.yml` is one of those: `tasks_backlog.yml` is one
+keystroke from correct and nothing reads it, so its rows are missing from every count. Both readers
+name it, and `--strict` refuses. Prefix the name with a dot to keep a file there and have it ignored.
 
 `--strict` is about **the answer being trustworthy**, not about the store being well-formed. A dangling
 dep or a cycle that still leaves other work ready does not stop `ready` giving a correct answer, so it

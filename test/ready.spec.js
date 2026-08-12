@@ -329,7 +329,7 @@ describe('computeStats — the pinned key order', () => {
   it('emits total first, then ready and blocked, then the detail', () => {
     assert.deepEqual(
       Object.keys(computeStats([task({ id: 'T-1', status: 'pending', type: 'task' })])),
-      ['total', 'ready', 'blocked', 'stale', 'malformedDates', 'byStatus', 'byPriority', 'byType'],
+      ['total', 'ready', 'blocked', 'stale', 'malformedDates', 'byStatus', 'byPriority', 'byType']
     );
   });
 
@@ -347,7 +347,7 @@ describe('computeReady — the pinned key order', () => {
   it('emits ready first — the answer the caller came for', () => {
     assert.deepEqual(
       Object.keys(computeReady([task({ id: 'T-1', status: 'pending', type: 'task' })])),
-      ['ready', 'blocked', 'needsAttention'],
+      ['ready', 'blocked', 'needsAttention']
     );
   });
 });

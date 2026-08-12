@@ -92,6 +92,27 @@ function seedStore (dir, slug, body) {
   return dir;
 }
 
+/** One valid pending row — enough to make a dropped file cost the reader real work. */
+const ROW = 'tasks:\n  - id: T-1\n    title: a real pending row\n    status: pending\n    type: task\n';
+
+/**
+ * A store whose `tasks/` holds exactly the given files, VERBATIM names included.
+ *
+ * `seedStore` cannot do this job: it spells the filename itself (`tasks-${slug}.yml`), which
+ * is the one thing these cases need to get wrong on purpose.
+ *
+ * @param {TestContext} t
+ * @param {Record<string, string>} files
+ * @returns {string}
+ */
+function storeHolding (t, files) {
+  const dir = tmpDir(t, 'diarie-dropped-');
+  const tasks = join(dir, STORE, 'tasks');
+  mkdirSync(tasks, { recursive: true });
+  for (const [name, body] of Object.entries(files)) writeFileSync(join(tasks, name), body);
+  return dir;
+}
+
 /**
  * A store whose one row has a malformed REQUIRED field. `validate` calls this broken.
  *
@@ -1185,6 +1206,56 @@ describe('THE FOUNDING DEFECT, for a MALFORMED ROW: a --json consumer must never
     const dir = seedStore(tmpDir(t, 'diarie-clean-'), 'a',
       'tasks:\n  - id: T-1\n    title: fine\n    status: pending\n    type: task\n');
     const { code, out } = run(READY, ['--strict', '--json'], dir);
+    assert.equal(code, 0);
+    assert.equal(JSON.parse(out).warnings, undefined);
+  });
+});
+
+describe('A DROPPED FILE, not a dropped row — the founding defect through a rename typo', () => {
+  // `{"ready": []}` at exit 0 for a store holding real pending work, because one filename was
+  // `tasks_typo.yml` instead of `tasks-typo.yml`. Nothing on stdout, nothing on stderr, and
+  // `--strict` — the flag whose entire job is certifying the answer — also exited 0.
+  //
+  // Spawned rather than in-process because the `{code}` half is produced at the cli.js
+  // boundary; `doTheWork` cannot see it, which is what `test/commands.spec.js` covers instead.
+
+  it('ready --json no longer answers a bare empty partition', (t) => {
+    const { code, out } = run(READY, ['--json'], storeHolding(t, { 'tasks_typo.yml': ROW }));
+    const parsed = JSON.parse(out);
+
+    assert.equal(code, 0);
+    assert.deepEqual(parsed.ready, []);
+    // The answer is still empty — it HAS to be, the rows are genuinely unread. What changed is
+    // that the payload now says so, instead of being indistinguishable from an empty backlog.
+    assert.equal(parsed.warnings?.length, 1);
+    assert.match(parsed.warnings[0], /not matching tasks-\*\.yml/);
+  });
+
+  it('ready --strict exits 2: a dropped file makes the store unsound', (t) => {
+    assert.equal(run(READY, ['--strict'], storeHolding(t, { 'tasks_typo.yml': ROW })).code, 2);
+  });
+
+  it('…and still 2 when GOOD files sit beside it', (t) => {
+    // The likelier accident, and the one that was 100% silent on both streams.
+    const dir = storeHolding(t, { 'tasks-good.yml': ROW, 'tasks_typo.yml': ROW });
+    assert.equal(run(READY, ['--strict'], dir).code, 2);
+  });
+
+  it('validate REPORTS it but stays exit 0 — a deliberate asymmetry', (t) => {
+    // validate's exit 2 means "the store's CONTENT is invalid", and validate cannot lint a
+    // file it must not read. Reporting is its job here; refusing is `ready --strict`'s.
+    const { code, out } = run(VALIDATE, ['--json'], storeHolding(t, { 'tasks-good.yml': ROW, 'tasks_typo.yml': ROW }));
+    const parsed = JSON.parse(out);
+
+    assert.equal(code, 0);
+    assert.equal(parsed.clean, true);
+    assert.equal(parsed.warnings.length, 1);
+  });
+
+  it('a dot-prefixed name is the opt-out: silent, and --strict exits 0', (t) => {
+    const dir = storeHolding(t, { '.scratch.yml': ROW, 'tasks-good.yml': ROW });
+    const { code, out } = run(READY, ['--strict', '--json'], dir);
+
     assert.equal(code, 0);
     assert.equal(JSON.parse(out).warnings, undefined);
   });

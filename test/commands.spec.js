@@ -47,17 +47,30 @@ after(() => {
 });
 
 /**
+ * Write a throwaway store whose `tasks/` holds exactly the given files, VERBATIM names
+ * included — the mis-named-file cases need to spell a filename wrong on purpose.
+ *
+ * @param {Record<string, string>} files
+ * @returns {string}
+ */
+function storeHolding (files) {
+  const root = mkdtempSync(join(tmpdir(), 'diarie-cmd-'));
+  scratch.push(root);
+  mkdirSync(join(root, 'diarium', 'tasks'), { recursive: true });
+  for (const [name, body] of Object.entries(files)) {
+    writeFileSync(join(root, 'diarium', 'tasks', name), body, 'utf8');
+  }
+  return root;
+}
+
+/**
  * Write a throwaway store and return its root.
  *
  * @param {string} yaml The body of `tasks-backlog.yml`.
  * @returns {string}
  */
 function storeWith (yaml) {
-  const root = mkdtempSync(join(tmpdir(), 'diarie-cmd-'));
-  scratch.push(root);
-  mkdirSync(join(root, 'diarium', 'tasks'), { recursive: true });
-  writeFileSync(join(root, 'diarium', 'tasks', 'tasks-backlog.yml'), yaml, 'utf8');
-  return root;
+  return storeHolding({ 'tasks-backlog.yml': yaml });
 }
 
 describe('ready — doTheWork', () => {
@@ -162,20 +175,46 @@ describe('validate — doTheWork', () => {
     assert.match(result.errors[0] ?? '', /invalid YAML/);
   });
 
-  it('keeps NOTICES (stderr asides) apart from WARNINGS (part of the answer)', async () => {
-    // Two channels, deliberately not merged: a lint warning belongs in the --json
-    // payload, an aside about the store's shape does not. Collapsing them would hide a
-    // lint warning from every machine consumer.
-    const root = mkdtempSync(join(tmpdir(), 'diarie-cmd-'));
-    scratch.push(root);
-    mkdirSync(join(root, 'diarium', 'tasks'), { recursive: true });
-    writeFileSync(join(root, 'diarium', 'tasks', 'tasks_old.yml'), 'tasks: []\n', 'utf8');
-
-    const result = await validateWork({ root });
+  it('a mis-named file is a WARNING in the payload, not a stderr-only aside', async () => {
+    // It used to be pushed to a `notices` channel that went to stderr and was absent from
+    // `--json` — a dropped FILE reported only where no machine consumer looks.
+    const result = await validateWork({ root: storeHolding({ 'tasks_old.yml': 'tasks: []\n' }) });
 
     assert.equal(result.fileCount, 0);
-    assert.equal(result.notices.length, 1);
-    assert.match(result.notices[0] ?? '', /not matching tasks-\*\.yml/);
+    assert.equal(result.warnings.length, 1);
+    assert.match(result.warnings[0] ?? '', /not matching tasks-\*\.yml/);
+  });
+
+  it('…and it is reported even when GOOD files are present', async () => {
+    // THE BUG THIS CLOSES. The old predicate was `ignored.length && !names.length`, so the
+    // notice fired only for a store with ZERO readable files. A rename typo beside working
+    // files — by far the likelier accident — printed nothing on either stream and answered
+    // `{"clean": true, "errors": [], "warnings": []}`.
+    const result = await validateWork({
+      root: storeHolding({ 'tasks-good.yml': 'tasks: []\n', 'tasks_typo.yml': 'tasks: []\n' }),
+    });
+
+    assert.equal(result.fileCount, 1);
+    assert.equal(result.warnings.length, 1);
+    assert.match(result.warnings[0] ?? '', /tasks_typo\.yml/);
+  });
+
+  it('names the CONSEQUENCE and the opt-out, not just the fact', async () => {
+    // The house rule: a guard that DROPS a value must also REPORT it, naming what the
+    // reader loses. "(ignored)" said what the tool did, never what it cost.
+    const result = await validateWork({ root: storeHolding({ 'tasks_old.yml': 'tasks: []\n' }) });
+    const [message = ''] = result.warnings;
+
+    assert.match(message, /MISSING from every count/);
+    assert.match(message, /prefix a name with a dot/);
+  });
+
+  it('a dot-prefixed file is the opt-out, and stays silent', async () => {
+    const result = await validateWork({
+      root: storeHolding({ '.scratch.yml': 'tasks: []\n', 'tasks-good.yml': 'tasks: []\n' }),
+    });
+
+    assert.deepEqual(result.warnings, []);
   });
 });
 

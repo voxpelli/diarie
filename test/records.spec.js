@@ -315,8 +315,10 @@ describe('validate — the whole store, end to end', () => {
   });
 
   it('a stray entry is a WARNING in the payload, never a stderr-only aside', async () => {
-    // `notices` is stderr-only by design and absent from `--json`. A finding put there is
-    // invisible to every machine consumer — the whisper this package exists to stop.
+    // There is only one finding channel now, and it rides in `--json`. This test predates
+    // that: it was written to pin the stray-entry finding OFF a stderr-only `notices`
+    // channel, which no longer exists — the mis-named-file finding it once carried moved
+    // here too, and an empty whisper channel is a slot for the next one.
     const root = storeWhere(store => {
       mkdirSync(join(store, 'decisons'), { recursive: true });
     });
@@ -324,7 +326,6 @@ describe('validate — the whole store, end to end', () => {
     const result = await validateWork({ root });
 
     assert.deepEqual(result.errors, []);
-    assert.equal(result.notices.length, 0);
     assert.equal(result.warnings.length, 1);
     assert.match(result.warnings[0] ?? '', /unrecognized directory/);
   });
