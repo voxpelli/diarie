@@ -1259,6 +1259,19 @@ describe('A DROPPED FILE, not a dropped row — the founding defect through a re
     assert.equal(code, 0);
     assert.equal(JSON.parse(out).warnings, undefined);
   });
+
+  it('--filter --strict agrees, and there the exit code is the ONLY channel', (t) => {
+    // The two-flag cross, and the one that matters most: `--filter --json` is a flat ARRAY
+    // with nowhere to carry `warnings`, so a consumer sees the good row and NOTHING about the
+    // dropped file. `--strict` was once silently dead on this path; the suite below exists
+    // because `grep "filter.*strict"` over this file returned nothing.
+    const dir = storeHolding(t, { 'tasks-good.yml': ROW, 'tasks_typo.yml': ROW });
+    const { code, out } = run(READY, ['--filter', 'pending', '--strict', '--json'], dir);
+
+    assert.equal(code, 2);
+    // The payload really does carry no warning — that is the point, not an oversight.
+    assert.ok(Array.isArray(JSON.parse(out)));
+  });
 });
 
 describe('THE TWO-FLAG CROSS: --strict was DEAD under --filter, and the suite could not see it', () => {
