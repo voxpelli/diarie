@@ -144,7 +144,8 @@ sound like:
 ## Capabilities and Constraints
 
 A **library with a bin**: published to npm as `diarie` (MIT, ESM only, Node
-`^22.13.0 || >=24.0.0`) with both a `diarie` binary and importable exports
+`^22.22.2 || ^24.15.0 || >=26.0.0` — the range npm itself declares, tracked as
+policy rather than chosen) with both a `diarie` binary and importable exports
 (`diarie` and `diarie/schema`), so the same reader the CLI uses is available to
 a script or an agent.
 
@@ -180,9 +181,17 @@ Re-measured 2026-07-29: the current `0.3.2` still costs **80 packages / 10 MB**,
 so the reasoning holds today. The trigger is **0.4.x** — [PR
 \#47](https://github.com/voxpelli/markdown-or-chalk/pull/47), open at the time of
 writing — which drops `chalk` for `node:util`'s `styleText` and demotes `boxen`
-and `emphasize` to optional peer dependencies. Re-measure when it lands. Note it
-also raises `engines` to `^22.19.0 || >=24.5.0`, above diarie's current floor, so
-adopting it is a Node-support decision as well as a dependency one.
+and `emphasize` to optional peer dependencies. **The trigger has not fired:**
+`0.3.2` is still the published latest (re-checked 2026-08-12). Re-measure when
+0.4.x lands.
+
+The Node-support half of that trigger has since **evaporated, in the other
+direction**. It once read that 0.4.x raises `engines` to
+`^22.19.0 || >=24.5.0`, _above_ diarie's floor, making adoption a Node-support
+decision too. diarie's floor has since risen past it, so every Node version
+diarie supports already satisfies that range and adoption would be a dependency
+decision only. Recorded rather than deleted because a revival trigger that
+quietly loses a clause is a refusal nobody can re-examine.
 
 Until colour ships, every coloured terminal block on a brand surface is an
 editorial illustration of the token contract, not a screenshot.

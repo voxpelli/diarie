@@ -58,7 +58,7 @@
     "check": "run-p check:*",
     "check:ast-grep": "ast-grep scan --globs '!.design-sync/**' --globs '!.impeccable/**'",
     "check:ast-grep-test": "ast-grep test",
-    "check:installed-check": "installed-check -i @voxpelli/remark-preset -i npm-run-all2",
+    "check:installed-check": "installed-check",
     "check:knip": "knip",
     "check:lint": "eslint",
     "check:md": "remark . --quiet --frail --ignore-path .gitignore",

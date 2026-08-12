@@ -826,11 +826,17 @@ tasks:
       - "colored output follows the BRAND/DESIGN semantic contract: fosfor = exit 0 / `ready`, barnsten = exit 1 (asked wrong / stale), stampel = exit 2 (`validate` rejection), lavendel = blocked (waiting, not wrong)"
       - "color is opt-in to a TTY and honours NO_COLOR — never emitted into a pipe or a `--json` payload"
       - "the mapping is verified against cli.js's real exit-code taxonomy (vp-beads-cli) and VALID_STATUSES, never invented — a color that contradicts the exit code is worse than no color"
+      - "🚨 THE REVIVAL TRIGGER FOR THIS ROW LIVES IN PRODUCT.md, NOT HERE — recorded 2026-08-12 because a trigger stored outside the thing it revives can be disarmed by an unrelated doc edit, which nearly happened. PRODUCT.md's `Capabilities and Constraints` section carries the refusal (`lib/format.js` declined `markdown-or-chalk` at ~80 packages / ~10 MB, its `cli-highlight` dragging in `yargs@16` — the very thing `peowly` was chosen to avoid) and names the trigger: version 0.4.x, which drops `chalk` for `node:util`'s `styleText` and demotes `boxen`/`emphasize` to optional peers"
+      - "TRIGGER STATUS 2026-08-12: NOT FIRED. `npm view markdown-or-chalk version` is still `0.3.2`. Re-measure package count and size when 0.4.x publishes; do not adopt on the PR alone"
+      - "❌ THE NODE-SUPPORT CLAUSE OF THAT TRIGGER IS DEAD, and in the unexpected direction: PRODUCT.md used to add that 0.4.x raises `engines` to `^22.19.0 || >=24.5.0`, ABOVE diarie's floor, making adoption a Node-support decision as well. diarie's own floor has since risen to `^22.22.2 || ^24.15.0 || >=26.0.0`, which sits entirely INSIDE that range — so the obstacle evaporated by diarie moving, not by the dependency moving. Adoption is now a dependency decision only"
     description: >-
       BRAND.md and DESIGN.md define the accent palette AS the CLI's exit-code contract (the
       highlights have jobs). This row makes the running CLI honour that contract in its
       human-facing output, without ever colouring machine-facing (`--json`) content.
-    updated: '2026-07-18'
+      Amended 2026-08-12 to carry its own trigger status; the refusal itself stays in PRODUCT.md,
+      which is where this project keeps refusals, but the row no longer depends on someone
+      thinking to look there.
+    updated: '2026-08-12'
   - id: diarie-dlm
     title: diarie should lint decision files natively (frontmatter + markdown) so the gate travels
     status: pending
@@ -1212,23 +1218,32 @@ tasks:
     updated: '2026-07-20'
   - id: diarie-eng
     title: Reconsider bumping engines.node to the shared-config range, if newer Node APIs justify it
-    status: pending
+    status: completed
     type: task
     priority: low
     labels:
       - chore
     acceptance_criteria:
-      - "Today diarie declares `^22.13.0 || >=24.0.0`; `@voxpelli/remark-preset` (dev-only) declares the narrower `^22.22.2 || ^24.15.0 || >=26.0.0`. `check:installed-check` runs `--ignore @voxpelli/remark-preset` so a markdown linter does not dictate a published library's runtime support"
-      - "The bump is a CONSUMER-FACING narrowing (it drops Node 22.13-22.21 and 24.0-24.14), so it needs a reason of its own — a Node API diarie would actually use, not merely tidiness. Name the API in this row before acting"
-      - "If bumped: drop the `--ignore` from check:installed-check in the same change and confirm the gate goes green without it — the suppression exists only because of this gap"
-      - "Revival trigger: any Node feature landing in >=22.22 / >=24.15 that would simplify lib/ (candidates to watch rather than assume). No trigger, no bump"
+      - "AMENDED AND CLOSED 2026-08-12 — 🚨 THE BUMP ALREADY SHIPPED AND THIS ROW NEVER NOTICED. package.json:26 declares `^22.22.2 || ^24.15.0 || >=26.0.0`, which is exactly the range AC 1 below still calls `the narrower` one belonging to someone else. The row sat pending/low while the change it gates was done — the tracker misreporting its own backlog, in the repo that dogfoods it"
+      - "STALE PREMISE, left visible rather than rewritten: `Today diarie declares ^22.13.0 || >=24.0.0` — false since the bump. And it named only the `@voxpelli/remark-preset` ignore though the script also carried `-i npm-run-all2`, so the suppression was wider than the row that justified it"
+      - "AC 3 (drop the ignore in the same change) was NOT honoured at bump time; it is honoured by the commit closing this row. `check:installed-check` is now bare `installed-check`, and `npx installed-check` with no flags exits 0 with no output — verified 2026-08-12, so both `-i` flags were suppressing nothing"
+      - "AC 2 asked for a reason of its own, and there IS one — it is a POLICY, not a Node API: diarie's engines tracks npm's own declared range. Verified against the registry 2026-08-12, npm@12.0.2 declares `^22.22.2 || ^24.15.0 || >=26.0.0`, character-for-character diarie's. That is why the narrowing (dropping Node 25 entirely, 22.13-22.22.1 and 24.0-24.14) is defensible without naming an API: a tool installed by npm need not support Node versions npm itself refuses to run on"
+      - "SUPERSEDED, kept for the record: `Today diarie declares ^22.13.0 || >=24.0.0`; `@voxpelli/remark-preset` (dev-only) declares the narrower `^22.22.2 || ^24.15.0 || >=26.0.0`. `check:installed-check` runs `--ignore @voxpelli/remark-preset` so a markdown linter does not dictate a published library's runtime support"
+      - "SUPERSEDED: The bump is a CONSUMER-FACING narrowing (it drops Node 22.13-22.21 and 24.0-24.14), so it needs a reason of its own — a Node API diarie would actually use, not merely tidiness. Name the API in this row before acting"
+      - "SUPERSEDED: If bumped, drop the `--ignore` from check:installed-check in the same change and confirm the gate goes green without it — the suppression exists only because of this gap"
     description: >-
       Noted 2026-07-28 while adopting the shared configs. The engines conflict was resolved by
       ignoring the one dev-only package rather than by narrowing what consumers need, which is the
       right default for a published library — a lint preset's Node floor is CI's business, not a
       consumer's. But the wider range is not free either: it is the floor diarie's own code must
       stay inside. Worth revisiting when there is an actual API gain, never as housekeeping.
-    updated: '2026-07-28'
+      CLOSED 2026-08-12. The answer turned out not to be an API gain at all: engines TRACKS NPM'S
+      OWN RANGE as policy, which is a reason of a different kind than this row anticipated and a
+      better one — it does not go stale as APIs land. The narrowing it worried about is real and
+      announced. What this row actually demonstrates is a failure mode worth more than its own
+      subject: a row can be silently completed by a change that never mentions it, and no gate can
+      see that, because `check:tasks` is a bare `validate` and a stale-but-well-formed row is valid.
+    updated: '2026-08-12'
   - id: diarie-knp
     title: Remove the knip suppressions for @voxpelli/remark-preset once knip ships PR #1911
     status: pending
