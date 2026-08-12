@@ -2090,3 +2090,24 @@ tasks:
       SEQUENCING: this is the same defect the structured-diagnostics work exists to fix, seen from
       the loader's side. Do them together, or do this one second.
     updated: '2026-08-06'
+  - id: diarie-fxa
+    title: '`npm run fix` aborts before its two working fixers when an ast-grep invariant fires'
+    status: pending
+    type: task
+    priority: medium
+    labels:
+      - bug
+    acceptance_criteria:
+      - "MEASURED 2026-08-12. `fix` is `run-s fix:*`, `run-s` FAILS FAST, and the three fixers expand in lexical order: fix:ast-grep, fix:lint, fix:md. All EIGHT rules in .ast-grep/rules/ are `severity: error` (verified by grep, 8 of 8), so any diarie-invariant violation makes check:ast-grep exit non-zero and the two fixers that actually rewrite bytes never run"
+      - "IT IS LATENT, NOT ACTIVE, and that is why it has never been noticed: today `npm run check:ast-grep` exits 0. The warnings currently printed come from the OTHER ruleDir (@voxpelli/ast-grep-rules, warn-severity), not from the local error-severity eight. The first local violation anyone writes turns `npm run fix` into a no-op that reports the violation and fixes nothing else"
+      - "THE ORDERING IS THE BUG, NOT THE SCRIPT. fix:ast-grep was repaired on 2026-08-12 to forward its flag (it silently dropped `--update-all` before that; test/package.spec.js now guards the whole class). Forwarding correctly does not help here: 0 of 8 rules define a `fix:` key, so it still rewrites zero bytes while retaining the power to abort"
+      - "OPTIONS, none chosen: (a) `run-s --continue-on-error fix:*`, which makes `fix` best-effort and is arguably what a fix command should always be; (b) reorder so the non-fixing checker runs LAST, e.g. rename to fix:zz-ast-grep — cheap but relies on lexical order as a contract, which is the same load-bearing-prefix trick brand:N-* already uses deliberately; (c) drop fix:ast-grep until a rule defines a fix:, which was considered and declined on 2026-08-12 because the script should be correct when a rule does gain one"
+      - "COUNTER-CHECK BEFORE CHANGING `fix`: --continue-on-error changes the exit code semantics of `npm run fix` for every caller, and nothing currently depends on it — but confirm no CI job or hook runs `npm run fix` and branches on its status before switching"
+    description: >-
+      Filed 2026-08-12 out of the diarium-pair branch, while fixing the argument-forwarding half.
+      Kept separate deliberately: forwarding was a broken script, this is a broken PIPELINE, and
+      folding them would have made one commit that changed both a script string and the semantics
+      of `npm run fix` for every caller.
+      REVIVAL TRIGGER: the first time `npm run fix` leaves lint or markdown unfixed, or any change
+      to the `fix:*` script set.
+    updated: '2026-08-12'
