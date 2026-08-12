@@ -45,9 +45,8 @@ verb:
   `.github/workflows/pages.yml` (GitHub Pages, `deploy-pages@v5`), **not** in `npm test` (the local gate
   never builds `brand-dist/`). A mutating generator must never join `check:*`/`test:*`. If the build
   ever outgrows plain-Node copy+stamp+favicon, adopt domstack (already the `serve` tool) rather than
-  hand-rolling more. Consequence: **no gate can catch a false claim in `brand/`** (only `check:md`
-  reaches its `.md`), and diarie.dev documents the CLI contract — so grep `brand/` by hand on any
-  CLI-surface change, and `npm run serve` to read what you touched.
+  hand-rolling more. Consequence: **the brand BUILD is ungated locally** — nothing in `npm test`
+  runs `brand:*`, so a broken generator ships unexecuted unless you run it by hand.
 
 🚨 **Every CLI example on a brand surface must be VERBATIM output — it has been wrong twice.**
 diarie.dev's flagship `ENOSTORE` example printed the _searched-upward_ wording (`… found …`) for a
@@ -56,8 +55,21 @@ wording in a comment ("reporting 'searched upward' when we did not is its own sm
 told the lie the code declines to tell. `README.md` carried the same spurious "found". Generate
 examples by running the real binary against a throwaway store (`node cli.js ready --root <tmp>`), paste
 the bytes, and diff the tag-stripped `<pre>` text against saved stdout — never hand-edit, and never
-truncate with `…`. These mocks are the CLI contract's documentation surface: a paraphrase there is a
-false claim about the contract, and no gate will catch it.
+truncate with `…`.
+
+**The `<pre>` blocks now ARE gated — `test/brand.spec.js`, inside `npm test`.** It builds a throwaway
+store, spawns the real `cli.js`, and asserts EQUALITY (not containment — a false claim is added to a
+block, not instead of it): the `ready` + `stats` transcript, the `ENOSTORE` payload **and its exit
+code**, the library import snippet (which it actually executes), and the `tasks-*.yml` specimen
+(which it runs `validate` over). If one goes red because a real new line appeared, fix the FIXTURE
+so it produces that line — never relax the comparison.
+
+🚨 **What is still ungated is the PROSE, and that is where the next one will be.** `brand/`'s
+paragraphs describe the same contract in sentences no fixture can generate — measured 2026-08-12,
+`brand/index.html` described exit 2 as _"`ready --strict` met a dropped row"_ after a dropped FILE
+became a cause too. So on any CLI-surface change: **grep `brand/` for the CONTRACT you changed
+(`--strict`, `stats`, `exit`, an error code), not for the identifiers in your diff** — a grep scoped
+to the diff finds only what the diff already knows about. Then `npm run serve` to read it.
 
 🚨 **Do NOT re-add a `check:test` script.** Tests deliberately do not live inside `check`: CI runs them
 via the dedicated `nodejs.yml`/`test-ci` job, and `npm test` is the local full gate. `check:test` once
