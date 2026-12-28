@@ -1,6 +1,6 @@
 # diarie
 
-**A flat-YAML task tracker that is just files. No daemon, no database, no git hooks.**
+**Read your Markdown roadmap and track dependencies in plain files.**
 
 [![npm version](https://img.shields.io/npm/v/diarie.svg?style=flat)](https://www.npmjs.com/package/diarie)
 [![npm downloads](https://img.shields.io/npm/dm/diarie.svg?style=flat)](https://www.npmjs.com/package/diarie)
@@ -10,11 +10,9 @@
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/voxpelli/diarie)
 ![human-directed, AI-built](https://img.shields.io/badge/human--directed-AI--built-6B4FC8?style=flat)
 
-Your backlog is a YAML file in your repo. `diarie` reads it, tells you what is ready to work on, and
-refuses to lie to you when the store is broken. That is the whole product.
-
-You write to it with your editor. There is no `diarie add`, deliberately — see
-[The write side is your editor](#the-write-side-is-your-editor).
+Run `diarie list` in a project with a Markdown roadmap to see its checkboxes and where
+they came from. For explicit task states and dependencies, `diarie ready` reads a YAML
+backlog. Both workflows use files you can edit and review in Git.
 
 > **Issues and pull requests live on [Tangled](https://tangled.org/voxpelli.com/diarie)** — not on the
 > [GitHub mirror](https://github.com/voxpelli/diarie), where issues are disabled and only collaborators
@@ -41,6 +39,42 @@ npm install --save-dev diarie
 Requires Node.js `^22.13.0 || >=24.0.0`.
 
 ## Quick start
+
+```sh
+npx diarie list
+npx diarie list ROADMAP.md packages/example/ROADMAP.md --state open --json
+```
+
+By default, `list` reads `ROADMAP.md` in the current directory. Use `--root` to choose
+the directory for relative paths and configuration. It needs no initialization.
+Each GitHub-style checkbox includes heading context and a source location. Terminals
+supporting OSC 8 get VS Code links. JSON includes links and issue references from
+the item. `--state` accepts `all` (default), `open` (unchecked), or `checked`.
+An unchecked item may still be deferred or blocked.
+
+A document with zero checkboxes succeeds. A missing file fails the whole list
+with `ENOSOURCE` and exit 1.
+
+### Include due reminders
+
+Use `diarie list --extension liggare` with `liggare-mcp` on PATH and an existing
+ledger. To enable it by default, add `diarie.config.json` in the selected directory.
+
+```json
+{ "extensions": ["liggare"] }
+```
+
+Explicit `--extension` flags replace configured names. `--no-extensions` skips
+configuration. Only the built-in `liggare` extension is available. Invalid
+configuration reports `ECONFIG` and conflicting flags report `EUSAGE`.
+
+Diarie calls only `due_todos` over stdio with scanning and experimental writes
+disabled. Results reflect the last posting in `.liggare/ledger.sqlite` or the
+ledger selected by `LIGGARE_LEDGER`. Reminders appear separately with source
+links, independent of the checkbox filter. JSON adds `liggare.due`. If Liggare
+fails, the roadmap is still returned with `ELIGGARE` and exit 1.
+
+### Track dependencies in YAML
 
 ```bash
 npx diarie init            # creates .diarie/
@@ -87,13 +121,14 @@ it cannot go stale, and you cannot forget to unset it when the blocker lands.
 
 |                   |                                                                                              |
 | ----------------- | -------------------------------------------------------------------------------------------- |
+| `diarie list`     | Read Markdown checkboxes and optional due reminders |
 | `diarie init`     | Create a `.diarie/` store                                                                    |
 | `diarie ready`    | List the work that is ready to start · `[--filter <status>] [--blocked] [--strict] [--json]` |
 | `diarie stats`    | Totals, ready, blocked, stale claims · `[--stale] [--days <n>] [--json]`                     |
 | `diarie validate` | Check for dangling deps, bad enums, and cycles · `[--json]`                                  |
 | `diarie migrate`  | One-way import of a [beads](https://github.com/gastownhall/beads) export                     |
 
-`--root <dir>` points at a project explicitly; otherwise `diarie` searches upward from the cwd, like
+For YAML readers, `--root <dir>` points at a project explicitly; otherwise `diarie` searches upward from the cwd, like
 `git` does.
 
 ## A missing store is an ERROR, not an empty backlog

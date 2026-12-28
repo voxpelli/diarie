@@ -24,6 +24,8 @@
   "exclude": ["test/**/*"],
 
   "compilerOptions": {
+    // The MCP SDK transport declarations reference the Fetch HeadersInit type.
+    "lib": ["ES2023", "DOM"],
     "noEmit": false,
     "declaration": true,
     "declarationMap": true,

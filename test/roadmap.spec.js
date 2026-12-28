@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
 import {
   mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync,
 } from 'node:fs';
-import { readRoadmap } from './roadmap.js';
+import { doTheWork } from '../lib/commands/list.js';
+import { readRoadmap } from '../lib/roadmap.js';
 
 const markdown = [
   '---',
@@ -60,13 +61,17 @@ test('reads actual checkboxes with location, heading context and written referen
   ]);
 });
 
-const cli = fileURLToPath(new URL('cli.js', import.meta.url));
+const cli = fileURLToPath(new URL('../cli.js', import.meta.url));
 
 test('CLI reports selected checkboxes without writes and distinguishes absent sources from empty ones', t => {
   const root = mkdtempSync(join(tmpdir(), 'diarie-roadmap-'));
   t.after(() => rmSync(root, { force: true, recursive: true }));
   writeFileSync(join(root, 'ROADMAP.md'), markdown);
   writeFileSync(join(root, 'empty.md'), '# Intent only\n');
+  /**
+   * @param {string[]} args
+   * @returns {import('node:child_process').SpawnSyncReturns<string>}
+   */
   const run = (...args) => spawnSync(process.execPath, [cli, 'list', '--json', '--root', root, ...args], { encoding: 'utf8' });
 
   const open = run('--state', 'open');
@@ -74,7 +79,7 @@ test('CLI reports selected checkboxes without writes and distinguishes absent so
   assert.equal(JSON.parse(open.stdout).items.length, 2);
 
   assert.equal(JSON.parse(open.stdout).liggare, undefined);
-  const unavailable = spawnSync(process.execPath, [cli, 'list', '--json', '--root', root, '--liggare'], {
+  const unavailable = spawnSync(process.execPath, [cli, 'list', '--json', '--root', root, '--extension', 'liggare'], {
     encoding: 'utf8',
     env: { ...process.env, LIGGARE_LEDGER: 'absent.sqlite' },
   });
@@ -100,6 +105,10 @@ test('extension selection is rooted, explicit and limited to built-ins', t => {
   const root = mkdtempSync(join(tmpdir(), 'diarie-config-'));
   t.after(() => rmSync(root, { force: true, recursive: true }));
   const config = join(root, 'diarie.config.json');
+  /**
+   * @param {string[]} args
+   * @returns {import('node:child_process').SpawnSyncReturns<string>}
+   */
   const run = (...args) => spawnSync(process.execPath, [cli, 'list', '-j', '--root', root, ...args], {
     encoding: 'utf8',
     env: { ...process.env, LIGGARE_LEDGER: 'absent.sqlite' },
@@ -115,4 +124,16 @@ test('extension selection is rooted, explicit and limited to built-ins', t => {
   assert.equal(JSON.parse(run('--extension', 'liggare').stdout).liggare.code, 'ELIGGARE');
   writeFileSync(config, '{');
   assert.equal(JSON.parse(run().stdout).code, 'ECONFIG');
+});
+
+test('list keeps file order and counts every checkbox before filtering', async t => {
+  const root = mkdtempSync(join(tmpdir(), 'diarie-list-'));
+  t.after(() => rmSync(root, { force: true, recursive: true }));
+  const files = ['ROADMAP.md', 'PLAN.md'];
+  writeFileSync(join(root, 'ROADMAP.md'), '- [x] First\n- [ ] Later\n');
+  writeFileSync(join(root, 'PLAN.md'), '- [x] Second\n');
+  const result = await doTheWork({ root, files, state: 'checked', version: 'test' });
+  assert.equal(result.total, 3);
+  assert.deepEqual(result.items.map(item => item.source.file), files);
+  assert.deepEqual(result.items.map(item => item.title), ['First', 'Second']);
 });

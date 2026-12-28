@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readDue } from './liggare.js';
+import { readDue } from '../lib/liggare.js';
 
+/**
+ * @param {number} id
+ * @returns {Record<string, unknown>}
+ */
 function entry (id) {
   return {
     todo_id: id,
@@ -15,13 +19,24 @@ function entry (id) {
   };
 }
 
+/**
+ * @param {unknown[]} entries
+ * @param {number} total
+ * @param {boolean} truncated
+ * @returns {{structuredContent:{entries:unknown[],total:number,returned:number,truncated:boolean}}}
+ */
 function page (entries, total, truncated) {
   return { structuredContent: { entries, total, returned: entries.length, truncated } };
 }
 
 test('reads only due_todos and advances by the number returned', async () => {
+  /** @type {unknown[]} */
   const calls = [];
   const client = {
+    /**
+     * @param {unknown} request
+     * @returns {Promise<ReturnType<typeof page>>}
+     */
     async callTool (request) {
       calls.push(request);
       return calls.length === 1 ? page([entry(1)], 2, true) : page([entry(2)], 2, false);
@@ -33,8 +48,8 @@ test('reads only due_todos and advances by the number returned', async () => {
     { name: 'due_todos', arguments: { limit: 50, offset: 1 } },
   ]);
   assert.deepEqual(rows.map(row => row.id), [1, 2]);
-  assert.deepEqual(rows[0].source, { file: 'lib/reader.js', line: 42 });
-  assert.equal(rows[0].condition, '2020-01-01');
+  assert.deepEqual(rows[0]?.source, { file: 'lib/reader.js', line: 42 });
+  assert.equal(rows[0]?.condition, '2020-01-01');
 });
 
 test('distinguishes empty results from errors and incomplete pages', async () => {
