@@ -65,6 +65,18 @@ succeeds. A missing explicitly selected file reports `ENOSOURCE` and exits 1.
 Checkboxes include heading context and file and line. Terminals supporting OSC 8
 get VS Code links. JSON also includes links and issue references from the item.
 
+### Explain the setup to an agent
+
+Run `diarie how` from the project, or pass the same `--root`, `--source` and
+extension flags you would pass to `ready`. Use `--json` for structured output.
+Use it from an agent skill to get project-specific guidance at runtime.
+It describes the active sources and extensions and cites examples of prose,
+tables or other content present in the selected roadmaps that the checklist
+leaves out. It reads Markdown for this report and does not query Liggare.
+
+Extension authors should provide `how()` with coverage and limitations. The
+method is optional. From Node.js, use `howProject()` for the same report.
+
 ### Include due reminders
 
 Use `diarie ready --extension liggare` with `liggare-mcp` on PATH and an existing
@@ -151,6 +163,7 @@ it cannot go stale, and you cannot forget to unset it when the blocker lands.
 | ----------------- | -------------------------------------------------------------------------------------------- |
 | `diarie init`     | Create a `.diarie/` store                                                                    |
 | `diarie ready`    | List the work that is ready to start · `[--filter <status>] [--blocked] [--strict] [--json]` |
+| `diarie how` | Explain the selected sources, extensions and their coverage · `[--json]` |
 | `diarie stats`    | Totals, ready, blocked, stale claims · `[--stale] [--days <n>] [--json]`                     |
 | `diarie validate` | Check for dangling deps, bad enums, and cycles · `[--json]`                                  |
 | `diarie migrate`  | One-way import of a [beads](https://github.com/gastownhall/beads) export                     |

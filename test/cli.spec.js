@@ -675,7 +675,7 @@ describe('`--help` is a REQUEST, not a mistake (the oracle check:prose-commands 
   // STDERR and exited 1. That made --help useless as a uniform way to interrogate the CLI —
   // which is precisely what a prose-command checker needs it for.
 
-  for (const sub of ['ready', 'stats', 'validate', 'init', 'migrate']) {
+  for (const sub of ['how', 'ready', 'stats', 'validate', 'init', 'migrate']) {
     it(`\`${sub} --help\` exits 0 and prints the usage on stdout`, () => {
       const { code, err, out } = run([sub], ['--help'], FIXTURES);
       assert.equal(code, 0);

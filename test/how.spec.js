@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import {
+  mkdirSync, mkdtempSync, rmSync, writeFileSync,
+} from 'node:fs';
+import { howProject } from 'diarie';
+
+const cli = fileURLToPath(new URL('../cli.js', import.meta.url));
+
+/**
+ * @param {import('node:test').TestContext} t
+ * @param {string} markdown
+ * @returns {string}
+ */
+function setup (t, markdown) {
+  const root = mkdtempSync(join(tmpdir(), 'diarie-how-'));
+  t.after(() => rmSync(root, { force: true, recursive: true }));
+  writeFileSync(join(root, 'ROADMAP.md'), markdown);
+  return root;
+}
+
+test('how reports no Markdown gaps for checklist-only roadmaps and their navigation', async t => {
+  const root = setup(t, '# Work\n\n- [ ] Open\n- [x] Done\n\n- [Child](nested/ROADMAP.md)\n');
+  mkdirSync(join(root, 'nested'));
+  writeFileSync(join(root, 'nested', 'ROADMAP.md'), '# Nested\n\n- [ ] Another task\n');
+  const { sources } = await howProject({ root, extensions: [] });
+  assert.deepEqual(sources[0]?.guidance?.files, ['ROADMAP.md', join('nested', 'ROADMAP.md')]);
+  assert.deepEqual(sources[0]?.guidance?.limitations, []);
+});
+
+test('how cites actual omissions in a mixed-format roadmap', async t => {
+  const root = setup(t, [
+    '# Roadmap',
+    '',
+    'The release depends on manual verification.',
+    '',
+    '| Work | State |',
+    '| --- | --- |',
+    '| Release | Waiting |',
+    '',
+    '- Follow up on release.',
+    '- [ ] Run the release check.',
+    '',
+    '```md',
+    '- [ ] An example',
+    '```',
+  ].join('\n'));
+  const { sources } = await howProject({ root, extensions: [] });
+  assert.deepEqual(sources[0]?.guidance?.limitations, [
+    { description: 'prose outside checklist items', locations: [{ file: 'ROADMAP.md', line: 3 }] },
+    { description: 'tables', locations: [{ file: 'ROADMAP.md', line: 5 }] },
+    { description: 'list items without checkboxes', locations: [{ file: 'ROADMAP.md', line: 9 }] },
+    { description: 'code blocks', locations: [{ file: 'ROADMAP.md', line: 12 }] },
+  ]);
+});
+
+test('how describes configured contributors without running them and allows missing guidance', t => {
+  const root = setup(t, '- [ ] A task\n');
+  writeFileSync(join(root, 'diarie.config.json'), '{"extensions":["liggare","hello-world"]}');
+  const options = { encoding: /** @type {const} */ ('utf8'), env: { ...process.env, LIGGARE_LEDGER: 'absent.sqlite' } };
+  const result = spawnSync(process.execPath, [cli, 'how', '--root', root, '--json'], options);
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  const { extensions, sources } = JSON.parse(result.stdout);
+  assert.equal(sources[0].source, 'ROADMAP.md');
+  assert.match(extensions[0].guidance.covers[0], /absent\.sqlite/);
+  assert.deepEqual(extensions[1], { name: 'hello-world' });
+
+  const selected = spawnSync(process.execPath, [
+    cli, 'how', '--root', root, '--source', 'liggare', '--no-extensions',
+  ], options);
+  assert.equal(selected.status, 0, selected.stderr || selected.stdout);
+  assert.match(selected.stdout, /Source liggare \(liggare\)/);
+  assert.match(selected.stdout, /due, unresolved code TODOs/);
+});

@@ -43,6 +43,7 @@ These examples support keeping open candidates distinct from verified readiness.
 - [ ] Try explicit identifiers and dependencies on real roadmaps before choosing syntax.
 - [ ] Decide whether init and migrate still need a separate YAML store.
 - [ ] Test whether related notes from md-wiki-vec help explain work.
+- [x] Explain the active setup and cite Markdown coverage gaps with `diarie how`.
 - [ ] Teach the agent usage skill how to inspect work, edit the source and verify the result.
 
 ## Linked roadmaps

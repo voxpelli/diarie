@@ -35,3 +35,7 @@ const project = await loadProject({
   }],
 });
 ```
+
+Extensions can also provide a `how()` method for `diarie how`. Describe what the
+extension reads and any limitations that matter to an agent. The greeting
+extension leaves this optional hook unset.
