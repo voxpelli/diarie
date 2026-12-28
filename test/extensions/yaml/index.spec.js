@@ -1,0 +1,86 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import {
+  mkdirSync, mkdtempSync, rmSync, writeFileSync,
+} from 'node:fs';
+import { TRACKER_DIR } from 'diarie/schema';
+import {
+  computeReady, computeStats, howProject, loadProject,
+} from 'diarie';
+
+/**
+ * @param {import('node:test').TestContext} t
+ * @param {string} yaml
+ * @param {string} markdown
+ * @returns {string}
+ */
+function setup (t, yaml, markdown) {
+  const root = mkdtempSync(join(tmpdir(), 'diarie-yaml-extension-'));
+  t.after(() => rmSync(root, { force: true, recursive: true }));
+  const dir = join(root, TRACKER_DIR, 'tasks');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'tasks-main.yml'), yaml);
+  writeFileSync(join(root, 'ROADMAP.md'), markdown);
+  return root;
+}
+
+const yaml = [
+  'tasks:',
+  '  - {id: A, title: Ready, status: pending, type: task}',
+  '  - {id: B, title: Blocked, status: pending, type: task, deps: [A]}',
+  '  - {id: C, title: Claimed, status: in_progress, type: task, updated: "2000-01-01"}',
+].join('\n') + '\n';
+
+test('YAML and Markdown load together in either order with separate readiness and stats', async t => {
+  const root = setup(t, yaml, '- [ ] Candidate\n- [x] Checked\n');
+  await assert.rejects(loadProject({ root }), { code: 'EUSAGE' });
+  await assert.rejects(loadProject({ root, sources: ['yaml', 'yaml'] }), { code: 'EUSAGE' });
+
+  for (const sources of [['yaml', 'ROADMAP.md'], ['ROADMAP.md', 'yaml']]) {
+    const project = await loadProject({ root, sources, extensions: [] });
+    assert.equal(project.validation.fileCount, 2);
+    assert.deepEqual(project.validation.errors, []);
+    const { blocked, candidates, ready } = computeReady(project);
+    assert.deepEqual(ready.map(task => task.id), ['main/A']);
+    assert.deepEqual(blocked.map(task => task.id), ['main/B']);
+    assert.deepEqual(candidates?.map(item => item.title), ['Candidate']);
+    const stats = computeStats(project);
+    assert.equal(stats.total, 5);
+    assert.equal(stats.ready, 1);
+    assert.equal(stats.byStatus['pending'], 2);
+    assert.equal(stats.byStatus['completed'], 0);
+    assert.deepEqual(stats.stale, ['main/C']);
+    assert.deepEqual(stats.checklist, { total: 2, open: 1, checked: 1 });
+  }
+  const graphOnly = await loadProject({ root, sources: ['yaml'], extensions: [] });
+  assert.equal(computeReady(graphOnly).candidates, undefined);
+  assert.equal(computeStats(graphOnly).checklist, undefined);
+
+  const cli = fileURLToPath(new URL('../../../cli.js', import.meta.url));
+  const run = spawnSync(process.execPath, [
+    cli, 'stats', '--root', root, '--source', 'yaml', '--source', 'ROADMAP.md',
+  ], { encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stderr || run.stdout);
+  assert.match(run.stdout, /^total 5 {2}ready 1 {2}blocked 1 {2}stale 1/m);
+  assert.match(run.stdout, /^checklist 2 {2}open candidates 1 {2}checked 1/m);
+});
+
+test('YAML contributes graph validation through the source contract', async t => {
+  const invalidYaml = yaml.replace('deps: [A]', 'deps: [missing]') +
+    '  - {title: Dropped, status: pending, type: task}\n';
+  const root = setup(t, invalidYaml, '# Empty\n');
+  const sources = ['ROADMAP.md', 'yaml'];
+  const project = await loadProject({ root, sources, extensions: [] });
+  assert.deepEqual(computeReady(project).candidates, []);
+  const errors = project.validation.errors.join('\n');
+  assert.match(errors, /dep "main\/missing" does not exist/);
+  assert.match(errors, /missing required field: id/);
+  assert.equal(project.tasks.length, 3);
+  const info = await howProject({ root, sources, extensions: [] });
+  assert.deepEqual(info.sources.map(source => source.name), ['roadmap', 'YAML']);
+  assert.match(info.sources[1]?.guidance?.covers.join('\n') ?? '', /dependencies/);
+});

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { loadProject } from 'diarie';
+import { lintProject, loadProject } from 'diarie';
 
 const cli = fileURLToPath(new URL('../../cli.js', import.meta.url));
 
@@ -51,4 +51,39 @@ test('library orders registered extension dependencies and preserves core data o
   assert.equal(project.contributions[1]?.error, 'Error: offline');
   assert.equal(project.items.length, 1);
   await assert.rejects(loadProject({ root, extensions: [second] }), { code: 'ECONFIG' });
+});
+
+test('extension lint hooks can report diagnostics without running contributions', async t => {
+  const root = mkdtempSync(join(tmpdir(), 'diarie-ext-lint-'));
+  t.after(() => rmSync(root, { force: true, recursive: true }));
+  writeFileSync(join(root, 'ROADMAP.md'), '- [ ] Check this\n');
+  let linted = false;
+  let contributed = false;
+  const extension = {
+    name: 'lint-demo',
+    async contribute () {
+      contributed = true;
+      throw new Error('must not fetch contribution data');
+    },
+    lintTasks () {
+      linted = true;
+      return {
+        errors: ['authored item has a bad reference'],
+        warnings: [],
+        notices: [],
+        fileCount: 0,
+        incomplete: ['optional evidence was missing'],
+      };
+    },
+  };
+  const report = await lintProject({ root, extensions: [extension, 'hello-world'] });
+  assert.equal(linted, true);
+  assert.equal(contributed, false);
+  assert.deepEqual(report, {
+    errors: ['authored item has a bad reference'],
+    warnings: [],
+    notices: [],
+    fileCount: 1,
+    incomplete: ['optional evidence was missing'],
+  });
 });

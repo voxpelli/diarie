@@ -50,11 +50,17 @@ npx diarie ready --source ROADMAP.md --source packages/example/ROADMAP.md --json
 Diarie looks for a `ROADMAP.md` or YAML store starting in the current directory.
 Markdown roadmaps follow relative links to nested `ROADMAP.md` files within the project.
 Use `--root` to choose the project and resolve relative sources and configuration.
-If both sources exist at the selected root, choose `--source ROADMAP.md` or
-`--source yaml`. Use repeatable `--source` to include additional checklist sources. For example,
-`diarie ready --source ROADMAP.md --source liggare` combines Markdown checkboxes
-and due code TODOs in one checklist. The [roadmap source](lib/extensions/roadmap/README.md)
-documents its part of the extension contract.
+If both sources exist at the selected root, choose `--source ROADMAP.md`,
+`--source yaml`, or both. Use repeatable `--source` to combine providers.
+
+```sh
+diarie ready --source yaml --source ROADMAP.md --source liggare
+```
+
+This shows graph readiness from YAML alongside Markdown checkboxes and due
+code TODOs. In a mixed view, `stats` keeps checklist counts separate from
+graph status and stale claims. See the [roadmap source](lib/extensions/roadmap/README.md)
+and [YAML source](lib/extensions/yaml/README.md) for their contracts.
 
 `ready` presents unchecked boxes as open candidates. Readiness requires a task
 graph with explicit states and dependencies. `ready --filter pending` selects
@@ -66,6 +72,11 @@ Use Markdown headings and subheadings to group checklist items. The text view
 groups items by roadmap file and heading path in document order. Each item
 keeps its file and line. Terminals supporting OSC 8 get VS Code links. JSON
 includes the heading path, links, and issue references on each item.
+
+Selected extensions can supply a `lintTasks()` hook for `validate`. The
+command calls lint hooks without running reminder contributions. Explicitly
+selecting Liggare as a source validates its read-only ledger response.
+Library callers can use `lintProject()` for the combined report.
 
 ### Explain the setup to an agent
 

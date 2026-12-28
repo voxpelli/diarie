@@ -10,6 +10,8 @@ dependency graph. A project with a ROADMAP.md should need no setup.
 - [x] Read Markdown and YAML through one project API for ready, stats and validate.
 - [x] Load extensions in the library and show due Liggare reminders with sources.
 - [x] Load Markdown through a source extension and allow due Liggare TODOs in the same checklist.
+- [x] Load the YAML graph through a source extension alongside checklists.
+- [x] Allow source and contribution extensions to supply lint diagnostics.
 - [x] Group Markdown checklist items by source file and heading path in the CLI.
 - [x] Check Diarie, pi-extensions, ai-tickvm and md-wiki-vec against their actual roadmaps.
 
@@ -41,7 +43,8 @@ These examples support keeping open candidates distinct from verified readiness.
 
 ## Next — decisions to make from use
 
-- [ ] Try explicit identifiers and dependencies on real roadmaps before choosing syntax.
+- Explore [authored IDs, lifecycle state, ownership and epics](./lib/extensions/roadmap/ROADMAP.md).
+- Try the [extension contract experiments](./lib/extensions/DESIGN.md) on real mixed-source fixtures.
 - [ ] Decide whether init and migrate still need a separate YAML store.
 - [ ] Test whether related notes from md-wiki-vec help explain work.
 - [x] Explain the active setup and cite Markdown coverage gaps with `diarie how`.
