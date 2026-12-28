@@ -25,7 +25,7 @@ import {
   mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync,
 } from 'node:fs';
 
-import { TRACKER_DIR } from 'diarie/schema';
+import { TRACKER_DIR, VALID_ERROR_CODES } from 'diarie/schema';
 
 /** The package root — `test/`'s parent. */
 const PKG = fileURLToPath(new URL('..', import.meta.url));
@@ -1024,5 +1024,93 @@ describe('ONE VERDICT, BOTH SHAPES: --filter --strict must agree with the partit
       'tasks:\n  - id: T-1\n    title: fine\n    status: pending\n    type: task\n');
     assert.equal(run(READY, ['--filter', 'pending', '--strict'], dir).code, 0);
     assert.equal(run(READY, ['--strict'], dir).code, 0);
+  });
+});
+
+describe('every error code, through the real CLI boundary', () => {
+  /** @type {{ code: string, why: string, run: (t: import('node:test').TestContext) => ReturnType<typeof run> }[]} */
+  const CASES = [
+    {
+      code: 'ENOSTORE',
+      why: 'no store here — the one this package exists for',
+      run: () => run(READY, ['--json'], join(tmpdir(), 'diarie-nonexistent-xyz')),
+    },
+    {
+      code: 'EUSAGE',
+      why: 'you typed it wrong',
+      run: () => run(READY, ['--filter', 'bogus', '--json'], FIXTURES),
+    },
+    {
+      code: 'EEXIST',
+      why: 'init refusing a store that is already there',
+      run: (t) => run(['init'], ['--json'], seedStore(tmpDir(t, 'diarie-code-eexist-'), 'a', 'tasks: []\n')),
+    },
+    {
+      code: 'ENOSOURCE',
+      why: 'missing Markdown',
+      run: () => run(['list'], ['missing.md', '--json'], ''),
+    },
+    {
+      code: 'EREAD',
+      why: 'directory as input',
+      run: () => run(['list'], ['.', '--json'], ''),
+    },
+    {
+      code: 'ECONFIG',
+      why: 'malformed config',
+      run: t => {
+        const dir = tmpDir(t, 'bad-config-');
+        writeFileSync(join(dir, 'diarie.config.json'), '{');
+        writeFileSync(join(dir, 'ROADMAP.md'), '# Empty');
+        return run(['list'], ['--root', dir, '--json'], '');
+      },
+    },
+    {
+      code: 'ELOSSY',
+      why: 'migrate refusing to discard what it cannot carry',
+      run: (t) => {
+        const dir = tmpDir(t, 'diarie-code-lossy-');
+        const file = join(dir, 'export.jsonl');
+        writeFileSync(file, JSON.stringify({
+          _type: 'issue',
+          id: 'x-1',
+          title: 'T',
+          status: 'open',
+          issue_type: 'task',
+          priority: 2,
+          some_future_field: 'authored content',
+        }) + '\n');
+        // `--root` EXPLICITLY, and cwd moved: `migrate` reads no environment at all (so the
+        // harness's env seam does nothing for it) and defaults to the CURRENT DIRECTORY — which
+        // in this suite is the diarie repo, whose own store would answer EEXIST instead.
+        return run(['migrate'], [file, '--root', dir, '--json'], '', { cwd: dir });
+      },
+    },
+  ];
+
+  for (const { code, run: trigger, why } of CASES) {
+    it(`${code} (${why}): JSON on STDOUT, exit 1, no stack trace`, (t) => {
+      const { code: exit, err, out } = trigger(t);
+
+      assert.equal(exit, 1, `expected exit 1, got ${exit}`);
+
+      let parsed;
+      try { parsed = JSON.parse(out); } catch { /* stays undefined */ }
+      assert.ok(parsed, `stdout was not parseable JSON — a --json caller gets nothing:\n${out}`);
+      assert.equal(parsed.code, code);
+
+      // The tell for the founding defect: a stack trace means it fell through to the
+      // "unexpected" branch, whatever else happened to land on stdout.
+      assert.ok(!err.includes('    at '), `leaked a stack trace to stderr:\n${err}`);
+    });
+  }
+
+  it('the table covers EVERY code in the vocabulary', () => {
+    // Without this, adding a code to VALID_ERROR_CODES and forgetting to prove it reachable
+    // leaves the contract documented and unchecked — which is the state that let `init` ship
+    // a stack trace while the docs promised JSON.
+    const covered = new Set(CASES.map(c => c.code));
+    const missing = VALID_ERROR_CODES.filter(c => !covered.has(c));
+    assert.deepEqual(missing, [], `error codes with no CLI-boundary case: ${missing.join(', ')}`);
   });
 });

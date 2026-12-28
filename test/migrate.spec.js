@@ -486,3 +486,14 @@ describe('the field census (transparency: nothing is discarded quietly)', () => 
     assert.match(out, /owner — 1 record\(s\)/);
   });
 });
+
+it('protects even an empty store and never forces a file into a directory', t => {
+  const dir = tmpDir(t);
+  const store = join(dir, '.diarie');
+  mkdirSync(store);
+  assert.equal(run(['--root', dir]).code, 1);
+  writeFileSync(join(store, 'tasks'), 'keep');
+  const result = run(['--force', '--root', dir]);
+  assert.equal(result.code, 1);
+  assert.match(result.out, /Expected a directory/);
+});

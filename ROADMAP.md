@@ -6,7 +6,7 @@ Try the same library and CLI against a plain Markdown project and an explicit
 dependency graph. A project with a ROADMAP.md should need no setup.
 
 - [x] Preserve authored fields during Beads migration and report any loss.
-- [ ] Make input errors and store guards consistent for callers and commands.
+- [x] Make input errors and store guards consistent for callers and commands.
 - [ ] Read Markdown and YAML through one project API for ready, stats and validate.
 - [ ] Load extensions in the library and show due Liggare reminders with sources.
 - [ ] Check Diarie, pi-extensions, ai-tickvm and md-wiki-vec against their actual roadmaps.
