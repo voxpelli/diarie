@@ -62,8 +62,10 @@ unchecked boxes, and `--filter completed` selects checked boxes. `stats` counts 
 `validate` checks the structure Diarie reads. A document with zero checkboxes
 succeeds. A missing explicitly selected file reports `ENOSOURCE` and exits 1.
 
-Checkboxes include heading context and file and line. Terminals supporting OSC 8
-get VS Code links. JSON also includes links and issue references from the item.
+Use Markdown headings and subheadings to group checklist items. The text view
+groups items by roadmap file and heading path in document order. Each item
+keeps its file and line. Terminals supporting OSC 8 get VS Code links. JSON
+includes the heading path, links, and issue references on each item.
 
 ### Explain the setup to an agent
 

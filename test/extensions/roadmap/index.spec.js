@@ -168,3 +168,49 @@ test('a missing linked roadmap identifies the target and linking file', async t 
     message: /Cannot read nested[/\\]ROADMAP\.md \(linked from ROADMAP\.md\)/,
   });
 });
+
+test('ready groups items by roadmap and heading path in both text views', t => {
+  const root = mkdtempSync(join(tmpdir(), 'diarie-roadmap-headings-'));
+  t.after(() => rmSync(root, { force: true, recursive: true }));
+  mkdirSync(join(root, 'nested'));
+  writeFileSync(join(root, 'ROADMAP.md'), [
+    '# Roadmap',
+    '',
+    '## Next',
+    '',
+    '- [ ] First',
+    '- [ ] Second',
+    '- [x] Finished',
+    '',
+    '### Verification',
+    '',
+    '- [ ] Child',
+    '',
+    '[Nested roadmap](nested/ROADMAP.md)',
+  ].join('\n'));
+  writeFileSync(join(root, 'nested', 'ROADMAP.md'), '# Roadmap\n\n## Next\n\n- [ ] Nested\n');
+  const ready = spawnSync(process.execPath, [cli, 'ready', '--root', root], { encoding: 'utf8' });
+  assert.equal(ready.status, 0, ready.stderr);
+  assert.deepEqual(ready.stdout.trimEnd().split('\n'), [
+    'Open candidates (4)',
+    '',
+    'ROADMAP.md — Roadmap / Next',
+    '  [ ] First — ROADMAP.md:5',
+    '  [ ] Second — ROADMAP.md:6',
+    '',
+    'ROADMAP.md — Roadmap / Next / Verification',
+    '  [ ] Child — ROADMAP.md:11',
+    '',
+    `${join('nested', 'ROADMAP.md')} — Roadmap / Next`,
+    `  [ ] Nested — ${join('nested', 'ROADMAP.md')}:5`,
+  ]);
+
+  const filtered = spawnSync(process.execPath, [
+    cli, 'ready', '--root', root, '--filter', 'completed',
+  ], { encoding: 'utf8' });
+  assert.equal(filtered.status, 0, filtered.stderr);
+  assert.deepEqual(filtered.stdout.trimEnd().split('\n'), [
+    'ROADMAP.md — Roadmap / Next',
+    '  [x] Finished — ROADMAP.md:7',
+  ]);
+});

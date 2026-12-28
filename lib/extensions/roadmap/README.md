@@ -23,3 +23,8 @@ You can combine Markdown and due Liggare TODOs in one checklist.
 ```sh
 diarie ready --source ROADMAP.md --source liggare
 ```
+
+Use headings and subheadings as categories for checklist items. In the text
+view, items appear under the roadmap file and heading path. The path is
+available as `headings` on each JSON item. Headings provide context and do not
+assign status or dependencies.

@@ -10,6 +10,7 @@ dependency graph. A project with a ROADMAP.md should need no setup.
 - [x] Read Markdown and YAML through one project API for ready, stats and validate.
 - [x] Load extensions in the library and show due Liggare reminders with sources.
 - [x] Load Markdown through a source extension and allow due Liggare TODOs in the same checklist.
+- [x] Group Markdown checklist items by source file and heading path in the CLI.
 - [x] Check Diarie, pi-extensions, ai-tickvm and md-wiki-vec against their actual roadmaps.
 
 ## Markdown controls
