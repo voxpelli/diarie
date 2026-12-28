@@ -43,11 +43,14 @@ consumer-side fixes before publishing — but no warning at the moment of publis
   `.diarie/` is legacy, detected only so a reader can name the `git mv`. Four breaks for the
   consumer side, all deliberate and all loud — the fourth added 2026-08-05:
 
-  1. **`TRACKER_DIR` is GONE from `diarie/schema`.** Not aliased — removed. A singular constant
+  1. **`TRACKER_DIR` is GONE from `diarie/schema`.** Not aliased — removed. The current store-name
+     constants now live in Diarie's internal YAML extension schema, because public core schema is
+     source-neutral. A singular constant
      cannot answer "which of two forms is on disk", and leaving it as `'diarium'` would have kept
      `join(root, TRACKER_DIR, 'tasks')` working on visible stores while silently missing dotted
-     ones. Migration: `TRACKER_DIRS` (the pair) + **`trackerDirIn(root)`** (resolves which form is
-     there, throws `ETWOSTORES` on both), or `TRACKER_LABEL` for error prose.
+     ones. Internal Diarium consumers use `TRACKER_DIRS` + **`trackerDirIn(root)`**; external
+     consumers should select the source and pass a project/root instead of deriving its physical
+     path.
   2. **`TASKS_ROOT` → `DIARIUM_ROOT`.** In every command that resolves a store from the
      environment (`ready` / `stats` / `validate` / `init`), a stale `TASKS_ROOT` is a hard
      `EUSAGE` rather than a silent skip — skipping it would drop an explicit root and fall
@@ -83,5 +86,6 @@ _No entries yet._
 * **bd→diarie adoption skills** (2026-07-18) — vp-beads owns the adoption pair (`migrate-tracker` +
   `deintegrate-beads`), routed to the vp-skills monorepo (`plugins/diarie-adopt`) to decouple it
   from diarie's publish timeline. If diarie publishes and wants to own its full adoption story,
-  these could move here — blocked on the `bd-map` coupling (`lib/migrate/bd-map.js`).
+  these could move here — blocked on the bd-map coupling in
+  `lib/extensions/diarium/migrate/bd-map.js`.
   Priority: deferred · Effort: moderate

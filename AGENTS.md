@@ -36,16 +36,24 @@ contribution workflow and [ROADMAP.md](./ROADMAP.md) for current plans.
 * Use ESM and JSDoc types. Follow the repository ESLint configuration and
   narrow `unknown` with type guards. Put Node tests in `test/**/*.spec.js`
   and extension tests under `test/extensions/`.
-* `lib/project.js` resolves sources. The Markdown provider reads checkboxes
-  and follows links to local nested roadmaps. Source and contribution extensions
-  share the contract in `lib/extensions.js`, including optional `how()` guidance.
-* `lib/schema.js` defines the YAML vocabulary and `TRACKER_DIR`. Derive types,
-  statuses, priorities, and the store path from it. Keep the ast-grep rules and
-  their tests in sync with structural changes.
+* `lib/project.js` resolves source selection and composition. The Markdown
+  provider reads checkboxes and follows links to local nested roadmaps. Source
+  and contribution extensions share the contract in `lib/extensions.js`,
+  including optional `how()` and lint guidance.
+* Core `lib/schema.js`, `lib/ids.js`, `lib/ready.js`, and `lib/validate.js`
+  own source-neutral task meaning, IDs, readiness, statistics, and semantic
+  validation. `lib/project-compute.js` adds mixed-source presentation without
+  teaching core task semantics about Markdown.
+* Everything YAML/storage-specific belongs under `lib/extensions/diarium/`.
+  Its `schema.js` owns the `diarium/` / `.diarium/` pair, `store/` owns
+  discovery, YAML/frontmatter I/O and store errors, `migrate/` owns bootstrap
+  serialization, and `validate.js` owns whole-store validation orchestration.
+  Do not restore YAML parsers, store paths, or migration writes to core.
 * Separate flag parsing, work, and formatting in CLI commands. Keep flag groups
   in `lib/flags/`. Preserve validation order where callers rely on it. For
   example, `ready` resolves the store before validating `--filter`.
-  `migrate` has its own argument parser and reporting in `lib/migrate/`.
+  `migrate` has its own argument parser and reporting in
+  `lib/extensions/diarium/migrate/`.
 * YAML task files feed the readiness engine. A pending task is ready when its
   dependencies are complete and it has no open children or epic label.
   Documents, decisions, and milestones have their own types. Use labels for
@@ -60,11 +68,14 @@ Report dropped input and explain how it affects the result. Put information
 that callers must act on in stdout and reflect it in the exit status.
 
 * `0` means success.
-* `1` means an input or operational error. With `--json`, report errors on
+* `1` means an input, configuration, read, or operational error. With `--json`, report errors on
   stdout with their machine-readable code, such as `ENOSTORE` or `EUSAGE`.
 * `2` means the operation found an invalid result, such as a validation failure
   or a readiness check with `--strict`. Reserve it for `ResultError` and use the
   exit helper in `lib/utils/exit.js` so stdout can finish writing.
+* A discovered root inside `CLAUDE_PLUGIN_ROOT` must be refused with
+  `EPLUGINSTORE`. Explicit `--root` or `DIARIUM_ROOT` is intentional selection
+  and remains an override; explicit `--source diarium` alone is not.
 
 ## Repository and releases
 

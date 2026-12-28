@@ -3,10 +3,10 @@
  *
  * `brand/index.html` is the marketing page, and it quotes the CLI: three terminal
  * blocks and one YAML specimen, all presented to a reader as *what diarie actually
- * prints*. Nothing verified them. CLAUDE.md names the hole outright — "no gate can
+ * prints*. Nothing verified them. AGENTS.md names the hole outright — "no gate can
  * catch a false claim in `brand/`" — and the hole had already been paid for: the page
  * once carried a PARAPHRASED `ENOSTORE` sentence that contradicted the one
- * `lib/store/errors.js` emits, on the single error this whole tool exists to make
+ * the Diarium store error module emits, on the single error this whole tool exists to make
  * unmissable. A page that misquotes the founding defect's error message is worse than
  * a page that omits it.
  *
@@ -296,12 +296,10 @@ describe('diarie.dev quotes the REAL ENOSTORE answer — the sentence this tool 
 
 describe('the library snippet on diarie.dev actually RUNS', () => {
   // "A library with a bin" is a claim about the public `exports` map, and the snippet
-  // spells out three things that can rot independently: that `computeReady` and
-  // `loadTasks` are exported from the package root at all, that `loadTasks` resolves to
-  // a bare array (not `{tasks, warnings}`), and that `computeReady` returns exactly the
-  // three partitions it destructures. A reader copy-pastes this; so does the test.
+  // spells out the project-level public API and the mixed-source result shape.
+  // A reader copy-pastes this; so does the test.
 
-  const SNIPPET_KEY = "import { computeReady, loadTasks } from 'diarie'";
+  const SNIPPET_KEY = "import { computeReady, loadProject } from 'diarie'";
   /** The one token the page cannot supply — everything else is executed as written. */
   const PLACEHOLDER = "'/path/to/project'";
 
@@ -315,6 +313,7 @@ describe('the library snippet on diarie.dev actually RUNS', () => {
     assert.ok(snippet.includes(PLACEHOLDER), `the snippet no longer says ${PLACEHOLDER}; this test substitutes it for a real root`);
 
     const root = seedStore(t, 'backlog', FIXTURE_YAML);
+    writeFileSync(join(root, 'ROADMAP.md'), '- [ ] Candidate\n', 'utf8');
     // The assertion runs INSIDE the snippet's own scope, on the very bindings it
     // destructures — an outer check could only re-derive them and prove nothing about
     // the names the page told the reader to use.

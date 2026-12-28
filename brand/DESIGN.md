@@ -2,8 +2,9 @@
 version: alpha
 name: diarie
 description: >-
-  The visual identity of diarie — a flat-YAML task tracker that is just
-  files. Registry honesty (diarium), herbarium warmth, stepped light.
+  The visual identity of diarie — a plain-file reader for Markdown roadmaps,
+  YAML task graphs and registered read-only extensions. Registry honesty
+  (diarium), herbarium warmth, stepped light.
 colors:
   arkiv: "#171126"
   yta: "#1F1733"
@@ -211,8 +212,9 @@ endpoints, so the fluid minima live in `scale` and the maxima in the roles._
 
 ## Overview
 
-diarie is a task tracker that is just files — no daemon, no database, the
-CLI a reader over YAML the user's editor writes. The identity holds one
+diarie is a plain-file reader — Markdown roadmaps, optional YAML task graphs,
+and registered read-only extensions — with no Diarie-owned daemon or database.
+The identity holds one
 anchor and two motifs. Anchor: the **diarium**, the Swedish public
 registry — every record numbered, findable, never hidden. Motifs: the
 **herbarium** (Linné's specimen sheets: 280-year-old plain files; the
@@ -491,7 +493,7 @@ a claim about the tool's contract, and no gate checks it. Generate the text
 by running the binary against a throwaway store, paste the bytes, and never
 truncate with an ellipsis. This page has shipped a paraphrased error twice —
 once wording a `--root` failure as though the store had been searched for,
-which is the exact imprecision `lib/store/errors.js` refuses in a comment.
+which is the exact imprecision `lib/extensions/diarium/store/errors.js` refuses in a comment.
 
 Don't — these are identity, not preference: no gradient glow (the halo is
 stepped or it is not the halo); no mascot (the twinflower is a specimen —

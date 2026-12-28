@@ -116,9 +116,9 @@ describe('the tokenizer itself — a guard whose parser is wrong is not a guard'
   });
 });
 
-describe('the gate topology CLAUDE.md documents', () => {
+describe('the gate topology AGENTS.md documents', () => {
   it('`npm test` is the FULL gate — checks THEN tests', () => {
-    // CLAUDE.md's first rule about this repo, and the one that was broken once before:
+    // AGENTS.md's first rule about this repo, and the one that was broken once before:
     // `run-p check:*` does not match `test`, so removing a `check:test` script silently
     // dropped tests from the gate. `test` must reach both halves.
     assert.equal(scripts['test'], 'run-s check test:*');

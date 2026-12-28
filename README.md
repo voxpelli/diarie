@@ -109,7 +109,9 @@ The adapter calls `due_todos` over stdio with scanning and experimental writes
 disabled. Results reflect the existing ledger in `.liggare/ledger.sqlite` or the
 path selected by `LIGGARE_LEDGER`. The unfiltered readiness view presents reminders
 with source links. JSON puts them in `contributions`. A failed extension produces
-a diagnostic alongside the core result and exits 1.
+a diagnostic alongside the core result and exits 1. Contribution diagnostics use
+`ELIGGARE` for the Liggare adapter and `EEXTENSION` for other contributors; these
+are contribution-result codes, not thrown `InputError` codes in the table below.
 
 ### Use the library
 
@@ -181,8 +183,9 @@ it cannot go stale, and you cannot forget to unset it when the blocker lands.
 | `diarie validate` | Check the whole store — tasks, records, stray files · `[--json]`                             |
 | `diarie migrate`  | One-way import of a [beads](https://github.com/gastownhall/beads) export                     |
 
-For YAML readers, `--root <dir>` points at a project explicitly; otherwise `diarie` searches upward from the cwd, like
-`git` does.
+For YAML readers, `--root <dir>` points at a project explicitly; otherwise Diarie first consults
+`DIARIUM_ROOT` and then searches upward from the cwd, like `git` does. See
+[Choosing the project root](#choosing-the-project-root) for precedence and the `migrate` exception.
 
 ## A missing store is an ERROR, not an empty backlog
 
@@ -194,11 +197,11 @@ them is how a broken tracker gets reported as a clean sprint.
 
 So:
 
-| exit  | meaning                                                                                                                                                           |
-| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **0** | The answer is on stdout. An **empty but present** store is a legitimate answer. A bare `diarie`, or `--help`/`--version`, also exits 0 — with the help on stdout. |
-| **1** | You asked wrong. A machine-readable `code` says how: `ENOSTORE` (no store here), `EUSAGE`, `EEXIST`, `ETWOSTORES`, `ELEGACY`, `ELOSSY`, `EPLUGINSTORE`.           |
-| **2** | It ran, and the answer is **no**: the store is unsound (`validate` found errors, or `ready --strict` on a store with dropped rows or dropped files).              |
+| exit  | meaning                                                                                                                                                                                  |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **0** | The answer is on stdout. An **empty but present** store is a legitimate answer. A bare `diarie`, or `--help`/`--version`, also exits 0 — with the help on stdout.                        |
+| **1** | Input or operational failure. A machine-readable `code` says how: `ENOSTORE`, `EUSAGE`, `EEXIST`, `ETWOSTORES`, `ELEGACY`, `ELOSSY`, `EPLUGINSTORE`, `ECONFIG`, `ENOSOURCE`, or `EREAD`. |
+| **2** | It ran, and the answer is **no**: the store is unsound (`validate` found errors, or `ready --strict` on a store with dropped rows or dropped files).                                     |
 
 With `--json`, an error is a JSON object on **stdout**, not a message on stderr:
 
@@ -214,6 +217,21 @@ $ echo $?
 
 So a script can tell _"this project tracks its work elsewhere"_ from _"this project has no work left"_ —
 which is the entire point. Ask for `--json`, and never discard the exit code.
+
+The codes are part of the machine contract:
+
+| code           | meaning                                                                                                           |
+| -------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `ENOSTORE`     | The selected project has no readable current Diarium store. A legacy `.diarie/` is named with a migration remedy. |
+| `EUSAGE`       | Invalid command, option, positional, filter, slug, source selection, or retired `TASKS_ROOT`.                     |
+| `EEXIST`       | `init` or `migrate` would overwrite or create a store on an occupied path.                                        |
+| `ETWOSTORES`   | Both `diarium/` and `.diarium/` exist; Diarie refuses to guess.                                                   |
+| `ELEGACY`      | `init` or `migrate` refuses to create a second/current store beside legacy `.diarie/`.                            |
+| `ELOSSY`       | Migration found live export data it cannot carry and refuses before writing.                                      |
+| `EPLUGINSTORE` | Upward discovery landed inside `CLAUDE_PLUGIN_ROOT`; use an explicit project root.                                |
+| `ECONFIG`      | Extension/project configuration, dependency ordering, or extension loading failed.                                |
+| `ENOSOURCE`    | An explicitly selected source is missing or no project source can be found.                                       |
+| `EREAD`        | A selected source exists but could not be read.                                                                   |
 
 A bare `diarie` (or `diarie --help`) is help on stdout with exit 0 — you asked for orientation, so
 orientation is the answer in every mode. A **flag standing where a command belongs** is not that:
@@ -233,6 +251,30 @@ name it, and `--strict` refuses. Prefix the name with a dot to keep a file there
 dep or a cycle that still leaves other work ready does not stop `ready` giving a correct answer, so it
 exits 0 — `diarie validate` is the authority on well-formedness and exits 2 for both. Run `validate`
 in CI; run `ready --strict` where something is about to act on the answer.
+
+## Migrate a Beads export safely
+
+`diarie migrate <export.jsonl>` is a one-way bootstrap, not a sync. It reads the export, projects
+fields and dependency edges into the Diarium schema, reports anything it cannot carry, and writes the
+selected `diarium/` or `.diarium/` form. Re-running it against hand-edited work is refused unless
+`--force` explicitly permits rewriting the current store.
+
+By default, unknown or unplaceable fields on live records stop the migration with `ELOSSY`. No store
+is written before that census completes. Fix the export and rerun, or pass `--lossy` to proceed while
+printing every dropped field and affected record to stdout. The full bd export is archived alongside
+the new store; `--lossy` means the migrated projection is incomplete, not that the original data is
+discarded.
+
+`--force` only permits overwriting files the migration emits into the one current store. It is not
+a destructive mirror: unrelated files already in the store remain, and generated files absent from
+the new export are not implicitly deleted. It cannot choose between `diarium/` and `.diarium/`
+when both exist, cannot write beside legacy `.diarie/`, and cannot turn `--dotted` into a store
+conversion: move the directory with `git mv` to change posture. Dropped dependency edges, invalid
+labels, coerced priorities, ignored environment variables, and gitignore warnings are reported on
+stdout.
+
+Migration intentionally ignores `DIARIUM_ROOT` and `TASKS_ROOT`; target `--root <dir>` or the cwd.
+It reports a divergent value rather than silently aiming the write elsewhere.
 
 ## The write side is your editor
 
@@ -264,11 +306,42 @@ ever; both at once is a hard error (`ETWOSTORES`) rather than a precedence rule,
 precedence rule is how the losing store becomes a file nobody reads and everybody keeps editing.
 
 `--root` is a different thing: it says _where the project is_, never what the register inside it is
-called. `DIARIUM_ROOT` is its environment form.
+called.
 
 > Upgrading from `.diarie/`? `git mv .diarie diarium` (or `.diarium`). Until you do, diarie names
 > the old directory and the command rather than reporting an empty backlog — a store at a retired
 > name is still your store.
+
+## Choosing the project root
+
+When no `--source` is selected, read commands resolve the project root in this order:
+
+1. explicit `--root <dir>`;
+2. `DIARIUM_ROOT`;
+3. upward search from the current directory.
+
+With explicit sources, Diarium-containing selections consult `DIARIUM_ROOT` before using cwd.
+Markdown-only and Liggare-only selections do not consult a Diarium environment hint; use `--root`
+to target another project. Explicit sources do not perform upward search.
+
+An explicit `--root` wins without consulting `TASKS_ROOT`. Without an explicit root, selections
+that include Diarium and the default no-`--source` discovery path treat `TASKS_ROOT` as a retired
+spelling and produce `EUSAGE`. Markdown-only and Liggare-only selections do not consult either
+Diarium root variable. If both environment names are present with different values on a path that
+consults them, Diarie refuses instead of silently reading one of two projects.
+
+An empty `--root ''` is `EUSAGE`. Empty `DIARIUM_ROOT` and `TASKS_ROOT` values are treated as unset,
+so they retain discovered-root plugin protection rather than becoming an explicit bypass. The same
+non-empty `--root` rule applies to `init` and `migrate` before either command can write.
+
+An explicitly selected root may intentionally be inside `CLAUDE_PLUGIN_ROOT`. Automatic upward
+discovery, including `--source diarium` without an explicit root, refuses a plugin's own committed
+store with `EPLUGINSTORE`.
+
+`diarie migrate` deliberately does not join this reader precedence: it ignores the environment
+because it writes a store. Use `--root` or run it from the intended project directory.
+`diarie init` is also bounded: it uses explicit `--root`, then `DIARIUM_ROOT`, then cwd, with no
+upward search.
 
 ## Types
 
@@ -298,15 +371,21 @@ one. Prefix a name with a dot to keep something there and have it ignored.
 
 ## Library
 
-`diarie` is a library with a bin. The pure functions are exported and fully typed:
+`diarie` is a library with a bin. Project-level readers compose Markdown and extension sources while
+the published pure functions retain the incoming core task semantics:
 
 ```js
-import { computeReady, loadTasks } from 'diarie'
-import { VALID_TYPES } from 'diarie/schema'
+import { computeReady, computeStats, howProject, lintProject, loadProject } from 'diarie'
 
-const tasks = await loadTasks('/path/to/project')
-const { ready, blocked, needsAttention } = computeReady(tasks)
+const project = await loadProject({ root: '/path/to/project', sources: ['ROADMAP.md', 'diarium'] })
+const { ready, blocked, needsAttention, candidates } = computeReady(project)
+const stats = computeStats(project)
+const explanation = await howProject({ root: project.root, sources: project.sources })
+const validation = await lintProject({ root: project.root, sources: project.sources })
 ```
+
+The Diarium-specific `loadTasks()` and `loadTasksWithWarnings()` exports read a resolved YAML project
+root. Source-neutral enums and readiness vocabulary come from `diarie/schema`.
 
 `needsAttention` is the third partition, and it matters: a row whose _required_ fields are malformed is
 **broken**, not merely non-workable. It is never silently dropped — dropping a bad row hides it from the
@@ -330,16 +409,16 @@ the choices it does:
 
 * [Backlog.md](https://github.com/MrLesk/Backlog.md) — the nearest neighbour by a wide margin: the
   same "the backlog lives in the repo, shared by humans and agents" thesis, down to the same
-  `task` / `doc` / `decision` / `milestone` type model. The difference is what diarie leaves out. A
-  tool this central to your work should be simple and stay out of your way, so diarie is a reader and
+  `task` / `doc` / `decision` / `milestone` type model. The difference is what diarie leaves out.   a tool this central to your work should be simple and stay out of your way, so routine operation is a reader and
   nothing else: no board, no wizard editing your agent files, no MCP server telling your agents how to
   work — no opinion about your workflow, only about your data. And it holds exactly one line there: a malformed
   row is represented and reported (`validate`, the `needsAttention` partition), and a missing store is
   an _error_, not an empty backlog. That is the whole product.
 * [beads](https://github.com/gastownhall/beads) — a capable issue tracker framed as memory for a
   coding agent, built on Dolt (a versioned SQL database) with git hooks it installs. diarie is the
-  opposite architectural bet — its own tagline: **no daemon, no database, no git hooks.** Git _is_ the
-  database, so there is nothing to run and nothing to sync, and uninstalling leaves the backlog
+  opposite architectural bet: **no Diarie-owned daemon or database, and no git hooks.** Git _is_ the
+  database for the backlog, while extensions may read an existing external ledger. There is nothing
+  Diarie owns to run or sync, and uninstalling leaves the backlog
   untouched, where a stateful tracker is a migration project to leave. `diarie migrate` imports a beads
   export for anyone crossing over.
 * [git-bug](https://github.com/git-bug/git-bug) — a distributed, offline-first bug tracker that embeds

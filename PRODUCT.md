@@ -32,8 +32,10 @@ the argument by whether the artifact making it is honest.
 
 ## Product Purpose
 
-diarie is a flat-YAML task tracker that is _just files_: the CLI reads a backlog
-your editor writes, and refuses to misrepresent itself. It exists to fix one
+diarie is a files-first project reader: it reads existing Markdown roadmaps, an
+explicit YAML task graph, and registered read-only extension sources. The CLI's routine read commands read what your editor writes and refuse to
+misrepresent it. `init` and `migrate` are bounded bootstrap writes, not an
+ongoing CRUD layer. The product exists to fix one
 class of bug — **a tracker that cannot find its store must never look like an
 empty backlog.** Git is the database; leaving is free; uninstall it and the
 backlog is still there.
@@ -60,8 +62,8 @@ the honest reader is how you can check it.
 ## Operating Context
 
 The unit of work is a git working tree. Everything happens in an editor and a
-terminal: the store is `diarium/` (or `.diarium/`), the editor writes YAML, git
-reviews it, and the CLI only reads. There is no server, no account, no
+terminal: Markdown remains Markdown; an optional graph is `diarium/` (or
+`.diarium/`); git reviews the authored files, and the CLI only reads. There is no server, no account, no
 onboarding, and nothing to run before the store can be found.
 
 Humans and AI coding agents share one backlog in the same repo — that is the
@@ -149,6 +151,12 @@ policy rather than chosen) with both a `diarie` binary and importable exports
 (`diarie` and `diarie/schema`), so the same reader the CLI uses is available to
 a script or an agent.
 
+The default project API reads `ROADMAP.md` checklists without setup and can
+combine them with one explicit graph source. Built-in and trusted extension
+objects contribute read-only checklists, reminders, diagnostics, and `how()`
+guidance. Markdown candidates retain source/heading locations but never become
+YAML task identities or dependency edges.
+
 The store is the `diarium` pair — visible `diarium/` or dotted `.diarium/`, and
 which one exists on disk _is_ the choice. Task and milestone rows live in
 `<store>/tasks/tasks-<slug>.yml`; decisions and docs are frontmatter + prose
@@ -157,7 +165,7 @@ under `<store>/decisions/` and `<store>/docs/`. Four exclusive types (`task`,
 are a contract a machine consumer branches on: `0` success, `1` `InputError`
 with a machine-readable code, `2` `ResultError` and nothing else.
 
-**Never, by construction:** a daemon, a database, a sync protocol, git hooks, a
+**Never, by construction:** a Diarie-owned daemon or database, a sync protocol, git hooks, a
 CRUD write layer, or a web dashboard. These are refusals with named revival
 triggers, not a backlog.
 

@@ -4,7 +4,7 @@ message: >-
   Don't index the store-name pair. `TRACKER_DIRS[0]`/`[1]` picks ONE posture by hand, which is
   the same defect as a hardcoded `'diarium'` with the constant standing in front of it. Ask
   `trackerDirIn(root)` for the store that EXISTS, or `defaultTrackerDir(dotted)` for the one to
-  CREATE — both from `diarie/schema` / `diarie`.
+  CREATE — both from the Diarium extension schema.
 
   This closes the hole its sibling `no-hardcoded-tracker-dir` cannot see. That rule matches
   string literals, so importing the constant satisfies it — and `join(root, TRACKER_DIRS[0],

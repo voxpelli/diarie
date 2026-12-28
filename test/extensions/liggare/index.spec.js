@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
+import { loadProject } from 'diarie';
 import { readDue } from '../../../lib/extensions/liggare/index.js';
 
 /**
@@ -63,4 +67,14 @@ test('distinguishes empty results from errors and incomplete pages', async () =>
   ]) {
     await assert.rejects(readDue({ callTool: async () => result }));
   }
+});
+
+test('an explicitly selected missing Liggare source is ENOSOURCE', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'diarie-liggare-missing-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+
+  await assert.rejects(
+    loadProject({ root, sources: ['liggare'], extensions: [] }),
+    { code: 'ENOSOURCE' }
+  );
 });

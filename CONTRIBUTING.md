@@ -11,10 +11,15 @@ collaborators can open pull requests there — so there is one place to look, no
 
 ## Before you start
 
-`diarie` is intentionally small — a _reader_ over YAML files you own, with no daemon, no database, and
-no git hooks. Changes that add an opinion about your workflow (a board, a wizard, a write API, an MCP
-server) are out of scope by design. If in doubt, open an issue on Tangled to discuss before writing
-code.
+`diarie` is intentionally small — a _reader_ over existing Markdown roadmaps, YAML task graphs and
+registered extension sources, with no Diarie-owned daemon or database, sync protocol or git hooks. Source providers
+return graph/checklist data and diagnostics; contribution extensions may add read-only context such as
+due reminders. Markdown candidates never become YAML dependency facts, and loading a source does not
+give Diarie ownership of it.
+
+Changes that add an opinion about your workflow (a board, a wizard, a write API, an MCP server, a
+cross-source identity system, or inferred dependencies) are out of scope by design. If in doubt, open
+an issue on Tangled to discuss before writing code.
 
 ## Working on the code
 

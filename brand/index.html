@@ -21,12 +21,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>diarie — a task tracker you cannot be trapped by</title>
-<meta name="description" content="A flat-YAML task tracker that is just files. No daemon, no database, no git hooks. Your backlog is YAML in your repo; the CLI is a reader over files you own.">
+<meta name="description" content="Read Markdown roadmaps and YAML task graphs from plain files. No Diarie-owned daemon or database, and no git hooks. The CLI reads the project sources you own.">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#171126">
 <meta property="og:type" content="website">
 <meta property="og:title" content="diarie — a task tracker you cannot be trapped by">
-<meta property="og:description" content="Flat-YAML task tracking that is just files. No daemon, no database, no git hooks. The CLI is a reader over files you own.">
+<meta property="og:description" content="Read Markdown roadmaps and YAML task graphs from plain files. No Diarie-owned daemon or database, and no git hooks. The CLI is a reader over files you own.">
 <meta property="og:url" content="https://diarie.dev/">
 <meta property="og:image" content="https://diarie.dev/og.png">
 <meta property="og:image:width" content="1200">
@@ -483,14 +483,14 @@ footer .fine a{padding:.45rem .1rem}
     </svg>
     <h1 class="rise">diarie</h1>
     <p class="tagline rise">A task tracker you cannot be <em>trapped</em> by.</p>
-    <p class="sub rise">Your backlog is YAML in your repo. The CLI is a reader over files
-    you own. Uninstall it — and your backlog is still there.</p>
+    <p class="sub rise">Use the Markdown roadmap you already have, or add an explicit YAML
+    task graph. The CLI reads the project sources you own. Uninstall it — and the files are still there.</p>
     <div class="install">
       <span class="p" aria-hidden="true">$</span>
       <code>npm install --save-dev diarie</code>
       <button type="button" aria-label="Copy install command">copy</button><span class="vh" role="status" aria-live="polite"></span>
     </div>
-    <p class="hero-links dim">no daemon · no database · no git hooks</p>
+    <p class="hero-links dim">no Diarie-owned daemon · no Diarie-owned database · no git hooks</p>
     </div>
   </section>
 
@@ -664,11 +664,14 @@ footer .fine a{padding:.45rem .1rem}
       <h2>A library with a bin</h2>
       <p class="measure">The pure functions are exported and fully typed — the same
       reader the CLI uses, importable wherever an agent or a script needs it.</p>
-      <div class="term" role="img" tabindex="0" aria-label="JavaScript: importing computeReady and loadTasks from diarie">
-<pre><span class="k">import</span> { computeReady, loadTasks } <span class="k">from</span> <span class="g">'diarie'</span>
+      <div class="term" role="img" tabindex="0" aria-label="JavaScript: loading a mixed Diarie project">
+<pre><span class="k">import</span> { computeReady, loadProject } <span class="k">from</span> <span class="g">'diarie'</span>
 
-<span class="k">const</span> tasks = <span class="k">await</span> loadTasks(<span class="g">'/path/to/project'</span>)
-<span class="k">const</span> { ready, blocked, needsAttention } = computeReady(tasks)</pre>
+<span class="k">const</span> project = <span class="k">await</span> loadProject({
+  root: <span class="g">'/path/to/project'</span>,
+  sources: [<span class="g">'ROADMAP.md'</span>, <span class="g">'diarium'</span>],
+})
+<span class="k">const</span> { ready, blocked, needsAttention, candidates } = computeReady(project)</pre>
       </div>
       <p class="muted measure"><code>needsAttention</code> is the third
       partition, and it matters: a row whose required fields are malformed is
@@ -691,10 +694,13 @@ footer .fine a{padding:.45rem .1rem}
           <p>An empty but present store is a legitimate answer.</p></div>
         <div class="code e1"><span class="n">1</span>
           <h3>You asked wrong</h3>
-          <p>A machine-readable code says how: <code>ENOSTORE</code> (no store
-          here), <code>EUSAGE</code>, <code>EEXIST</code>,
-          <code>ETWOSTORES</code>, <code>ELEGACY</code>,
-          <code>ELOSSY</code>, <code>EPLUGINSTORE</code>.</p></div>
+          <p>A machine-readable code says how: <code>ENOSTORE</code>,
+          <code>EUSAGE</code>, <code>EEXIST</code>, <code>ETWOSTORES</code>,
+          <code>ELEGACY</code>, <code>ELOSSY</code>, <code>EPLUGINSTORE</code>,
+          <code>ECONFIG</code>, <code>ENOSOURCE</code>, and <code>EREAD</code>.</p></div>
+      <p class="muted measure">Optional contribution failures are data, not a thrown
+      <code>InputError</code>: JSON names them as <code>ELIGGARE</code> or
+      <code>EEXTENSION</code> alongside the core result and exits 1.</p>
         <div class="code e2"><span class="n">2</span>
           <h3>It ran, and the answer is no</h3>
           <p>The store is unsound: <code>validate</code> found errors, or
@@ -727,7 +733,7 @@ footer .fine a{padding:.45rem .1rem}
       permanent by temperament.</p>
       <div class="stamps" id="stamps">
         <span class="stamp" style="--r:-2deg;--d:0ms">no daemon</span>
-        <span class="stamp" style="--r:1.5deg;--d:80ms">no database</span>
+        <span class="stamp" style="--r:1.5deg;--d:80ms">no Diarie-owned database</span>
         <span class="stamp" style="--r:-1deg;--d:160ms">no sync protocol</span>
         <span class="stamp" style="--r:2deg;--d:240ms">no git hooks</span>
         <span class="stamp" style="--r:-1.5deg;--d:320ms">no CRUD write layer</span>

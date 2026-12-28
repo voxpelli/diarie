@@ -4,8 +4,9 @@
 
 Every issue tracker eventually wants to be your system of record. That wants a database, which wants a
 daemon, which wants a sync protocol and a set of git hooks — and by then leaving is a migration project.
-diarie is the refusal of that path. Your backlog is YAML in your repo; the CLI is a reader over files you
-own. Uninstall it and your backlog is still there.
+diarie is the refusal of that path. Your roadmap may already be Markdown; an explicit task graph is
+YAML when you need dependency truth. The CLI reads those files and registered extension sources
+without taking ownership of them. Uninstall it and the files are still there.
 
 This document is the direction and the guardrails. For how to use the tool, see the [README](./README.md);
 for where it is going, see the [ROADMAP](./ROADMAP.md); for its visual and verbal identity, see the
@@ -18,8 +19,13 @@ change:
 
 * **Git is the database.** The store is ordinary committed files, so a backlog diffs, branches, merges,
   and code-reviews like the rest of the repo — and outlives the tool.
-* **The CLI reads; your editor writes.** There is no `diarie add` / `close` / `assign`. A CRUD layer would
-  make diarie the owner of your data; the point is that you own it.
+* **Routine use reads; your editor writes.** There is no `diarie add` / `close` / `assign`.
+  `init` and `migrate` are explicit, bounded bootstrap exceptions that create a store; they do
+  not become an ongoing CRUD layer. A CRUD layer would make diarie the owner of your data; the
+  point is that you own it.
+* **Sources add evidence, not invented truth.** Markdown checkboxes are candidates with provenance.
+  They do not become YAML tasks, acquire dependencies, or silently alter graph readiness. Extensions
+  may contribute read-only context and diagnostics through an explicit contract.
 * **A missing store is an error, not an empty backlog.** `ENOSTORE` (exit 1) is distinct from a present
   store with no work (exit 0) — because _"tracks its work elsewhere"_ and _"has no work left"_ are opposite
   situations, and conflating them is how a broken tracker reads as a clean sprint.
@@ -34,14 +40,15 @@ change:
 
 ## What diarie will never become
 
-The non-goals are load-bearing. diarie will not grow a daemon, a database, a sync protocol, git hooks, a
+The non-goals are load-bearing. diarie will not grow a Diarie-owned daemon or database, a sync protocol, git hooks, a
 CRUD write layer, or a web dashboard. It is not a project-management product and will not become one.
 Leaving must always be free.
 
 ## The test for any feature
 
-Before anything is added, it must pass one question: _does this keep the store plain files you own, and the
-CLI a reader over them?_ A feature that needs a daemon, a lock, or ownership of your data to work is out of
+Before anything is added, it must pass one question: _does this keep the sources as plain files you own,
+with routine CLI use reading them and bootstrap writes bounded and explicit?_ A feature that needs a
+daemon, persistent lock, or ownership of your data to work is out of
 scope by construction, not by preference. These refusals are firm but not superstitious: like every
 constraint here, one can be reopened — but only against a named trigger that changes the reasoning, never
 talked back in by convenience. The sentence at the top of this file is a design test, not a slogan.

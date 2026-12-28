@@ -23,7 +23,7 @@ import { env } from 'node:process';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
-  mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync,
+  existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync,
 } from 'node:fs';
 
 import { VALID_ERROR_CODES } from 'diarie/schema';
@@ -470,6 +470,108 @@ describe('the CLI must never serve a PLUGIN\'s own backlog to a consumer', () =>
     const { code, out } = run(READY, ['--json', '--root', mine], plugin, { extraEnv: { CLAUDE_PLUGIN_ROOT: plugin }, cwd: plugin });
     const j = JSON.parse(out);
     assert.ok(code === 0 && j.ready.length === 1 && j.ready[0].id === 'mine/MINE-1');
+  });
+
+  it('an explicit source cannot bypass plugin-store protection', (t) => {
+    const plugin = fakePlugin(t);
+    const { code, out } = run(READY, ['--json', '--source', 'diarium'], '', {
+      extraEnv: { CLAUDE_PLUGIN_ROOT: plugin },
+      cwd: plugin,
+    });
+
+    assert.equal(code, 1);
+    assert.equal(JSON.parse(out).code, 'EPLUGINSTORE');
+  });
+
+  it('an explicit --root may intentionally select the plugin store', (t) => {
+    const plugin = fakePlugin(t);
+    const { code, out } = run(READY, [
+      '--json', '--root', plugin, '--source', 'diarium',
+    ], '', {
+      extraEnv: { CLAUDE_PLUGIN_ROOT: plugin },
+      cwd: plugin,
+    });
+
+    assert.equal(code, 0);
+    assert.equal(JSON.parse(out).ready[0]?.id, 'theirs/PLUG-1');
+  });
+
+  it('an explicit DIARIUM_ROOT may intentionally select the plugin store', (t) => {
+    const plugin = fakePlugin(t);
+    const { code, out } = run(READY, ['--json', '--source', 'diarium'], plugin, {
+      extraEnv: { CLAUDE_PLUGIN_ROOT: plugin },
+      cwd: plugin,
+    });
+
+    assert.equal(code, 0);
+    assert.equal(JSON.parse(out).ready[0]?.id, 'theirs/PLUG-1');
+  });
+
+  it('an empty DIARIUM_ROOT cannot reclassify discovery as explicit', (t) => {
+    const plugin = fakePlugin(t);
+    const { code, out } = run(READY, ['--json'], '', {
+      extraEnv: {
+        CLAUDE_PLUGIN_ROOT: plugin,
+        DIARIUM_ROOT: '',
+      },
+      cwd: plugin,
+    });
+
+    assert.equal(code, 1);
+    assert.equal(JSON.parse(out).code, 'EPLUGINSTORE');
+  });
+
+  it('rejects an empty --root rather than discovering past it', (t) => {
+    const plugin = fakePlugin(t);
+    const { code, out } = run(READY, ['--json', '--root', ''], '', {
+      extraEnv: { CLAUDE_PLUGIN_ROOT: plugin },
+      cwd: plugin,
+    });
+
+    assert.equal(code, 1);
+    assert.equal(JSON.parse(out).code, 'EUSAGE');
+  });
+});
+
+describe('init preflight keeps failures atomic at the CLI boundary', () => {
+  it('help describes init root resolution accurately', () => {
+    const { code, out } = run(['init'], ['--help'], '');
+
+    assert.equal(code, 0);
+    assert.match(out, /DIARIUM_ROOT or cwd; no upward search/);
+    assert.doesNotMatch(out, /search upward from cwd/);
+  });
+
+  it('rejects an empty --root as EUSAGE before resolving cwd', (t) => {
+    const cwd = tmpDir(t, 'diarie-init-cli-empty-root-');
+    const { code, out } = run(['init'], ['--json', '--root', ''], '', { cwd });
+
+    assert.equal(code, 1);
+    assert.equal(JSON.parse(out).code, 'EUSAGE');
+    assert.equal(existsSync(join(cwd, STORE)), false);
+  });
+
+  it('rejects an invalid slug as EUSAGE JSON before creating a store', (t) => {
+    const root = tmpDir(t, 'diarie-init-cli-slug-');
+    const { code, err, out } = run(['init'], [
+      '--json', '--root', root, '--slug', 'nested/name',
+    ], '');
+
+    assert.equal(code, 1);
+    assert.equal(JSON.parse(out).code, 'EUSAGE');
+    assert.doesNotMatch(err, / {4}at /);
+    assert.equal(existsSync(join(root, STORE)), false);
+  });
+
+  it('rejects a file used as --root without a raw filesystem stack trace', (t) => {
+    const parent = tmpDir(t, 'diarie-init-cli-root-');
+    const root = join(parent, 'project');
+    writeFileSync(root, 'not a directory\n', 'utf8');
+    const { code, err, out } = run(['init'], ['--json', '--root', root], '');
+
+    assert.equal(code, 1);
+    assert.equal(JSON.parse(out).code, 'EEXIST');
+    assert.doesNotMatch(err, / {4}at /);
   });
 });
 
@@ -1723,6 +1825,18 @@ describe('DIARIUM_ROOT (renamed from TASKS_ROOT)', () => {
     const { code, out } = run(READY, ['--json'], dir, { extraEnv: { TASKS_ROOT: dir } });
     assert.equal(code, 0);
     assert.equal(JSON.parse(out).ready.length, 1);
+  });
+
+  it('an explicit --root outranks a stale TASKS_ROOT without reading it', (t) => {
+    const mine = seedStore(tmpDir(t, 'diarie-env-explicit-mine-'), 'a',
+      'tasks:\n  - id: T-1\n    title: mine\n    status: pending\n    type: task\n');
+    const stale = tmpDir(t, 'diarie-env-explicit-stale-');
+    const { code, out } = run(READY, [
+      '--json', '--root', mine, '--source', 'diarium',
+    ], '', { extraEnv: { TASKS_ROOT: stale } });
+
+    assert.equal(code, 0);
+    assert.equal(JSON.parse(out).ready[0]?.id, 'a/T-1');
   });
 });
 

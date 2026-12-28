@@ -47,7 +47,8 @@ diarie stats --source ROADMAP.md --source liggare
 This mode counts only due, unresolved TODOs and presents them as open
 candidates. It also exposes the original reminder under `reminder` in JSON.
 If both modes are selected, the checklist includes the TODOs once. A source
-failure stops the command with `EREAD`, since the requested checklist is
-incomplete.
+failure stops the command: a missing ledger is `ENOSOURCE`, while an unreadable
+or invalid existing ledger is `EREAD`. The requested checklist is incomplete
+in either case.
 
 See the [extension roadmap](./ROADMAP.md) for planned improvements.

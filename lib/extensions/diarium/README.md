@@ -4,16 +4,31 @@ Use `diarie ready --source diarium` to read the YAML task store. Use
 `diarie ready --source diarium --source ROADMAP.md` to see graph readiness and
 roadmap candidates together.
 
-Diarium reads the existing `.diarie/` store.
+Diarium is the YAML task-graph source. It reads exactly one current store form:
+`diarium/` or `.diarium/`. If both exist, loading fails with `ETWOSTORES` rather
+than choosing a posture. A legacy `.diarie/` is detected only so Diarium can
+name the `git mv` to a current form; it is not read as an active store.
 
-The Diarium extension calls the existing `lintTasks` helper on raw parsed files.
-Its lint hook and strict readiness share that path so both retain errors from
-rows the loader cannot normalise. The source contract carries graph tasks and
-diagnostics. Use `init` or `migrate` to create the YAML store, or edit the store
-directly.
+The extension owns all YAML and filesystem behavior: root/store discovery,
+task-file and record enumeration, YAML/frontmatter parsing, field normalisation,
+store-specific errors, warnings for dropped input, and init/migrate writing.
+Core modules receive canonical task values and own source-neutral identity,
+readiness, statistics, and semantic validation.
+
+The Diarium lint hook reads the whole store: task files, decision/doc
+frontmatter, ignored task-file shapes, and unrecognized store entries. It shares
+the loader's dropped-input reporting with strict readiness, so malformed or
+unread content cannot disappear from the combined result. The source contract
+carries graph tasks, warnings, file counts, and validation diagnostics.
+
+Use `init` or `migrate` to create the YAML store, or edit the store directly.
+`init` validates the root, store posture, and slug before writing. `migrate`
+refuses unknown/unplaceable live data by default; `--lossy` reports and proceeds,
+and `--force` explicitly permits replacing an existing store.
 
 In a mixed view, graph status, priorities and stale claims describe YAML
 tasks. `stats` includes both sources in the overall total and lists checklist
 counts separately. Diarie accepts one graph source per load. Markdown and
 Liggare can supply additional checklists, and graph dependencies stay within
-the YAML task graph.
+the YAML task graph. Markdown checkboxes remain candidates; they do not acquire
+YAML IDs or become dependency edges.

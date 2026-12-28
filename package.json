@@ -1,7 +1,7 @@
 {
   "name": "diarie",
   "version": "0.2.2",
-  "description": "A flat-YAML task tracker that is just files. No daemon, no database, no git hooks.",
+  "description": "Read Markdown roadmaps and YAML task graphs from plain files. No Diarie-owned daemon or database, and no git hooks.",
   "author": "Pelle Wessman <pelle@kodfabrik.se> (https://kodfabrik.se/)",
   "homepage": "https://diarie.dev",
   "repository": {

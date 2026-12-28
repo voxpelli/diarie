@@ -1,11 +1,18 @@
 # Extension contract experiments
 
 The current source contract distinguishes graph tasks and checklist candidates.
-Diarium (YAML), Markdown, and Liggare use the same loader. One graph source is allowed per
+Diarium (YAML), Markdown, and Liggare use the same project contract. One graph source is allowed per
 project load, with optional checklist sources alongside it. Each extension can
 provide a `lintTasks(context)` hook. Lint hooks can report incomplete
 validation. Optional contributors can omit the hook. The public
 `lintTasks(rawYamlFiles)` library helper remains the YAML validator.
+
+The contract is storage-agnostic. Core project loading decides source order,
+graph/checklist composition, diagnostics, and whether a root was selected
+explicitly. Diarium alone owns YAML paths, parsing, serialization, store errors,
+and whole-store validation. Markdown and Liggare never infer graph semantics.
+An extension may therefore add evidence or guidance without becoming a second
+implementation of readiness or storage.
 
 ## Proposed separation of facts and projections
 

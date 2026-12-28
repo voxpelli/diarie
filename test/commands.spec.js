@@ -6,8 +6,8 @@
  * no stdout capture, no env seam.
  *
  * `init` is the exception, and it is named rather than disguised: it has no `doTheWork`.
- * Its work is `initStore`, which lives in `lib/store/init.js` because creating a store is
- * the store layer's job. What the shape actually buys — work that is assertable without a
+ * Its work is `initStore`, which lives in `lib/extensions/diarium/store/init.js` because
+ * creating a store is the Diarium extension's job. What the shape actually buys — work that is assertable without a
  * spawn — is preserved, which is why this file can drive it beside the other three. It is
  * imported under its real name below: aliasing it to `initWork` would have made the suite
  * read as evidence for a convention `init` does not follow, and a test that misdescribes
@@ -29,7 +29,7 @@ import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
-  existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync,
+  existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync,
 } from 'node:fs';
 
 import { doTheWork as readyWork } from '../lib/commands/ready.js';
@@ -235,6 +235,13 @@ describe('init — initStore', () => {
     assert.ok(existsSync(join(root, 'diarium', 'decisions')));
   });
 
+  it('rejects an empty root before it can resolve to cwd', async () => {
+    await assert.rejects(
+      () => initStore({ dotted: false, root: '', slug: 'backlog' }),
+      { code: 'EUSAGE' }
+    );
+  });
+
   it('honours --slug — the first task file is named, not assumed', async () => {
     const root = mkdtempSync(join(tmpdir(), 'diarie-init-slug-'));
     scratch.push(root);
@@ -243,6 +250,63 @@ describe('init — initStore', () => {
 
     assert.ok(existsSync(join(root, 'diarium', 'tasks', 'tasks-roadmap.yml')));
   });
+
+  it('serialises concurrent initialization without truncating the winner', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'diarie-init-race-'));
+    scratch.push(root);
+
+    const results = await Promise.allSettled([
+      initStore({ dotted: false, root, slug: 'first' }),
+      initStore({ dotted: false, root, slug: 'second' }),
+    ]);
+    const fulfilled = results.filter(result => result.status === 'fulfilled');
+    const rejected = results.filter(result => result.status === 'rejected');
+
+    assert.equal(fulfilled.length, 1);
+    assert.equal(rejected.length, 1);
+    assert.equal(/** @type {PromiseRejectedResult} */ (rejected[0]).reason.code, 'EEXIST');
+    const files = readdirSync(join(root, 'diarium', 'tasks'));
+    assert.equal(files.length, 1);
+  });
+
+  it('serialises concurrent initialization across both store postures', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'diarie-init-race-pair-'));
+    scratch.push(root);
+
+    const results = await Promise.allSettled([
+      initStore({ dotted: false, root, slug: 'visible' }),
+      initStore({ dotted: true, root, slug: 'dotted' }),
+    ]);
+    const fulfilled = results.filter(result => result.status === 'fulfilled');
+    const rejected = results.filter(result => result.status === 'rejected');
+
+    assert.equal(fulfilled.length, 1);
+    assert.equal(rejected.length, 1);
+    assert.equal(/** @type {PromiseRejectedResult} */ (rejected[0]).reason.code, 'EEXIST');
+    assert.notEqual(
+      existsSync(join(root, 'diarium')) && existsSync(join(root, '.diarium')),
+      true,
+      'created both recognized store postures'
+    );
+    assert.equal(existsSync(join(root, '.diarium-init-lock')), false);
+  });
+
+  for (const slug of ['', 'nested/name', 'has.dot', 'UPPER', 'has space']) {
+    it(`rejects the unsafe slug ${JSON.stringify(slug)} before creating anything`, async () => {
+      const root = mkdtempSync(join(tmpdir(), 'diarie-init-slug-invalid-'));
+      scratch.push(root);
+
+      await assert.rejects(
+        () => initStore({ dotted: false, root, slug }),
+        (/** @type {Error & {code?: string}} */ err) => {
+          assert.equal(err.code, 'EUSAGE');
+          assert.match(err.message, /invalid slug/);
+          return true;
+        }
+      );
+      assert.equal(existsSync(join(root, 'diarium')), false, 'created a partial store');
+    });
+  }
 
   it('REFUSES an existing store, and the refusal carries EEXIST', async () => {
     // Never merge, never overwrite, never "helpfully" back up. The code matters as much as the
@@ -372,6 +436,39 @@ describe('init — the store pair', () => {
       () => initStore({ dotted: false, root, slug: 'backlog' }),
       (/** @type {Error & {code?: string}} */ err) => {
         assert.equal(err.name, 'InputError');
+        assert.equal(err.code, 'EEXIST');
+        assert.match(err.message, /not a directory/);
+        return true;
+      }
+    );
+  });
+
+  it('a FILE as the project root is an InputError before any write', async () => {
+    const parent = mkdtempSync(join(tmpdir(), 'diarie-init-root-file-'));
+    scratch.push(parent);
+    const root = join(parent, 'project');
+    writeFileSync(root, 'not a directory\n', 'utf8');
+
+    await assert.rejects(
+      () => initStore({ dotted: false, root, slug: 'backlog' }),
+      (/** @type {Error & {code?: string}} */ err) => {
+        assert.equal(err.name, 'InputError');
+        assert.equal(err.code, 'EEXIST');
+        assert.match(err.message, /not a directory/);
+        return true;
+      }
+    );
+  });
+
+  it('a FILE in the root ancestry is an InputError, not raw ENOTDIR', async () => {
+    const parent = mkdtempSync(join(tmpdir(), 'diarie-init-root-ancestor-'));
+    scratch.push(parent);
+    const blocker = join(parent, 'project');
+    writeFileSync(blocker, 'not a directory\n', 'utf8');
+
+    await assert.rejects(
+      () => initStore({ dotted: false, root: join(blocker, 'nested'), slug: 'backlog' }),
+      (/** @type {Error & {code?: string}} */ err) => {
         assert.equal(err.code, 'EEXIST');
         assert.match(err.message, /not a directory/);
         return true;

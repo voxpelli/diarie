@@ -30,7 +30,7 @@ test('extension selection is rooted, explicit and limited to built-ins', t => {
   // A selected source is required even if contributions are disabled.
   const sourceFailure = run('--source', 'ROADMAP.md', '--source', 'liggare', '--no-extensions');
   assert.equal(sourceFailure.status, 1);
-  assert.equal(JSON.parse(sourceFailure.stdout).code, 'EREAD');
+  assert.equal(JSON.parse(sourceFailure.stdout).code, 'ENOSOURCE');
   assert.equal(JSON.parse(run('--extension', 'unknown').stdout).code, 'EUSAGE');
   assert.equal(run('--extension', 'liggare', '--no-extensions').status, 1);
   writeFileSync(config, '{"extensions":["./anything.js"]}');
@@ -94,5 +94,5 @@ test('extension lint hooks can report diagnostics without running contributions'
   assert.equal(JSON.parse(reminders.stdout).clean, true);
   const primary = spawnSync(process.execPath, [cli, 'validate', '--root', root, '--source', 'liggare', '--json'], options);
   assert.equal(primary.status, 1, primary.stderr || primary.stdout);
-  assert.equal(JSON.parse(primary.stdout).code, 'EREAD');
+  assert.equal(JSON.parse(primary.stdout).code, 'ENOSOURCE');
 });

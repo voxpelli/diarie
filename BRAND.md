@@ -114,8 +114,11 @@ being a mood board. The accents are the exit-code contract, in color:
 * `fosfor` is **exit 0** and `ready` — the answer, on stdout. It speaks for
   the CLI and for nothing else. Never use it decoratively where it could be
   mistaken for "this is workable".
-* `bärnsten` is **exit 1** — you asked wrong (`ENOSTORE`, `EUSAGE`,
-  `EEXIST`) — and stale claims. Correctable, not condemned.
+* `bärnsten` is **exit 1** — an input, read, configuration, or operational
+  refusal (`ENOSTORE`, `EUSAGE`, `EEXIST`, `ETWOSTORES`, `ELEGACY`, `ELOSSY`,
+  `EPLUGINSTORE`, `ECONFIG`, `ENOSOURCE`, `EREAD`) — and stale claims.
+  Contribution diagnostics add `ELIGGARE` and `EEXTENSION`. Correctable, not
+  silent.
 * `stämpel` is **exit 2** — it ran, and the answer is no. The stamp belongs
   to `validate`, because `validate` is the authority that rejects.
 

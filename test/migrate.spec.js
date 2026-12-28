@@ -331,6 +331,32 @@ describe('CLI guards (the two data-loss stops)', () => {
     writeFileSync(join(dir, '.gitignore'), 'diarium/\n');
     const { code, out } = run(['--root', dir]);
     assert.ok(code === 1 && /GITIGNORED/.test(out));
+    assert.ok(!existsSync(join(dir, 'diarium')), 'wrote the store before the gitignore refusal');
+  });
+
+  it('a gitignored STORE is one parseable JSON error with no pre-error prose', (t) => {
+    const dir = tmpDir(t);
+    spawnSync('git', ['-C', dir, 'init', '-q']);
+    writeFileSync(join(dir, '.gitignore'), 'diarium/\n');
+    const { code, stdout } = runCli(['--root', dir, '--json'], dir);
+
+    assert.equal(code, 1);
+    assert.equal(JSON.parse(stdout).code, 'EUSAGE');
+    assert.ok(!existsSync(join(dir, 'diarium')));
+  });
+
+  it('--force refuses an ignored destination before overwriting it', (t) => {
+    const dir = tmpDir(t);
+    assert.equal(run(['--root', dir]).code, 0, 'seeding the store failed');
+    const taskFile = join(dir, 'diarium', 'tasks', 'tasks-backlog.yml');
+    const before = readFileSync(taskFile, 'utf8');
+    spawnSync('git', ['-C', dir, 'init', '-q']);
+    writeFileSync(join(dir, '.gitignore'), 'diarium/\n');
+
+    const { code } = run(['--root', dir, '--force']);
+
+    assert.equal(code, 1);
+    assert.equal(readFileSync(taskFile, 'utf8'), before);
   });
 
   it('a non-git target still migrates (check-ignore absence is not a failure)', (t) => {
@@ -368,9 +394,23 @@ describe('CLI guards (the two data-loss stops)', () => {
       mkdirSync(join(dir, name, 'tasks'), { recursive: true });
       writeFileSync(join(dir, name, 'tasks', 'tasks-backlog.yml'), 'tasks: []\n');
       const { code, out } = run(['--root', dir]);
-      assert.ok(code === 1 && /refusing to overwrite/.test(out), `${name}/ did not trip the guard`);
+      assert.equal(code, 1, `${name}/ did not trip the guard`);
+      assert.match(out, name === '.diarie' ? /legacy store/ : /refusing to overwrite/);
       assert.ok(!existsSync(join(dir, 'diarium')), `${name}/ got a second store written beside it`);
     }
+  });
+
+  it('--force cannot write a current store beside legacy .diarie', (t) => {
+    const dir = tmpDir(t);
+    mkdirSync(join(dir, '.diarie', 'tasks'), { recursive: true });
+    writeFileSync(join(dir, '.diarie', 'tasks', 'tasks-backlog.yml'), 'tasks: []\n');
+
+    const { code, out } = run(['--root', dir, '--force']);
+
+    assert.equal(code, 1);
+    assert.match(out, /legacy store/);
+    assert.ok(!existsSync(join(dir, 'diarium')));
+    assert.ok(!existsSync(join(dir, '.diarium')));
   });
 
   it('an EMPTY store directory still trips the overwrite guard', (t) => {
@@ -417,14 +457,36 @@ const CLI = fileURLToPath(new URL('../cli.js', import.meta.url));
  * wrong reason (see `migrateOne`'s `viaCli`).
  *
  * @param {string[]} args
+ * @param {string} [wd]
  * @returns {{ code: number|null, stdout: string, out: string }}
  */
-const runCli = (args) => {
-  const r = spawnSync('node', [CLI, 'migrate', EXPORT, ...args], { encoding: 'utf8' });
+const runCli = (args, wd) => {
+  const r = spawnSync('node', [CLI, 'migrate', EXPORT, ...args], { cwd: wd, encoding: 'utf8' });
   return { code: r.status, stdout: r.stdout ?? '', out: (r.stdout ?? '') + (r.stderr ?? '') };
 };
 
 describe('migrate and the store already on disk (the posture is not the flag\'s to choose)', () => {
+  it('a FILE supplied as --root is an actionable refusal, not raw ENOTDIR', (t) => {
+    const dir = tmpDir(t);
+    const root = join(dir, 'project');
+    writeFileSync(root, 'not a directory\n', 'utf8');
+    const { code, out } = run(['--root', root], dir);
+
+    assert.equal(code, 1);
+    assert.match(out, /not a directory/);
+    assert.doesNotMatch(out, / {4}at /);
+  });
+
+  it('rejects an empty --root before it can resolve to cwd', (t) => {
+    const dir = tmpDir(t);
+    const { code, out } = run(['--root', ''], dir);
+
+    assert.equal(code, 1);
+    assert.match(out, /non-empty project path/);
+    assert.ok(!existsSync(join(dir, 'diarium')));
+    assert.ok(!existsSync(join(dir, '.diarium')));
+  });
+
   it('--force against a DOTTED store rewrites THAT store, never a second one beside it', (t) => {
     // The whole finding. `storeName` came from `--dotted` alone, so `--force` — documented as
     // "redo a botched migration" — did not overwrite a `.diarium/` store: it created
@@ -559,7 +621,7 @@ function migrateOne (t, issue, args = [], viaCli = false) {
   // cli.js's error boundary, NOT by bootstrap.js — which has its own entry point that prints
   // a human sentence. A `--json` assertion against the script directly tests the wrong thing
   // and passes for the wrong reason. (The same seam confusion put a stack trace on stderr in
-  // `init`; see the CLI-boundary note in CLAUDE.md.)
+  // `init`; see the CLI-boundary note in AGENTS.md.)
   const entry = viaCli ? CLI : SCRIPT;
   const argv = viaCli ? [entry, 'migrate', file] : [entry, file];
   const r = spawnSync('node', [...argv, '--root', dir, ...args], { encoding: 'utf8' });

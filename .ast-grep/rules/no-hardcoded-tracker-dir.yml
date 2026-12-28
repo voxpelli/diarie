@@ -2,8 +2,8 @@ id: no-hardcoded-tracker-dir
 language: javascript
 message: >-
   Don't hardcode the store directory — import `TRACKER_DIRS` (the name pair) or
-  `TRACKER_LABEL` (the pair as one clause, for error text) from `diarie/schema`,
-  and resolve which form is actually on disk with `trackerDirIn(root)`. The store
+  `TRACKER_LABEL` from the Diarium extension schema, and resolve which form is
+  actually on disk with `trackerDirIn(root)`. The store
   is `diarium/` OR `.diarium/` (decision `diarie-pos`), so a literal does not
   merely re-fork a constant — it silently picks one posture and misses the other.
   This bites hardest in *guard* code — bd-map.js's refuse-to-write check is a
@@ -26,10 +26,9 @@ severity: error
 # No `files:` here — this config's `ast-grep scan` walks the whole package, so a glob could only
 # create a way for the rule to point at nothing.
 ignores:
-  # The definition itself — `TRACKER_DIRS`, `LEGACY_TRACKER_DIRS` and the `TRACKER_LABEL` clause
-  # built from them. This is the ONE file allowed to write the names, which is what makes
-  # `TRACKER_LABEL` worth having: every error message elsewhere interpolates it instead of
-  # spelling the store out, so `store/root.js` and `store/init.js` stay guarded rather than exempted.
+    # The definition itself — `TRACKER_DIRS`, `LEGACY_TRACKER_DIRS` and the
+    # `TRACKER_LABEL` clause. This is the one file allowed to write the names, so
+    # Diarium store modules remain guarded rather than exempted.
   - "lib/extensions/diarium/schema.js"
   # These files name the Diarium SOURCE selector or extension module path, not the physical
   # store name. Physical YAML paths remain guarded in the source implementation.
