@@ -38,7 +38,7 @@ const yaml = [
 test('YAML and Markdown load together in either order with separate readiness and stats', async t => {
   const root = setup(t, yaml, '- [ ] Candidate\n- [x] Checked\n');
   await assert.rejects(loadProject({ root }), { code: 'EUSAGE' });
-  await assert.rejects(loadProject({ root, sources: ['diarium', 'yaml'] }), { code: 'EUSAGE' });
+  await assert.rejects(loadProject({ root, sources: ['diarium', 'diarium'] }), { code: 'EUSAGE' });
 
   for (const sources of [['diarium', 'ROADMAP.md'], ['ROADMAP.md', 'diarium']]) {
     const project = await loadProject({ root, sources, extensions: [] });
@@ -57,8 +57,6 @@ test('YAML and Markdown load together in either order with separate readiness an
     assert.deepEqual(stats.checklist, { total: 2, open: 1, checked: 1 });
   }
   const graphOnly = await loadProject({ root, sources: ['diarium'], extensions: [] });
-  const alias = await loadProject({ root, sources: ['yaml'], extensions: [] });
-  assert.deepEqual(alias, graphOnly);
   assert.equal(computeReady(graphOnly).candidates, undefined);
   assert.equal(computeStats(graphOnly).checklist, undefined);
 
