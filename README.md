@@ -71,7 +71,10 @@ ledger. To enable it by default, add `diarie.config.json` in the selected direct
 ```
 
 Explicit `--extension` flags replace configured names. `--no-extensions` skips
-configuration. Project config selects registered names, currently just `liggare`.
+configuration. Project config selects registered names. Try `hello-world` for a
+[working example](lib/extensions/hello-world/README.md).
+
+See the [Liggare extension README](lib/extensions/liggare/README.md) for setup and usage.
 
 The adapter calls `due_todos` over stdio with scanning and experimental writes
 disabled. Results reflect the existing ledger in `.liggare/ledger.sqlite` or the
@@ -93,7 +96,7 @@ const { contributions, validation } = project;
 Library callers can pass trusted extension objects with `name`, an optional
 `dependencies` array of registered names, and an asynchronous `contribute` method.
 Diarie uses `plugin-importer` to resolve their dependency order. A contribution
-returns a `due` array of reminders. The CLI handles formatting and exit codes.
+can provide a `due` array of reminders or a `messages` array of display text. The CLI handles formatting and exit codes.
 
 ### Track dependencies in YAML
 

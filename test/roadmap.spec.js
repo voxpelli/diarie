@@ -149,3 +149,16 @@ test('library orders registered extension dependencies and preserves core data o
   assert.equal(project.items.length, 1);
   await assert.rejects(loadProject({ root, extensions: [second] }), { code: 'ECONFIG' });
 });
+
+test('hello-world contributes a message through the library and CLI', async t => {
+  const root = mkdtempSync(join(tmpdir(), 'diarie-hello-'));
+  t.after(() => rmSync(root, { force: true, recursive: true }));
+  writeFileSync(join(root, 'ROADMAP.md'), '- [ ] Check this\n');
+  const expected = { name: 'hello-world', messages: ['Hello from Diarie!'] };
+  const project = await loadProject({ root, extensions: ['hello-world'] });
+  assert.deepEqual(project.contributions, [expected]);
+
+  const result = spawnSync(process.execPath, [cli, 'ready', '--root', root, '--extension', 'hello-world'], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /Hello from Diarie!/);
+});
