@@ -7,10 +7,10 @@ import { fileURLToPath } from 'node:url';
 import {
   mkdirSync, mkdtempSync, rmSync, writeFileSync,
 } from 'node:fs';
-import { TRACKER_DIR } from 'diarie/schema';
 import {
   computeReady, computeStats, howProject, loadProject,
 } from 'diarie';
+import { TRACKER_DIRS } from '../../../lib/extensions/diarium/schema.js';
 
 /**
  * @param {import('node:test').TestContext} t
@@ -21,7 +21,7 @@ import {
 function setup (t, yaml, markdown) {
   const root = mkdtempSync(join(tmpdir(), 'diarie-yaml-extension-'));
   t.after(() => rmSync(root, { force: true, recursive: true }));
-  const dir = join(root, TRACKER_DIR, 'tasks');
+  const dir = join(root, TRACKER_DIRS[0], 'tasks');
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'tasks-main.yml'), yaml);
   writeFileSync(join(root, 'ROADMAP.md'), markdown);

@@ -5,28 +5,28 @@
 Try the same library and CLI against a plain Markdown project and an explicit
 dependency graph. A project with a ROADMAP.md should need no setup.
 
-- [x] Preserve authored fields during Beads migration and report any loss.
-- [x] Make input errors and store guards consistent for callers and commands.
-- [x] Read Markdown and YAML through one project API for ready, stats and validate.
-- [x] Load extensions in the library and show due Liggare reminders with sources.
-- [x] Load Markdown through a source extension and allow due Liggare TODOs in the same checklist.
-- [x] Load the YAML graph through a source extension alongside checklists.
-- [x] Allow source and contribution extensions to supply lint diagnostics.
-- [x] Group Markdown checklist items by source file and heading path in the CLI.
-- [x] Check Diarie, pi-extensions, ai-tickvm and md-wiki-vec against their actual roadmaps.
+* [x] Preserve authored fields during Beads migration and report any loss.
+* [x] Make input errors and store guards consistent for callers and commands.
+* [x] Read Markdown and YAML through one project API for ready, stats and validate.
+* [x] Load extensions in the library and show due Liggare reminders with sources.
+* [x] Load Markdown through a source extension and allow due Liggare TODOs in the same checklist.
+* [x] Load the YAML graph through a source extension alongside checklists.
+* [x] Allow source and contribution extensions to supply lint diagnostics.
+* [x] Group Markdown checklist items by source file and heading path in the CLI.
+* [x] Check Diarie, pi-extensions, ai-tickvm and md-wiki-vec against their actual roadmaps.
 
 ## Markdown controls
 
 Read these existing roadmaps without editing them. The counts cover GitHub
 task-list checkboxes, with checked and unchecked items kept separate.
 
-| Roadmap | Total | Open | Checked |
-| --- | ---: | ---: | ---: |
-| [pi-extensions][pi] | 114 | 81 | 33 |
-| [pi-scratchpad][scratchpad] | 188 | 92 | 96 |
-| [ai-tickvm][tickvm] | 152 | 152 | 0 |
-| [Pocket Relay][relay] | 207 | 207 | 0 |
-| [md-wiki-vec][wiki] | 23 | 2 | 21 |
+| Roadmap                     | Total | Open | Checked |
+| --------------------------- | ----: | ---: | ------: |
+| [pi-extensions][pi]         |   114 |   81 |      33 |
+| [pi-scratchpad][scratchpad] |   188 |   92 |      96 |
+| [ai-tickvm][tickvm]         |   152 |  152 |       0 |
+| [Pocket Relay][relay]       |   207 |  207 |       0 |
+| [md-wiki-vec][wiki]         |    23 |    2 |      21 |
 
 The pi-extensions roster and next steps also use prose and tables. ai-tickvm
 links validation work to issues. md-wiki-vec uses milestone headings with
@@ -36,25 +36,29 @@ future API. Both need their heading and source context to be understood.
 These examples support keeping open candidates distinct from verified readiness.
 
 [pi]: https://github.com/voxpelli/pi-extensions/blob/main/ROADMAP.md
+
 [scratchpad]: https://github.com/voxpelli/pi-extensions/blob/main/extensions/pi-scratchpad/ROADMAP.md
+
 [tickvm]: https://github.com/voxpelli/ai-tickvm/blob/main/ROADMAP.md
+
 [relay]: https://github.com/voxpelli/ai-tickvm/blob/main/games/pocket-relay/ROADMAP.md
+
 [wiki]: https://github.com/voxpelli/md-wiki-vec/blob/main/ROADMAP.md
 
 ## Next — decisions to make from use
 
-- Explore [authored IDs, lifecycle state, ownership and epics](./lib/extensions/roadmap/ROADMAP.md).
-- Try the [extension contract experiments](./lib/extensions/DESIGN.md) on real mixed-source fixtures.
-- [ ] Decide whether init and migrate still need a separate YAML store.
-- [ ] Test whether related notes from md-wiki-vec help explain work.
-- [x] Explain the active setup and cite Markdown coverage gaps with `diarie how`.
-- [ ] Teach the agent usage skill how to inspect work, edit the source and verify the result.
+* Explore [authored IDs, lifecycle state, ownership and epics](./lib/extensions/roadmap/ROADMAP.md).
+* Try the [extension contract experiments](./lib/extensions/DESIGN.md) on real mixed-source fixtures.
+* [ ] Decide whether init and migrate still need a separate YAML store.
+* [ ] Test whether related notes from md-wiki-vec help explain work.
+* [x] Explain the active setup and cite Markdown coverage gaps with `diarie how`.
+* [ ] Teach the agent usage skill how to inspect work, edit the source and verify the result.
 
 ## Linked roadmaps
 
-- [Liggare extension roadmap](./lib/extensions/liggare/ROADMAP.md)
+* [Liggare extension roadmap](./lib/extensions/liggare/ROADMAP.md)
 
-- [x] Follow links from the root roadmap to nested `ROADMAP.md` files. Visit
+* [x] Follow links from the root roadmap to nested `ROADMAP.md` files. Visit
   each file once in link order, preserve file and line, and report missing
   linked roadmaps. The Liggare roadmap above is the first integration test.
 
@@ -67,19 +71,19 @@ announced.
 
 ## Near — small and decided
 
-- **Reconcile the `decision` lifecycle vocabulary.** A decision in force is `pending` today, but there is
-  no honest status for *superseded / reversed* among the six. Pick one deliberately — a `superseded_by:`
+* **Reconcile the `decision` lifecycle vocabulary.** A decision in force is `pending` today, but there is
+  no honest status for _superseded / reversed_ among the six. Pick one deliberately — a `superseded_by:`
   field (which keeps the status enum clean) or a mapped status — rather than reintroducing the `open` /
   `closed` scheme the tracker does not have.
 
 ## Later — open questions, not commitments
 
-Ideas that fit the vision but are not scheduled. diarie's default answer to *"should it also do X"* is no,
+Ideas that fit the vision but are not scheduled. diarie's default answer to _"should it also do X"_ is no,
 so this list stays short on purpose.
 
-- A separate schema/reference companion (types, enums, `validate` semantics), if the single usage skill
+* A separate schema/reference companion (types, enums, `validate` semantics), if the single usage skill
   proves too broad for one audience to hold.
-- Richer `ready` filtering or additional `--json` shapes, if real use demands them.
+* Richer `ready` filtering or additional `--json` shapes, if real use demands them.
 
 ## The refusals
 
