@@ -7,8 +7,8 @@ dependency graph. A project with a ROADMAP.md should need no setup.
 
 - [x] Preserve authored fields during Beads migration and report any loss.
 - [x] Make input errors and store guards consistent for callers and commands.
-- [ ] Read Markdown and YAML through one project API for ready, stats and validate.
-- [ ] Load extensions in the library and show due Liggare reminders with sources.
+- [x] Read Markdown and YAML through one project API for ready, stats and validate.
+- [x] Load extensions in the library and show due Liggare reminders with sources.
 - [ ] Check Diarie, pi-extensions, ai-tickvm and md-wiki-vec against their actual roadmaps.
 
 ## Next — decisions to make from use

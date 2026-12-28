@@ -10,9 +10,9 @@
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/voxpelli/diarie)
 ![human-directed, AI-built](https://img.shields.io/badge/human--directed-AI--built-6B4FC8?style=flat)
 
-Run `diarie list` in a project with a Markdown roadmap to see its checkboxes and where
-they came from. For explicit task states and dependencies, `diarie ready` reads a YAML
-backlog. Both workflows use files you can edit and review in Git.
+Run `diarie ready` in a project with a Markdown roadmap to see open candidates and
+their source locations. Diarie also reads explicit task states and dependencies
+from YAML. Edit either source in your editor and review it in Git.
 
 > **Issues and pull requests live on [Tangled](https://tangled.org/voxpelli.com/diarie)** — not on the
 > [GitHub mirror](https://github.com/voxpelli/diarie), where issues are disabled and only collaborators
@@ -41,23 +41,29 @@ Requires Node.js `^22.13.0 || >=24.0.0`.
 ## Quick start
 
 ```sh
-npx diarie list
-npx diarie list ROADMAP.md packages/example/ROADMAP.md --state open --json
+npx diarie ready
+npx diarie stats
+npx diarie validate
+npx diarie ready --source ROADMAP.md --source packages/example/ROADMAP.md --json
 ```
 
-By default, `list` reads `ROADMAP.md` in the current directory. Use `--root` to choose
-the directory for relative paths and configuration. It needs no initialization.
-Each GitHub-style checkbox includes heading context and a source location. Terminals
-supporting OSC 8 get VS Code links. JSON includes links and issue references from
-the item. `--state` accepts `all` (default), `open` (unchecked), or `checked`.
-An unchecked item may still be deferred or blocked.
+Diarie looks for a `ROADMAP.md` or YAML store starting in the current directory.
+Use `--root` to choose the project and resolve relative sources and configuration.
+If both sources exist at the selected root, choose `--source ROADMAP.md` or
+`--source yaml`. Use repeatable `--source` to include additional Markdown files.
 
-A document with zero checkboxes succeeds. A missing file fails the whole list
-with `ENOSOURCE` and exit 1.
+`ready` presents unchecked boxes as open candidates. Readiness requires a task
+graph with explicit states and dependencies. `ready --filter pending` selects
+unchecked boxes, and `--filter completed` selects checked boxes. `stats` counts both.
+`validate` checks the structure Diarie reads. A document with zero checkboxes
+succeeds. A missing explicitly selected file reports `ENOSOURCE` and exits 1.
+
+Checkboxes include heading context and file and line. Terminals supporting OSC 8
+get VS Code links. JSON also includes links and issue references from the item.
 
 ### Include due reminders
 
-Use `diarie list --extension liggare` with `liggare-mcp` on PATH and an existing
+Use `diarie ready --extension liggare` with `liggare-mcp` on PATH and an existing
 ledger. To enable it by default, add `diarie.config.json` in the selected directory.
 
 ```json
@@ -65,14 +71,29 @@ ledger. To enable it by default, add `diarie.config.json` in the selected direct
 ```
 
 Explicit `--extension` flags replace configured names. `--no-extensions` skips
-configuration. Only the built-in `liggare` extension is available. Invalid
-configuration reports `ECONFIG` and conflicting flags report `EUSAGE`.
+configuration. Project config selects registered names, currently just `liggare`.
 
-Diarie calls only `due_todos` over stdio with scanning and experimental writes
-disabled. Results reflect the last posting in `.liggare/ledger.sqlite` or the
-ledger selected by `LIGGARE_LEDGER`. Reminders appear separately with source
-links, independent of the checkbox filter. JSON adds `liggare.due`. If Liggare
-fails, the roadmap is still returned with `ELIGGARE` and exit 1.
+The adapter calls `due_todos` over stdio with scanning and experimental writes
+disabled. Results reflect the existing ledger in `.liggare/ledger.sqlite` or the
+path selected by `LIGGARE_LEDGER`. The unfiltered readiness view presents reminders
+with source links. JSON puts them in `contributions`. A failed extension produces
+a diagnostic alongside the core result and exits 1.
+
+### Use the library
+
+```js
+import { computeReady, computeStats, liggare, loadProject } from 'diarie';
+
+const project = await loadProject({ root: process.cwd(), extensions: [liggare()] });
+const readiness = computeReady(project);
+const stats = computeStats(project);
+const { contributions, validation } = project;
+```
+
+Library callers can pass trusted extension objects with `name`, an optional
+`dependencies` array of registered names, and an asynchronous `contribute` method.
+Diarie uses `plugin-importer` to resolve their dependency order. A contribution
+returns a `due` array of reminders. The CLI handles formatting and exit codes.
 
 ### Track dependencies in YAML
 
@@ -121,7 +142,6 @@ it cannot go stale, and you cannot forget to unset it when the blocker lands.
 
 |                   |                                                                                              |
 | ----------------- | -------------------------------------------------------------------------------------------- |
-| `diarie list`     | Read Markdown checkboxes and optional due reminders |
 | `diarie init`     | Create a `.diarie/` store                                                                    |
 | `diarie ready`    | List the work that is ready to start · `[--filter <status>] [--blocked] [--strict] [--json]` |
 | `diarie stats`    | Totals, ready, blocked, stale claims · `[--stale] [--days <n>] [--json]`                     |

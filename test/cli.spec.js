@@ -1048,12 +1048,12 @@ describe('every error code, through the real CLI boundary', () => {
     {
       code: 'ENOSOURCE',
       why: 'missing Markdown',
-      run: () => run(['list'], ['missing.md', '--json'], ''),
+      run: () => run(READY, ['--source', 'missing.md', '--json'], ''),
     },
     {
       code: 'EREAD',
       why: 'directory as input',
-      run: () => run(['list'], ['.', '--json'], ''),
+      run: () => run(READY, ['--source', '.', '--json'], ''),
     },
     {
       code: 'ECONFIG',
@@ -1062,7 +1062,7 @@ describe('every error code, through the real CLI boundary', () => {
         const dir = tmpDir(t, 'bad-config-');
         writeFileSync(join(dir, 'diarie.config.json'), '{');
         writeFileSync(join(dir, 'ROADMAP.md'), '# Empty');
-        return run(['list'], ['--root', dir, '--json'], '');
+        return run(READY, ['--root', dir, '--json'], '');
       },
     },
     {
@@ -1112,5 +1112,43 @@ describe('every error code, through the real CLI boundary', () => {
     const covered = new Set(CASES.map(c => c.code));
     const missing = VALID_ERROR_CODES.filter(c => !covered.has(c));
     assert.deepEqual(missing, [], `error codes with no CLI-boundary case: ${missing.join(', ')}`);
+  });
+});
+
+describe('ready and validate share graph integrity checks', () => {
+  it('strict readiness rejects a cycle even when unrelated work is ready', t => {
+    const dir = seedStore(tmpDir(t, 'diarie-mixed-cycle-'), 'a',
+      'tasks:\n' +
+      '  - {id: A, title: A, type: task, status: pending, deps: [B]}\n' +
+      '  - {id: B, title: B, type: task, status: pending, deps: [A]}\n' +
+      '  - {id: C, title: C, type: task, status: pending}\n');
+    const result = run(READY, ['--strict', '--json'], dir);
+    assert.equal(result.code, 2);
+    assert.equal(JSON.parse(result.out).ready[0].id, 'a/C');
+    assert.match(result.out, /dependency cycle/);
+  });
+
+  it('a claimed prerequisite is a valid blocker', t => {
+    const dir = seedStore(tmpDir(t, 'diarie-claimed-'), 'a',
+      'tasks:\n' +
+      '  - {id: A, title: A, type: task, status: in_progress}\n' +
+      '  - {id: B, title: B, type: task, status: pending, deps: [A]}\n');
+    const result = run(READY, ['--strict', '--json'], dir);
+    assert.equal(result.code, 0);
+    assert.equal(JSON.parse(result.out).blocked.length, 1);
+  });
+
+  it('duplicate IDs across files sharing a slug never satisfy a dependency', t => {
+    const dir = seedStore(tmpDir(t, 'diarie-duplicate-'), 'a',
+      'tasks:\n' +
+      '  - {id: A, title: A, type: task, status: completed}\n' +
+      '  - {id: B, title: B, type: task, status: pending, deps: [A]}\n');
+    writeFileSync(join(dir, TRACKER_DIR, 'tasks', 'tasks-a.yaml'),
+      'tasks:\n  - {id: A, title: Duplicate, type: task, status: pending}\n');
+    const result = run(READY, ['--strict', '--json'], dir);
+    assert.equal(result.code, 2);
+    assert.deepEqual(JSON.parse(result.out).ready, []);
+    assert.match(result.out, /duplicate id/);
+    assert.equal(run(VALIDATE, ['--json'], dir).code, 2);
   });
 });

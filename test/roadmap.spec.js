@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import {
   mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync,
 } from 'node:fs';
-import { doTheWork } from '../lib/commands/list.js';
+import { computeStats, loadProject } from 'diarie';
 import { readRoadmap } from '../lib/roadmap.js';
 
 const markdown = [
@@ -72,30 +72,30 @@ test('CLI reports selected checkboxes without writes and distinguishes absent so
    * @param {string[]} args
    * @returns {import('node:child_process').SpawnSyncReturns<string>}
    */
-  const run = (...args) => spawnSync(process.execPath, [cli, 'list', '--json', '--root', root, ...args], { encoding: 'utf8' });
+  const run = (...args) => spawnSync(process.execPath, [cli, 'ready', '--json', '--root', root, ...args], { encoding: 'utf8' });
 
-  const open = run('--state', 'open');
+  const open = run();
   assert.equal(open.status, 0, open.stderr);
-  assert.equal(JSON.parse(open.stdout).items.length, 2);
+  assert.equal(JSON.parse(open.stdout).candidates.length, 2);
 
-  assert.equal(JSON.parse(open.stdout).liggare, undefined);
-  const unavailable = spawnSync(process.execPath, [cli, 'list', '--json', '--root', root, '--extension', 'liggare'], {
+  assert.equal(JSON.parse(open.stdout).contributions, undefined);
+  const unavailable = spawnSync(process.execPath, [cli, 'ready', '--json', '--root', root, '--extension', 'liggare'], {
     encoding: 'utf8',
     env: { ...process.env, LIGGARE_LEDGER: 'absent.sqlite' },
   });
   assert.equal(unavailable.status, 1);
   const result = JSON.parse(unavailable.stdout);
-  assert.equal(result.liggare.code, 'ELIGGARE');
-  assert.equal(result.items.length, 3);
+  assert.equal(result.contributions[0].code, 'ELIGGARE');
+  assert.equal(result.candidates.length, 2);
 
-  const empty = run('empty.md');
+  const empty = run('--source', 'empty.md');
   assert.equal(empty.status, 0, empty.stderr);
-  assert.deepEqual(JSON.parse(empty.stdout), { sources: ['empty.md'], items: [] });
+  assert.deepEqual(JSON.parse(empty.stdout), { ready: [], blocked: [], needsAttention: [], candidates: [] });
 
-  const missing = run('empty.md', 'missing.md');
+  const missing = run('--source', 'empty.md', '--source', 'missing.md');
   assert.equal(missing.status, 1);
   assert.equal(JSON.parse(missing.stdout).code, 'ENOSOURCE');
-  assert.equal(run('--state', 'ready').status, 1);
+  assert.equal(run('--filter', 'ready').status, 1);
 
   assert.deepEqual(readdirSync(root).toSorted(), ['ROADMAP.md', 'empty.md']);
   assert.equal(readFileSync(join(root, 'ROADMAP.md'), 'utf8'), markdown);
@@ -109,31 +109,43 @@ test('extension selection is rooted, explicit and limited to built-ins', t => {
    * @param {string[]} args
    * @returns {import('node:child_process').SpawnSyncReturns<string>}
    */
-  const run = (...args) => spawnSync(process.execPath, [cli, 'list', '-j', '--root', root, ...args], {
+  const run = (...args) => spawnSync(process.execPath, [cli, 'ready', '-j', '--root', root, ...args], {
     encoding: 'utf8',
     env: { ...process.env, LIGGARE_LEDGER: 'absent.sqlite' },
   });
   writeFileSync(join(root, 'ROADMAP.md'), '- [ ] Check this\n');
   writeFileSync(config, '{"extensions":["liggare"]}');
-  assert.equal(JSON.parse(run().stdout).liggare.code, 'ELIGGARE');
+  assert.equal(JSON.parse(run().stdout).contributions[0].code, 'ELIGGARE');
   assert.equal(run('--no-extensions').status, 0);
   assert.equal(JSON.parse(run('--extension', 'unknown').stdout).code, 'EUSAGE');
   assert.equal(run('--extension', 'liggare', '--no-extensions').status, 1);
   writeFileSync(config, '{"extensions":["./anything.js"]}');
   assert.equal(JSON.parse(run().stdout).code, 'ECONFIG');
-  assert.equal(JSON.parse(run('--extension', 'liggare').stdout).liggare.code, 'ELIGGARE');
+  assert.equal(JSON.parse(run('--extension', 'liggare').stdout).contributions[0].code, 'ELIGGARE');
   writeFileSync(config, '{');
   assert.equal(JSON.parse(run().stdout).code, 'ECONFIG');
 });
 
-test('list keeps file order and counts every checkbox before filtering', async t => {
-  const root = mkdtempSync(join(tmpdir(), 'diarie-list-'));
+test('library preserves source order and counts every checkbox', async t => {
+  const root = mkdtempSync(join(tmpdir(), 'diarie-project-'));
   t.after(() => rmSync(root, { force: true, recursive: true }));
   const files = ['ROADMAP.md', 'PLAN.md'];
   writeFileSync(join(root, 'ROADMAP.md'), '- [x] First\n- [ ] Later\n');
   writeFileSync(join(root, 'PLAN.md'), '- [x] Second\n');
-  const result = await doTheWork({ root, files, state: 'checked', version: 'test' });
-  assert.equal(result.total, 3);
-  assert.deepEqual(result.items.map(item => item.source.file), files);
-  assert.deepEqual(result.items.map(item => item.title), ['First', 'Second']);
+  const result = await loadProject({ root, sources: files, extensions: [] });
+  assert.equal(computeStats(result).total, 3);
+  assert.deepEqual(result.items.filter(item => item.checked).map(item => item.source.file), files);
+});
+
+test('library orders registered extension dependencies and preserves core data on failure', async t => {
+  const root = mkdtempSync(join(tmpdir(), 'diarie-ext-'));
+  t.after(() => rmSync(root, { force: true, recursive: true }));
+  writeFileSync(join(root, 'ROADMAP.md'), '- [ ] Check this\n');
+  const first = { name: 'first', async contribute () { return { due: [] }; } };
+  const second = { name: 'second', dependencies: ['first'], async contribute () { throw new Error('offline'); } };
+  const project = await loadProject({ root, extensions: [second, first] });
+  assert.deepEqual(project.contributions.map(entry => entry.name), ['first', 'second']);
+  assert.equal(project.contributions[1]?.error, 'Error: offline');
+  assert.equal(project.items.length, 1);
+  await assert.rejects(loadProject({ root, extensions: [second] }), { code: 'ECONFIG' });
 });
