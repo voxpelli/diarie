@@ -8,7 +8,7 @@ import {
   mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync,
 } from 'node:fs';
 import { computeStats, loadProject } from 'diarie';
-import { readRoadmap } from '../lib/roadmap.js';
+import { readRoadmap } from '../lib/extensions/roadmap/parse.js';
 
 const markdown = [
   '---',
@@ -116,7 +116,13 @@ test('extension selection is rooted, explicit and limited to built-ins', t => {
   writeFileSync(join(root, 'ROADMAP.md'), '- [ ] Check this\n');
   writeFileSync(config, '{"extensions":["liggare"]}');
   assert.equal(JSON.parse(run().stdout).contributions[0].code, 'ELIGGARE');
-  assert.equal(run('--no-extensions').status, 0);
+  const noExtensions = run('--no-extensions');
+  assert.equal(noExtensions.status, 0);
+  assert.equal(JSON.parse(noExtensions.stdout).candidates.length, 1);
+  // A selected source is required even if contributions are disabled.
+  const sourceFailure = run('--source', 'ROADMAP.md', '--source', 'liggare', '--no-extensions');
+  assert.equal(sourceFailure.status, 1);
+  assert.equal(JSON.parse(sourceFailure.stdout).code, 'EREAD');
   assert.equal(JSON.parse(run('--extension', 'unknown').stdout).code, 'EUSAGE');
   assert.equal(run('--extension', 'liggare', '--no-extensions').status, 1);
   writeFileSync(config, '{"extensions":["./anything.js"]}');

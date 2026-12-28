@@ -50,7 +50,10 @@ npx diarie ready --source ROADMAP.md --source packages/example/ROADMAP.md --json
 Diarie looks for a `ROADMAP.md` or YAML store starting in the current directory.
 Use `--root` to choose the project and resolve relative sources and configuration.
 If both sources exist at the selected root, choose `--source ROADMAP.md` or
-`--source yaml`. Use repeatable `--source` to include additional Markdown files.
+`--source yaml`. Use repeatable `--source` to include additional checklist sources. For example,
+`diarie ready --source ROADMAP.md --source liggare` combines Markdown checkboxes
+and due code TODOs in one checklist. The [roadmap source](lib/extensions/roadmap/README.md)
+documents its part of the extension contract.
 
 `ready` presents unchecked boxes as open candidates. Readiness requires a task
 graph with explicit states and dependencies. `ready --filter pending` selects

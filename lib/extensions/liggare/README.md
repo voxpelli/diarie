@@ -33,3 +33,19 @@ import { loadProject } from 'diarie';
 const project = await loadProject({ root: process.cwd(), extensions: ['liggare'] });
 const reminders = project.contributions.find(entry => entry.name === 'liggare');
 ```
+
+## Use Liggare as a checklist source
+
+Select `--source liggare` for due TODOs as checklist items, or combine it with
+Markdown sources.
+
+```sh
+diarie ready --source liggare
+diarie stats --source ROADMAP.md --source liggare
+```
+
+This mode counts only due, unresolved TODOs and presents them as open
+candidates. It also exposes the original reminder under `reminder` in JSON.
+If both modes are selected, the checklist includes the TODOs once. A source
+failure stops the command with `EREAD`, since the requested checklist is
+incomplete.
