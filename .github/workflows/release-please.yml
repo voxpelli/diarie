@@ -17,9 +17,66 @@ permissions:
   id-token: write
 
 jobs:
-  release-please:
-    uses: voxpelli/ghatemplates/.github/workflows/release-please-oidc.yml@main
+  release_please:
+    uses: voxpelli/ghatemplates/.github/workflows/reusable-release-please-bot.yml@main
     secrets: inherit
     with:
       app-id: '1082006'
-      force-release: ${{ inputs.force-release || false }}
+      config-file: '.github/release-please/config.json'
+      manifest-file: '.github/release-please/manifest.json'
+
+  publish_liggare:
+    name: Publish diarie-liggare
+    needs: release_please
+    if: needs.release_please.outputs.releaseCreated || inputs.force-release
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          registry-url: 'https://registry.npmjs.org'
+      - run: npm install
+      - name: Publish only when this package version advanced
+        run: |
+          local_version="$(node -p "require('./packages/diare-liggare/package.json').version")"
+          published_version="$(npm view diarie-liggare version 2>/dev/null || true)"
+          if [ "$local_version" != "$published_version" ]; then
+            npm publish --workspace=diarie-liggare --provenance --access public
+          fi
+
+  publish_root:
+    name: Publish diarie
+    needs:
+      - release_please
+      - publish_liggare
+    if: needs.release_please.outputs.releaseCreated || inputs.force-release
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          show-progress: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          registry-url: 'https://registry.npmjs.org'
+      - run: npm install
+      - name: Publish only when this package version advanced
+        run: |
+          local_version="$(node -p "require('./package.json').version")"
+          published_version="$(npm view diarie version 2>/dev/null || true)"
+          if [ "$local_version" != "$published_version" ]; then
+            npm publish --provenance --access public
+          fi
