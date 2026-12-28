@@ -45,6 +45,19 @@ These examples support keeping open candidates distinct from verified readiness.
 - [ ] Test whether related notes from md-wiki-vec help explain work.
 - [ ] Teach the agent usage skill how to inspect work, edit the source and verify the result.
 
+## Liggare follow-ups
+
+- [ ] Surface posting coverage when [Liggare #8](https://github.com/voxpelli/liggare-mcp/pull/8)
+  ships `due_todos.capped`. A capped posting can still contain useful TODOs.
+  An empty result from it leaves the checklist incomplete even after all pages
+  have been read.
+- [ ] Evaluate [Liggare #32](https://github.com/voxpelli/liggare-mcp/issues/32)
+  for a fresh, stateless checklist with explicit coverage. Keep the saved
+  ledger available for the reminders view.
+- [ ] Consider dogfooding [Liggare #39](https://github.com/voxpelli/liggare-mcp/issues/39)
+  after the shared spec in [#41](https://github.com/voxpelli/liggare-mcp/issues/41)
+  defines source locations, evidence and diagnostic statuses.
+
 ## The road to 1.0.0
 
 `1.0.0` is a maturity claim, not a version bump on a timer: it is reached when diarie has proven generic
