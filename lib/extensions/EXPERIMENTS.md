@@ -1,77 +1,39 @@
 # Extension contract experiments
 
-The current source contract distinguishes graph tasks and checklist candidates.
-Diarium (YAML), Markdown, and Liggare use the same project contract. One graph source is allowed per
-project load, with optional checklist sources alongside it. Each extension can
-provide a `lintTasks(context)` hook. Lint hooks can report incomplete
-validation. Optional contributors can omit the hook. The public
-`lintTasks(rawYamlFiles)` library helper remains the YAML validator.
+The normative protocol is documented in [CONTRACT.md](./CONTRACT.md). This file tracks
+ideas that are deliberately outside protocol 1.
 
-The contract is storage-agnostic. Core project loading decides source order,
-graph/checklist composition, diagnostics, and whether a root was selected
-explicitly. Diarium alone owns YAML paths, parsing, serialization, store errors,
-and whole-store validation. Markdown and Liggare never infer graph semantics.
-An extension may therefore add evidence or guidance without becoming a second
-implementation of readiness or storage.
+## Authored Markdown metadata
 
-## Proposed separation of facts and projections
+Try optional namespaced IDs and explicit lifecycle metadata on Markdown checkboxes.
+Keep unannotated checkboxes as observations. Compare an exact HTML comment with a visible
+code span, and test title edits, moves, duplicate definitions, and explicit references.
+Do not adopt a syntax that lets a renderer, heading, or file position silently become
+durable identity.
 
-Try a versioned snapshot that can carry several types of facts in one result.
-These are examples for discussion.
+## Lifecycle, ownership, and claims
 
-```ts
-type Key = { namespace: string; id: string };
-type Span = { path: string; start: number; end: number; unit: 'utf8' | 'utf16' };
-type Fact =
-  | { kind: 'declaration'; key: Key; at: Span; entity: 'task' | 'epic' }
-  | { kind: 'observation'; nativeId: string; about?: Key; at: Span; evidence: string[] }
-  | { kind: 'relation'; relation: 'contains' | 'depends-on' | 'links-to'; from: Key; to: Key; at: Span };
+Evaluate explicit pending, in-progress, deferred, failed, and cancelled state plus
+separate assignee and claimant fields. Checked boxes remain the completion signal until
+an experiment proves contradictory state is handled clearly. This is not part of the
+protocol-1 observation role.
 
-type Snapshot = {
-  protocol: 1;
-  provider: string;
-  scope: string;
-  facts: Fact[];
-  diagnostics: { code: string; message: string; at?: Span }[];
-  coverage: { scope: string; claim: string; state: 'complete' | 'partial' | 'unknown'; reason?: string }[];
-};
-```
+## Section rollups
 
-A declaration owns an authored key. Observations can refer to that key and retain
-their provider-local identity. Require an explicit alias or reference to
-associate work across providers. Preserve conflicting assertions with source
-locations for the user to inspect.
+Test progress by heading or section without certifying completion from an empty or
+partially covered section. Keep any rollup as a projection, not another declaration.
+Reject it if useful output requires claiming complete coverage that the source does not
+have.
 
-Keep navigation, optional section rollups, and authored containment separate.
-An epic can own a child roadmap through an explicit relation. Two headings can
-link to that roadmap without both owning its work. Only validated scheduling
-relations affect readiness.
+## Shared scanner fixtures
 
-Coverage answers a specific question for a specific scope. Reading every page
-of due TODOs confirms pagination of the current ledger view. It leaves the
-underlying scan coverage and an epic's completion open. Preserve observed due
-items even when the scope is partial.
+Continue evaluating the proposed [Liggare shared fixtures](https://github.com/voxpelli/liggare-mcp/issues/41)
+against JavaScript and Rust scanners. Fixtures should cover Unicode and CRLF spans,
+condition evidence, metadata absence, duplicate native IDs, and source diagnostics while
+keeping scanner records distinct from Diarie facts.
 
-## Lint and effects
+## Reopening criteria
 
-Providers check native inputs. YAML lint needs the raw rows, including rows
-normalisation drops. Once multiple providers can emit graph declarations,
-run shared identity, containment, and cycle checks over the combined facts.
-Keep `how()` for setup guidance and separate any future `refresh()` action
-from observations and native lint. An explicit Liggare source currently
-validates its ledger response using the read-only MCP tool.
-
-## Reversible experiment
-
-Use the proposed [shared Liggare fixtures](https://github.com/voxpelli/liggare-mcp/issues/41)
-to explore portable source observations before choosing a public schema.
-Run a shadow projection from YAML declarations plus one synthetic Liggare due
-observation with an authored reference. Compare readiness with the YAML-only
-result and see whether an explanation can cite that observation without adding
-a task or changing its claim.
-
-Then add a Markdown epic fixture with a shared sub-roadmap, a navigation
-cycle, and one explicit containment edge. Reject the design if adapters must
-invent durable IDs, treat navigation as scheduling, or claim complete coverage
-to produce useful results. If section rollups answer the real workflow, keep
-them as a smaller experiment.
+Reopen a protocol addition only with a real fixture that shows a current workflow cannot
+be represented, a migration path for existing providers, validation rules, and an explicit
+statement of which vision invariant becomes stronger rather than weaker.

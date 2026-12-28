@@ -12,10 +12,12 @@ collaborators can open pull requests there — so there is one place to look, no
 ## Before you start
 
 `diarie` is intentionally small — a _reader_ over existing Markdown roadmaps, YAML task graphs and
-registered extension sources, with no Diarie-owned daemon or database, sync protocol or git hooks. Source providers
-return graph/checklist data and diagnostics; contribution extensions may add read-only context such as
-due reminders. Markdown candidates never become YAML dependency facts, and loading a source does not
-give Diarie ownership of it.
+registered extension sources, with no Diarie-owned daemon or database, sync protocol or git hooks.
+Source providers return protocol-1 snapshots of declarations, observations, relations, diagnostics
+and coverage; contribution extensions may add read-only context such as due reminders. Markdown
+candidates never become YAML dependency facts, and loading a source does not give Diarie ownership
+of it. See `lib/extensions/CONTRACT.md` before changing a source package. `diarie-liggare` is the
+external workspace conformance example.
 
 Changes that add an opinion about your workflow (a board, a wizard, a write API, an MCP server, a
 cross-source identity system, or inferred dependencies) are out of scope by design. If in doubt, open

@@ -24,6 +24,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import * as extensionApi from 'diarie/extensions';
 import * as schema from 'diarie/schema';
 import * as api from '../lib/index.js';
 
@@ -67,6 +68,14 @@ const PUBLIC_SCHEMA = [
   'isNil', 'isPriority', 'isStatus', 'isTaskType', 'nsId',
 ];
 
+const PUBLIC_EXTENSION_API = [
+  'PROTOCOL_VERSION',
+  'assertNever',
+  'assertSnapshot',
+  'isSnapshot',
+  'parseSnapshot',
+];
+
 describe('the published surface is an allowlist, not an accident', () => {
   it('`diarie` exports exactly the approved names', () => {
     assert.deepEqual(
@@ -85,6 +94,10 @@ describe('the published surface is an allowlist, not an accident', () => {
       [...PUBLIC_SCHEMA].toSorted(),
       'the `diarie/schema` subpath changed — this is the door TASKS_DIR/RECORD_DIRS went through'
     );
+  });
+
+  it('`diarie/extensions` exports exactly the approved protocol runtime', () => {
+    assert.deepEqual(Object.keys(extensionApi).toSorted(), [...PUBLIC_EXTENSION_API].toSorted());
   });
 
   it('every schema name is reachable from the main entry point too', () => {

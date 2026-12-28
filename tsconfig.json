@@ -10,6 +10,14 @@
     "scripts/**/*"
   ],
   "compilerOptions": {
+    "paths": {
+      "diarie": [
+        "./lib/index.js"
+      ],
+      "diarie/extensions": [
+        "./lib/extensions-contract-types.d.ts"
+      ]
+    },
     "strict": true,
     "noImplicitAny": true,
     "noImplicitThis": true,

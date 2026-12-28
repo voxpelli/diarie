@@ -104,18 +104,21 @@ describe('public documentation stays aligned with the merged contract', () => {
   });
 
   it('keeps vision and extension experiments source-agnostic and explicit about scope', async () => {
-    const [vision, experiments] = await Promise.all([
+    const [vision, experiments, contract] = await Promise.all([
       read('VISION.md'),
       read('lib/extensions/EXPERIMENTS.md'),
+      read('lib/extensions/CONTRACT.md'),
     ]);
 
     assert.match(vision, /Sources add evidence, not invented truth/);
     assert.match(vision, /init` and `migrate` are explicit, bounded bootstrap exceptions/);
     assert.match(vision, /routine CLI use reading them/);
     assert.match(experiments, /# Extension contract experiments/);
-    assert.match(experiments, /contract is storage-agnostic/);
-    assert.match(experiments, /never infer graph semantics|never\. +infer graph semantics/i);
-    assert.doesNotMatch(experiments, /approved public schema|implemented identity model/i);
+    assert.match(experiments, /normative protocol.*CONTRACT\.md/);
+    assert.match(experiments, /outside protocol 1/);
+    assert.match(contract, /External source packages implement `SourcePlugin`/);
+    assert.match(contract, /never become graph nodes by themselves/);
+    assert.match(contract, /partial[^.]*require a reason/);
   });
 
   it('points current guidance at AGENTS.md, not the removed CLAUDE.md', async () => {

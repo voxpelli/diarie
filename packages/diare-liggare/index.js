@@ -1,0 +1,191 @@
+import { stat } from 'node:fs/promises';
+import { resolve } from 'node:path';
+
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { isErrorWithCode } from '@voxpelli/typed-utils';
+import { z } from 'zod';
+
+/** @typedef {import('diarie/extensions').Snapshot} Snapshot */
+/** @typedef {{id:number,title:string,term:string,condition:string|null,source:{file:string,line:number}}} Reminder */
+
+const duePage = z.object({
+  total: z.int().nonnegative(),
+  returned: z.int().nonnegative(),
+  truncated: z.boolean(),
+  capped: z.boolean().optional(),
+  entries: z.array(z.object({
+    todo_id: z.int().positive(),
+    file_path: z.string().min(1),
+    line: z.int().positive(),
+    term: z.string(),
+    comment: z.string(),
+    condition_raw: z.string().nullable(),
+    is_expired: z.literal(1),
+    is_resolved: z.literal(0),
+  })),
+});
+
+/**
+ * @param {z.infer<typeof duePage>['entries'][number]} row
+ * @returns {Reminder}
+ */
+function reminder (row) {
+  return {
+    id: row.todo_id,
+    term: row.term,
+    title: row.comment,
+    condition: row.condition_raw,
+    source: { file: row.file_path, line: row.line },
+  };
+}
+
+/**
+ * @typedef {{name:'due_todos',arguments:{limit:number,offset:number}}} DueRequest
+ * @param {{callTool:(request: DueRequest) => Promise<unknown>}} client
+ * @returns {Promise<{reminders:Reminder[],coverage:'complete'|'partial'}>}
+ */
+export async function readDueResult (client) {
+  const due = [];
+  /** @type {Set<number>} */
+  const ids = new Set();
+  let total;
+  let capped = false;
+  do {
+    const result = await client.callTool({
+      name: 'due_todos',
+      arguments: { limit: 50, offset: due.length },
+    });
+    const envelope = z.object({ isError: z.boolean().optional(), structuredContent: z.unknown() }).parse(result);
+    if (envelope.isError) throw new Error('due_todos failed');
+    const page = duePage.parse(envelope.structuredContent);
+    if (page.entries.length !== page.returned ||
+        page.total < due.length + page.returned ||
+        page.truncated !== (due.length + page.returned < page.total) ||
+        (page.truncated && !page.returned)) {
+      throw new Error('Incomplete or invalid due_todos page');
+    }
+    total ??= page.total;
+    capped ||= page.capped ?? false;
+    if (total !== page.total) throw new Error('Liggare result count changed during paging');
+    for (const row of page.entries) {
+      const item = reminder(row);
+      if (ids.has(item.id)) throw new Error('Repeated Liggare ID during paging');
+      ids.add(item.id);
+      due.push(item);
+    }
+  } while (due.length < total);
+  return { reminders: due, coverage: capped ? 'partial' : 'complete' };
+}
+
+/**
+ * @param {{callTool:(request: DueRequest) => Promise<unknown>}} client
+ * @returns {Promise<Reminder[]>}
+ */
+export async function readDue (client) {
+  return (await readDueResult(client)).reminders;
+}
+
+/**
+ * @param {string} root
+ * @returns {string}
+ */
+function ledgerPath (root) {
+  return resolve(root, process.env['LIGGARE_LEDGER'] || '.liggare/ledger.sqlite');
+}
+
+/**
+ * @param {string} root
+ * @param {string} version
+ * @returns {Promise<{reminders:Reminder[],coverage:'complete'|'partial'}>}
+ */
+async function readLiggare (root, version) {
+  const ledger = ledgerPath(root);
+  const info = await stat(ledger);
+  if (!info.isFile() || !info.size) throw new Error(`Expected an existing ledger at ${ledger}`);
+
+  const client = new Client({ name: 'diarie-liggare', version });
+  const transport = new StdioClientTransport({
+    command: 'liggare-mcp',
+    cwd: resolve(root),
+    env: { LIGGARE_LEDGER: ledger, LIGGARE_ENABLE_SCAN: '0', LIGGARE_EXPERIMENTAL_WRITES: '0' },
+    stderr: 'ignore',
+  });
+  try {
+    await client.connect(transport);
+    return await readDueResult(client);
+  } finally {
+    await client.close();
+  }
+}
+
+/**
+ * @param {string} root
+ * @param {string} version
+ * @returns {Promise<Snapshot>}
+ */
+async function readSnapshot (root, version) {
+  const result = await readLiggare(root, version).catch(cause => {
+    const code = isErrorWithCode(cause) && cause.code === 'ENOENT' ? 'ENOSOURCE' : 'EREAD';
+    throw Object.assign(
+      new Error(`Cannot read Liggare checklist: ${String(cause)}`, { cause }),
+      { code }
+    );
+  });
+  return {
+    protocol: 1,
+    provider: /** @type {import('diarie/extensions').ProviderId} */ ('liggare'),
+    scope: ledgerPath(root),
+    facts: result.reminders.map(item => ({
+      kind: /** @type {const} */ ('observation'),
+      role: /** @type {const} */ ('checklist'),
+      nativeId: /** @type {import('diarie/extensions').NativeId} */ (String(item.id)),
+      payload: {
+        title: item.title,
+        checked: false,
+        headings: ['Due in Liggare'],
+        links: [],
+        issueRefs: [],
+      },
+      at: { file: item.source.file, start: item.source.line, end: item.source.line, unit: /** @type {const} */ ('line') },
+    })),
+    diagnostics: [],
+    coverage: [result.coverage === 'partial'
+      ? {
+          scope: ledgerPath(root),
+          claim: 'all due unresolved TODOs reported by the current ledger pagination',
+          state: 'partial',
+          reason: 'the Liggare posting was capped before its full scope was available',
+        }
+      : {
+          scope: ledgerPath(root),
+          claim: 'all due unresolved TODOs reported by the current ledger pagination',
+          state: 'complete',
+        }],
+    metadata: { fileCount: 1, kind: 'checklist' },
+  };
+}
+
+/** @satisfies {import('diarie/extensions').SourcePlugin & {contribute: Function}} */
+const liggare = {
+  name: 'liggare',
+  how ({ root }) {
+    return {
+      covers: [`Uses due, unresolved code TODOs from the existing Liggare ledger at ${ledgerPath(root)}.`],
+      limitations: [
+        { description: 'future or resolved TODOs, which the due view excludes.' },
+        { description: 'changes since the last ledger update. Diarie uses the read-only due view.' },
+      ],
+    };
+  },
+  readSnapshot: ({ root, version = 'unknown' }) => readSnapshot(root, version),
+  lintSnapshot: ({ root, version = 'unknown' }) => readSnapshot(root, version),
+  /**
+   * @param {{root:string,version?:string}} context
+   */
+  async contribute ({ root, version = 'unknown' }) {
+    return { due: (await readLiggare(root, version)).reminders };
+  },
+};
+
+export default liggare;

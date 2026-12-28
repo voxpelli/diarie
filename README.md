@@ -73,10 +73,19 @@ groups items by roadmap file and heading path in document order. Each item
 keeps its file and line. Terminals supporting OSC 8 get VS Code links. JSON
 includes the heading path, links, and issue references on each item.
 
-Selected extensions can supply a `lintTasks()` hook for `validate`. The
-command calls lint hooks without running reminder contributions. Explicitly
+Source extensions implement protocol 1 snapshots through `diarie/extensions`.
+Facts distinguish graph declarations, checklist observations, and explicit
+relations; a versioned snapshot also carries native diagnostics and structured
+coverage. The projections used by `ready` and `stats` retain the familiar task
+and candidate views. Contributors can supply a separate `lintTasks()` hook for
+`validate`. The command calls lint hooks without running reminder contributions. Explicitly
 selecting Liggare as a source validates its read-only ledger response.
 Library callers can use `lintProject()` for the combined report.
+
+See the [source extension contract](lib/extensions/CONTRACT.md) for the
+discriminated unions, identity rules, and external-package requirements. The
+remaining [experiments](lib/extensions/EXPERIMENTS.md) are intentionally not
+part of protocol 1.
 
 ### Explain the setup to an agent
 
@@ -103,7 +112,7 @@ Explicit `--extension` flags replace configured names. `--no-extensions` skips
 configuration. Project config selects registered names. Try `hello-world` for a
 [working example](lib/extensions/hello-world/README.md).
 
-See the [Liggare extension README](lib/extensions/liggare/README.md) for setup and usage.
+See the [Liggare extension README](packages/diare-liggare/README.md) for setup and usage.
 
 The adapter calls `due_todos` over stdio with scanning and experimental writes
 disabled. Results reflect the existing ledger in `.liggare/ledger.sqlite` or the
@@ -121,13 +130,31 @@ import { computeReady, computeStats, loadProject } from 'diarie';
 const project = await loadProject({ root: process.cwd(), extensions: ['liggare'] });
 const readiness = computeReady(project);
 const stats = computeStats(project);
-const { contributions, validation } = project;
+const { contributions, coverage, snapshots, validation } = project
 ```
 
-Library callers can select built-ins by name or pass trusted extension objects with `name`, an optional
+Library callers can select built-ins by name or pass trusted contributor objects with `name`, an optional
 `dependencies` array of registered names, and an asynchronous `contribute` method.
-Diarie uses `plugin-importer` to load named built-ins and resolve dependencies. A contribution
+Diarie uses `plugin-importer` to resolve registered extension dependencies in topological
+order and Node ESM package exports to load their registered modules. A contribution
 can provide a `due` array of reminders or a `messages` array of display text. The CLI handles formatting and exit codes.
+
+Trusted source objects implement the public `SourcePlugin` contract. External
+packages such as `diarie-liggare` use `diarie/extensions` and are loaded through
+the same package boundary as built-in named sources.
+
+```js
+import { parseSnapshot } from 'diarie/extensions'
+
+const snapshot = parseSnapshot({
+  protocol: 1,
+  provider: 'example',
+  scope: process.cwd(),
+  facts: [],
+  diagnostics: [],
+  coverage: [{ scope: process.cwd(), claim: 'all example work', state: 'complete' }],
+})
+```
 
 ### Track dependencies in YAML
 

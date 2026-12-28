@@ -13,10 +13,10 @@ order. Repeated links and cycles visit each file only once, including when a fil
 is also selected explicitly. A missing linked roadmap reports both the target
 and the file that linked to it.
 
-This extension implements `readSource` from the
-[shared extension contract](../../extensions.js). It supplies checklist
-items, provenance and validation results. Headings, links and issue
-references provide context. Unchecked boxes are open candidates.
+This extension implements the protocol-1 `readSnapshot()` contract from
+[CONTRACT.md](../CONTRACT.md). It emits checklist observations, provenance and
+native diagnostics. Headings, links and issue references provide context.
+Unchecked boxes project to open candidates.
 
 You can combine Markdown and due Liggare TODOs in one checklist.
 

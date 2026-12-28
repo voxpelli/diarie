@@ -90,7 +90,17 @@ test('CLI reports selected checkboxes without writes and distinguishes absent so
 
   const empty = run('--source', 'empty.md');
   assert.equal(empty.status, 0, empty.stderr);
-  assert.deepEqual(JSON.parse(empty.stdout), { ready: [], blocked: [], needsAttention: [], candidates: [] });
+  assert.deepEqual(JSON.parse(empty.stdout), {
+    ready: [],
+    blocked: [],
+    needsAttention: [],
+    candidates: [],
+    coverage: [{
+      scope: 'empty.md',
+      claim: 'Markdown checkboxes from 1 visited roadmap file(s) and in-project linked roadmaps',
+      state: 'complete',
+    }],
+  });
 
   const missing = run('--source', 'empty.md', '--source', 'missing.md');
   assert.equal(missing.status, 1);
@@ -114,7 +124,7 @@ test('library preserves source order and counts every checkbox', async t => {
 
 test('the repository roadmap discovers Liggare checklist items with their original locations', () => {
   const root = fileURLToPath(new URL('../../../', import.meta.url));
-  const file = join('lib', 'extensions', 'liggare', 'ROADMAP.md');
+  const file = join('packages', 'diare-liggare', 'ROADMAP.md');
   const expected = parseRoadmap(file, readFileSync(join(root, file), 'utf8')).items.filter(item => !item.checked);
   assert.ok(expected.length > 0);
 

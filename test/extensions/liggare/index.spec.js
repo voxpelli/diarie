@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { loadProject } from 'diarie';
-import { readDue } from '../../../lib/extensions/liggare/index.js';
+import { readDue, readDueResult } from 'diarie-liggare';
 
 /**
  * @param {number} id
@@ -67,6 +67,22 @@ test('distinguishes empty results from errors and incomplete pages', async () =>
   ]) {
     await assert.rejects(readDue({ callTool: async () => result }));
   }
+});
+
+test('a capped posting preserves observations but marks coverage partial', async () => {
+  const result = await readDueResult({
+    callTool: async () => ({
+      structuredContent: {
+        entries: [entry(1)],
+        total: 1,
+        returned: 1,
+        truncated: false,
+        capped: true,
+      },
+    }),
+  });
+  assert.equal(result.coverage, 'partial');
+  assert.equal(result.reminders.length, 1);
 });
 
 test('an explicitly selected missing Liggare source is ENOSOURCE', async (t) => {

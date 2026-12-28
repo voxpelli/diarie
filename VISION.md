@@ -23,9 +23,13 @@ change:
   `init` and `migrate` are explicit, bounded bootstrap exceptions that create a store; they do
   not become an ongoing CRUD layer. A CRUD layer would make diarie the owner of your data; the
   point is that you own it.
-* **Sources add evidence, not invented truth.** Markdown checkboxes are candidates with provenance.
+* **Sources add evidence, not invented truth.** Protocol-1 source snapshots preserve
+  declarations, observations, relations, diagnostics, and coverage. Markdown checkboxes
+  are candidates with provenance.
   They do not become YAML tasks, acquire dependencies, or silently alter graph readiness. Extensions
-  may contribute read-only context and diagnostics through an explicit contract.
+  may contribute read-only context and diagnostics through an explicit contract. A separately
+  installed package such as `diarie-liggare` gets the same facts and package boundary as an
+  internal source.
 * **A missing store is an error, not an empty backlog.** `ENOSTORE` (exit 1) is distinct from a present
   store with no work (exit 0) — because _"tracks its work elsewhere"_ and _"has no work left"_ are opposite
   situations, and conflating them is how a broken tracker reads as a clean sprint.
