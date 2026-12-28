@@ -44,7 +44,8 @@
     "lib/**/*.js",
     "lib/**/*.d.ts",
     "lib/**/*.d.ts.map",
-    "lib/extensions/*/README.md"
+    "lib/extensions/*/README.md",
+    "lib/extensions/*/ROADMAP.md"
   ],
   "scripts": {
     "brand:build": "run-s brand:copy brand:stamp brand:favicon",

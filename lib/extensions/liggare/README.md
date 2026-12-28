@@ -49,3 +49,5 @@ candidates. It also exposes the original reminder under `reminder` in JSON.
 If both modes are selected, the checklist includes the TODOs once. A source
 failure stops the command with `EREAD`, since the requested checklist is
 incomplete.
+
+See the [extension roadmap](./ROADMAP.md) for planned improvements.
