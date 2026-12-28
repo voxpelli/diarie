@@ -9,7 +9,33 @@ dependency graph. A project with a ROADMAP.md should need no setup.
 - [x] Make input errors and store guards consistent for callers and commands.
 - [x] Read Markdown and YAML through one project API for ready, stats and validate.
 - [x] Load extensions in the library and show due Liggare reminders with sources.
-- [ ] Check Diarie, pi-extensions, ai-tickvm and md-wiki-vec against their actual roadmaps.
+- [x] Check Diarie, pi-extensions, ai-tickvm and md-wiki-vec against their actual roadmaps.
+
+## Markdown controls
+
+Read these existing roadmaps without editing them. The counts cover GitHub
+task-list checkboxes, with checked and unchecked items kept separate.
+
+| Roadmap | Total | Open | Checked |
+| --- | ---: | ---: | ---: |
+| [pi-extensions][pi] | 114 | 81 | 33 |
+| [pi-scratchpad][scratchpad] | 188 | 92 | 96 |
+| [ai-tickvm][tickvm] | 152 | 152 | 0 |
+| [Pocket Relay][relay] | 207 | 207 | 0 |
+| [md-wiki-vec][wiki] | 23 | 2 | 21 |
+
+The pi-extensions roster and next steps also use prose and tables. ai-tickvm
+links validation work to issues. md-wiki-vec uses milestone headings with
+status markers and issue-linked prose, plus checkboxes for specific handoffs.
+Its two open checkboxes are a Mac/APFS verification and a guard for a possible
+future API. Both need their heading and source context to be understood.
+These examples support keeping open candidates distinct from verified readiness.
+
+[pi]: https://github.com/voxpelli/pi-extensions/blob/main/ROADMAP.md
+[scratchpad]: https://github.com/voxpelli/pi-extensions/blob/main/extensions/pi-scratchpad/ROADMAP.md
+[tickvm]: https://github.com/voxpelli/ai-tickvm/blob/main/ROADMAP.md
+[relay]: https://github.com/voxpelli/ai-tickvm/blob/main/games/pocket-relay/ROADMAP.md
+[wiki]: https://github.com/voxpelli/md-wiki-vec/blob/main/ROADMAP.md
 
 ## Next — decisions to make from use
 
