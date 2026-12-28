@@ -86,4 +86,13 @@ test('extension lint hooks can report diagnostics without running contributions'
     fileCount: 1,
     incomplete: ['optional evidence was missing'],
   });
+
+  writeFileSync(join(root, 'diarie.config.json'), '{"extensions":["liggare"]}');
+  const options = { encoding: /** @type {const} */ ('utf8'), env: { ...process.env, LIGGARE_LEDGER: 'absent.sqlite' } };
+  const reminders = spawnSync(process.execPath, [cli, 'validate', '--root', root, '--json'], options);
+  assert.equal(reminders.status, 0, reminders.stderr || reminders.stdout);
+  assert.equal(JSON.parse(reminders.stdout).clean, true);
+  const primary = spawnSync(process.execPath, [cli, 'validate', '--root', root, '--source', 'liggare', '--json'], options);
+  assert.equal(primary.status, 1, primary.stderr || primary.stdout);
+  assert.equal(JSON.parse(primary.stdout).code, 'EREAD');
 });

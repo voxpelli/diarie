@@ -3,7 +3,7 @@
 The current source contract distinguishes graph tasks and checklist candidates.
 YAML, Markdown, and Liggare use the same loader. One graph source is allowed per
 project load, with optional checklist sources alongside it. Each extension can
-provide a `lintTasks(context)` hook. Source diagnostics can report incomplete
+provide a `lintTasks(context)` hook. Lint hooks can report incomplete
 validation. Optional contributors can omit the hook. The public
 `lintTasks(rawYamlFiles)` library helper remains the YAML validator.
 
