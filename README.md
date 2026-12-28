@@ -85,17 +85,17 @@ a diagnostic alongside the core result and exits 1.
 ### Use the library
 
 ```js
-import { computeReady, computeStats, liggare, loadProject } from 'diarie';
+import { computeReady, computeStats, loadProject } from 'diarie';
 
-const project = await loadProject({ root: process.cwd(), extensions: [liggare()] });
+const project = await loadProject({ root: process.cwd(), extensions: ['liggare'] });
 const readiness = computeReady(project);
 const stats = computeStats(project);
 const { contributions, validation } = project;
 ```
 
-Library callers can pass trusted extension objects with `name`, an optional
+Library callers can select built-ins by name or pass trusted extension objects with `name`, an optional
 `dependencies` array of registered names, and an asynchronous `contribute` method.
-Diarie uses `plugin-importer` to resolve their dependency order. A contribution
+Diarie uses `plugin-importer` to load named built-ins and resolve dependencies. A contribution
 can provide a `due` array of reminders or a `messages` array of display text. The CLI handles formatting and exit codes.
 
 ### Track dependencies in YAML

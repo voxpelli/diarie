@@ -158,6 +158,18 @@ test('hello-world contributes a message through the library and CLI', async t =>
   const project = await loadProject({ root, extensions: ['hello-world'] });
   assert.deepEqual(project.contributions, [expected]);
 
+  const dependent = {
+    name: 'dependent',
+    dependencies: ['hello-world'],
+    async contribute () { return { messages: ['Loaded after Hello World.'] }; },
+  };
+  const withDependency = await loadProject({ root, extensions: [dependent] });
+  assert.deepEqual(withDependency.contributions.map(entry => entry.name), ['hello-world', 'dependent']);
+
+  writeFileSync(join(root, 'diarie.config.json'), '{"extensions":["hello-world"]}');
+  const configured = await loadProject({ root });
+  assert.deepEqual(configured.contributions, [expected]);
+
   const result = spawnSync(process.execPath, [cli, 'ready', '--root', root, '--extension', 'hello-world'], { encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /Hello from Diarie!/);

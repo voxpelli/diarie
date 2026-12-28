@@ -14,7 +14,8 @@ With `--json`, the result includes a contribution like this one.
 ```
 
 The [extension contract](../../extensions.js) defines the context and result.
-Each extension supplies a name and an async `contribute` method. The context
+Each built-in module exports an extension object as its default export. The
+object supplies a name and an async `contribute` method. The context
 contains the project root, Markdown items and YAML tasks. An extension can add
 messages or due reminders. It can optionally name registered dependencies to
 run before it. This example only supplies a message and has no dependencies.

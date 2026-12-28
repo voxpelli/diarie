@@ -25,11 +25,11 @@ line for each reminder. With `--json`, see the `liggare` entry in
 `contributions`. If Liggare fails, Diarie keeps the core results, reports
 `ELIGGARE` in the contribution and exits with code 1.
 
-Library callers can import the factory from Diarie and pass it to the loader.
+Library callers can select the extension by name.
 
 ```js
-import { liggare, loadProject } from 'diarie';
+import { loadProject } from 'diarie';
 
-const project = await loadProject({ root: process.cwd(), extensions: [liggare()] });
+const project = await loadProject({ root: process.cwd(), extensions: ['liggare'] });
 const reminders = project.contributions.find(entry => entry.name === 'liggare');
 ```
