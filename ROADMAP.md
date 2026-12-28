@@ -49,12 +49,9 @@ These examples support keeping open candidates distinct from verified readiness.
 
 - [Liggare extension roadmap](./lib/extensions/liggare/ROADMAP.md)
 
-- [ ] Discover nested roadmaps by following local links to `ROADMAP.md` from the
-  root roadmap, then following the same kind of links in each discovered file.
-  Resolve links relative to the file that contains them, keep traversal inside
-  the project root, and visit each file once in link order. Report missing
-  linked roadmaps and preserve each item’s original file and line. Use the
-  Liggare roadmap above as the first integration test.
+- [x] Follow links from the root roadmap to nested `ROADMAP.md` files. Visit
+  each file once in link order, preserve file and line, and report missing
+  linked roadmaps. The Liggare roadmap above is the first integration test.
 
 ## The road to 1.0.0
 

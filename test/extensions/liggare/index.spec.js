@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readDue } from '../lib/extensions/liggare/index.js';
+import { readDue } from '../../../lib/extensions/liggare/index.js';
 
 /**
  * @param {number} id

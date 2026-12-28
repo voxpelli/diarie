@@ -48,6 +48,7 @@ npx diarie ready --source ROADMAP.md --source packages/example/ROADMAP.md --json
 ```
 
 Diarie looks for a `ROADMAP.md` or YAML store starting in the current directory.
+Markdown roadmaps follow relative links to nested `ROADMAP.md` files within the project.
 Use `--root` to choose the project and resolve relative sources and configuration.
 If both sources exist at the selected root, choose `--source ROADMAP.md` or
 `--source yaml`. Use repeatable `--source` to include additional checklist sources. For example,

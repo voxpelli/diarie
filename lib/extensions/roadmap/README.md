@@ -7,6 +7,12 @@ with repeatable `--source` flags.
 diarie ready --source ROADMAP.md --source packages/example/ROADMAP.md
 ```
 
+Markdown sources follow relative links to `ROADMAP.md` files within the project.
+Each roadmap contributes its items before Diarie follows its links in document
+order. Repeated links and cycles visit each file only once, including when a file
+is also selected explicitly. A missing linked roadmap reports both the target
+and the file that linked to it.
+
 This extension implements `readSource` from the
 [shared extension contract](../../extensions.js). It supplies checklist
 items, provenance and validation results. Headings, links and issue

@@ -130,7 +130,7 @@ Tangled; keep those pointers **host-neutral** (the same files publish to both fo
 ## Guardrails
 
 - Use ESM syntax only. Keep changes minimal and consistent with the surrounding file's style.
-- Add tests for new behaviour (`test/*.spec.js`, `node:test`); validate with `npm test` before finishing.
+- Add tests for new behaviour (`test/**/*.spec.js`, `node:test`); validate with `npm test` before finishing.
 - This repo tracks its own work in `.diarie/` — say "record a task" / "add a row", never "file a bead".
 - The old `private`/npm-name gate is **lifted** — `diarie` is public on Tangled, npm, and GitHub.
   Releases go through release-please (see Remotes & publishing); never `npm publish` by hand,
