@@ -1,0 +1,97 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import {
+  mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync,
+} from 'node:fs';
+import { readRoadmap } from './roadmap.js';
+
+const markdown = [
+  '---',
+  'example: |',
+  '  - [ ] Frontmatter example',
+  '---',
+  '# Current',
+  '### Verification',
+  '- [ ] **Confirm** #42 in [the issue][issue].',
+  '  Follow up with [notes](notes.md).',
+  '  - [X] Capture voxpelli/project#17 using `#999`.',
+  'Ordinary prose.',
+  '',
+  '```md',
+  '- [ ] A code example',
+  '```',
+  '',
+  '## Later',
+  '> - [ ] Deferred consideration.',
+  '',
+  '[issue]: https://github.com/voxpelli/project/issues/42',
+].join('\n');
+
+test('reads actual checkboxes with location, heading context and written references', () => {
+  assert.deepEqual(readRoadmap('ROADMAP.md', markdown), [
+    {
+      title: 'Confirm #42 in the issue. Follow up with notes.',
+      checked: false,
+      headings: ['Current', 'Verification'],
+      source: { file: 'ROADMAP.md', line: 7 },
+      issueRefs: ['#42'],
+      links: ['https://github.com/voxpelli/project/issues/42', 'notes.md'],
+    },
+    {
+      title: 'Capture voxpelli/project#17 using #999. Ordinary prose.',
+      checked: true,
+      headings: ['Current', 'Verification'],
+      source: { file: 'ROADMAP.md', line: 9 },
+      issueRefs: ['voxpelli/project#17'],
+      links: [],
+    },
+    {
+      title: 'Deferred consideration.',
+      checked: false,
+      headings: ['Current', 'Later'],
+      source: { file: 'ROADMAP.md', line: 17 },
+      issueRefs: [],
+      links: [],
+    },
+  ]);
+});
+
+const cli = fileURLToPath(new URL('cli.js', import.meta.url));
+
+test('CLI reports selected checkboxes without writes and distinguishes absent sources from empty ones', t => {
+  const root = mkdtempSync(join(tmpdir(), 'diarie-roadmap-'));
+  t.after(() => rmSync(root, { force: true, recursive: true }));
+  writeFileSync(join(root, 'ROADMAP.md'), markdown);
+  writeFileSync(join(root, 'empty.md'), '# Intent only\n');
+  const run = (...args) => spawnSync(process.execPath, [cli, 'list', '--json', '--root', root, ...args], { encoding: 'utf8' });
+
+  const open = run('--state', 'open');
+  assert.equal(open.status, 0, open.stderr);
+  assert.equal(JSON.parse(open.stdout).items.length, 2);
+
+  assert.equal(JSON.parse(open.stdout).liggare, undefined);
+  const unavailable = spawnSync(process.execPath, [cli, 'list', '--json', '--root', root, '--liggare'], {
+    encoding: 'utf8',
+    env: { ...process.env, LIGGARE_LEDGER: 'absent.sqlite' },
+  });
+  assert.equal(unavailable.status, 1);
+  const result = JSON.parse(unavailable.stdout);
+  assert.equal(result.liggare.code, 'ELIGGARE');
+  assert.equal(result.items.length, 3);
+
+  const empty = run('empty.md');
+  assert.equal(empty.status, 0, empty.stderr);
+  assert.deepEqual(JSON.parse(empty.stdout), { sources: ['empty.md'], items: [] });
+
+  const missing = run('empty.md', 'missing.md');
+  assert.equal(missing.status, 1);
+  assert.equal(JSON.parse(missing.stdout).code, 'ENOSOURCE');
+  assert.equal(run('--state', 'ready').status, 1);
+
+  assert.deepEqual(readdirSync(root).toSorted(), ['ROADMAP.md', 'empty.md']);
+  assert.equal(readFileSync(join(root, 'ROADMAP.md'), 'utf8'), markdown);
+});

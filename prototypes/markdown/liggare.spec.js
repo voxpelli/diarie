@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { readDue } from './liggare.js';
+
+function entry (id) {
+  return {
+    todo_id: id,
+    file_path: 'lib/reader.js',
+    line: 42,
+    term: 'TODO',
+    condition_raw: '2020-01-01',
+    comment: 'Remove the legacy reader',
+    is_expired: 1,
+    is_resolved: 0,
+  };
+}
+
+function page (entries, total, truncated) {
+  return { structuredContent: { entries, total, returned: entries.length, truncated } };
+}
+
+test('reads only due_todos and advances by the number returned', async () => {
+  const calls = [];
+  const client = {
+    async callTool (request) {
+      calls.push(request);
+      return calls.length === 1 ? page([entry(1)], 2, true) : page([entry(2)], 2, false);
+    },
+  };
+  const rows = await readDue(client);
+  assert.deepEqual(calls, [
+    { name: 'due_todos', arguments: { limit: 50, offset: 0 } },
+    { name: 'due_todos', arguments: { limit: 50, offset: 1 } },
+  ]);
+  assert.deepEqual(rows.map(row => row.id), [1, 2]);
+  assert.deepEqual(rows[0].source, { file: 'lib/reader.js', line: 42 });
+  assert.equal(rows[0].condition, '2020-01-01');
+});
+
+test('distinguishes empty results from errors and incomplete pages', async () => {
+  assert.deepEqual(await readDue({ callTool: async () => page([], 0, false) }), []);
+  for (const result of [
+    { isError: true, content: [{ type: 'text', text: 'Unavailable' }] },
+    page([], 1, true),
+    page([entry(1), entry(1)], 2, false),
+    page([{ ...entry(1), is_resolved: 1 }], 1, false),
+    page([entry(1)], 2, false),
+  ]) {
+    await assert.rejects(readDue({ callTool: async () => result }));
+  }
+});
