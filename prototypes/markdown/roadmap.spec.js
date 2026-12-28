@@ -95,3 +95,24 @@ test('CLI reports selected checkboxes without writes and distinguishes absent so
   assert.deepEqual(readdirSync(root).toSorted(), ['ROADMAP.md', 'empty.md']);
   assert.equal(readFileSync(join(root, 'ROADMAP.md'), 'utf8'), markdown);
 });
+
+test('extension selection is rooted, explicit and limited to built-ins', t => {
+  const root = mkdtempSync(join(tmpdir(), 'diarie-config-'));
+  t.after(() => rmSync(root, { force: true, recursive: true }));
+  const config = join(root, 'diarie.config.json');
+  const run = (...args) => spawnSync(process.execPath, [cli, 'list', '-j', '--root', root, ...args], {
+    encoding: 'utf8',
+    env: { ...process.env, LIGGARE_LEDGER: 'absent.sqlite' },
+  });
+  writeFileSync(join(root, 'ROADMAP.md'), '- [ ] Check this\n');
+  writeFileSync(config, '{"extensions":["liggare"]}');
+  assert.equal(JSON.parse(run().stdout).liggare.code, 'ELIGGARE');
+  assert.equal(run('--no-extensions').status, 0);
+  assert.equal(JSON.parse(run('--extension', 'unknown').stdout).code, 'EUSAGE');
+  assert.equal(run('--extension', 'liggare', '--no-extensions').status, 1);
+  writeFileSync(config, '{"extensions":["./anything.js"]}');
+  assert.equal(JSON.parse(run().stdout).code, 'ECONFIG');
+  assert.equal(JSON.parse(run('--extension', 'liggare').stdout).liggare.code, 'ELIGGARE');
+  writeFileSync(config, '{');
+  assert.equal(JSON.parse(run().stdout).code, 'ECONFIG');
+});

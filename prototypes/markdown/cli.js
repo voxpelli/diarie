@@ -3,14 +3,18 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs, stripVTControlCharacters } from 'node:util';
-import { readLiggare } from './liggare.js';
+import { jsonOut, textOut, warn } from '../../lib/format.js';
+import { InputError } from '../../lib/utils/errors.js';
+import { readExtensions, selectExtensions } from './extensions.js';
 import { readRoadmap } from './roadmap.js';
 
-const usage = `Usage: diarie list [file.md ...] [--root DIR] [--state open|checked|all] [--liggare] [--json]
+const usage = `Usage: diarie list [file.md ...] [--root DIR] [--state open|checked|all] [--extension NAME ... | --no-extensions] [-j | --json]
 
 Reads ROADMAP.md in the current directory by default. Relative paths resolve
 against --root when supplied. State defaults to all. Open means unchecked.
---liggare adds due reminders from the existing project ledger via liggare-mcp.
+Read extensions from diarie.config.json in the selected root.
+Repeat --extension to override the list or use --no-extensions to skip it.
+Available: liggare (due reminders from an existing ledger).
 `;
 
 function sourceLink (root, source) {
@@ -22,34 +26,37 @@ function sourceLink (root, source) {
 }
 
 const args = process.argv.slice(2);
-const wantsJson = args.slice(0, args.includes('--') ? args.indexOf('--') : args.length).includes('--json');
+const wantsJson = args.slice(0, args.includes('--') ? args.indexOf('--') : args.length).some(arg => arg === '--json' || arg === '-j');
 let code = 'EUSAGE';
 
 try {
   const [command, ...options] = args;
   if (command === undefined || command === '--help') {
-    process.stdout.write(usage);
+    textOut(usage);
   } else {
     if (command !== 'list') throw new Error('Expected the list command');
     const { positionals, values } = parseArgs({
       args: options,
       allowPositionals: true,
       options: {
+        extension: { type: 'string', multiple: true },
+        'no-extensions': { type: 'boolean' },
         liggare: { type: 'boolean' },
         help: { type: 'boolean' },
-        json: { type: 'boolean' },
+        json: { type: 'boolean', 'short': 'j' },
         root: { type: 'string', 'default': process.cwd() },
         state: { type: 'string', 'default': 'all' },
       },
     });
 
     if (values.help) {
-      process.stdout.write(usage);
+      textOut(usage);
     } else {
       const { state } = values;
       if (!['all', 'open', 'checked'].includes(state)) throw new Error('Expected --state open, checked, or all');
       const files = positionals.length ? positionals : ['ROADMAP.md'];
 
+      const names = await selectExtensions(values);
       code = 'EREAD';
       const documents = await Promise.all(files.map(async file => {
         const path = resolve(values.root, file);
@@ -66,18 +73,12 @@ try {
       const items = documents.flatMap((markdown, index) => readRoadmap(files[index], markdown));
       const selected = items.filter(item => state === 'all' || item.checked === (state === 'checked'));
 
-      const result = { sources: files, items: selected };
-      if (values.liggare) {
-        try {
-          result.liggare = { due: await readLiggare(values.root) };
-        } catch (err) {
-          result.liggare = { code: 'ELIGGARE', error: err.message };
-          process.exitCode = 1;
-        }
-      }
+      const extensions = await readExtensions(names, values.root);
+      const result = { sources: files, items: selected, ...extensions };
+      if (Object.values(extensions).some(output => output.code)) process.exitCode = 1;
 
       if (values.json) {
-        process.stdout.write(JSON.stringify(result, undefined, 2) + '\n');
+        jsonOut(result);
       } else {
         for (const { checked, headings, source, title } of selected) {
           const section = headings.length ? ` (${headings.join(' / ')})` : '';
@@ -99,10 +100,10 @@ try {
   }
 } catch (err) {
   const result = {
-    code: code === 'EREAD' ? err.code ?? code : code,
+    code: err instanceof InputError || code === 'EREAD' ? err.code ?? code : code,
     error: err.message,
   };
-  if (wantsJson) process.stdout.write(JSON.stringify(result) + '\n');
-  else process.stderr.write(`diarie: ${result.error}\n`);
+  if (wantsJson) jsonOut(result);
+  else warn(result.error);
   process.exitCode = 1;
 }
