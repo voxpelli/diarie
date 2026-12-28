@@ -61,7 +61,7 @@
     "check:knip": "knip",
     "check:lint": "eslint",
     "check:md": "remark . --quiet --frail --ignore-path .gitignore",
-    "check:tasks": "node cli.js validate --source yaml && node cli.js validate --source ROADMAP.md",
+    "check:tasks": "node cli.js validate --source diarium && node cli.js validate --source ROADMAP.md",
     "check:tsc": "tsc",
     "check:type-coverage": "type-coverage --detail --strict --at-least 98 --ignore-files 'test/**/*'",
     "clean": "find lib -type f \\( -name '*.d.ts' -o -name '*.d.ts.map' \\) ! -name '*-types.d.ts' -delete",

@@ -51,16 +51,16 @@ Diarie looks for a `ROADMAP.md` or YAML store starting in the current directory.
 Markdown roadmaps follow relative links to nested `ROADMAP.md` files within the project.
 Use `--root` to choose the project and resolve relative sources and configuration.
 If both sources exist at the selected root, choose `--source ROADMAP.md`,
-`--source yaml`, or both. Use repeatable `--source` to combine providers.
+`--source diarium`, or both. Use repeatable `--source` to combine providers.
 
 ```sh
-diarie ready --source yaml --source ROADMAP.md --source liggare
+diarie ready --source diarium --source ROADMAP.md --source liggare
 ```
 
 This shows graph readiness from YAML alongside Markdown checkboxes and due
 code TODOs. In a mixed view, `stats` keeps checklist counts separate from
 graph status and stale claims. See the [roadmap source](lib/extensions/roadmap/README.md)
-and [YAML source](lib/extensions/yaml/README.md) for their contracts.
+and [Diarium source](lib/extensions/diarium/README.md) for their contracts.
 
 `ready` presents unchecked boxes as open candidates. Readiness requires a task
 graph with explicit states and dependencies. `ready --filter pending` selects

@@ -10,7 +10,7 @@ contribution workflow and [ROADMAP.md](./ROADMAP.md) for current plans.
 - Run `diarie how` to see the selected sources, extensions, and Markdown coverage.
   In this repository both Markdown and YAML are available. Choose
   `diarie how --source ROADMAP.md` for the roadmap or
-  `diarie how --source yaml` for the task graph.
+  `diarie how --source diarium` for the task graph.
 - Edit the original files. Use Markdown headings to organise checklist items.
   Unchecked boxes are open candidates. Use the YAML graph for explicit states
   and dependencies, and use `validate` to check the source after an edit.
