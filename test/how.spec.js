@@ -9,10 +9,12 @@ import {
 } from 'node:fs';
 import { howProject } from 'diarie';
 
+/** @import { TestContext } from 'node:test' */
+
 const cli = fileURLToPath(new URL('../cli.js', import.meta.url));
 
 /**
- * @param {import('node:test').TestContext} t
+ * @param {TestContext} t
  * @param {string} markdown
  * @returns {string}
  */

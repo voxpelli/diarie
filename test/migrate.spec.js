@@ -957,7 +957,7 @@ describe('CONSUMED IS NOT PLACED: a field the projector names but cannot read', 
 /**
  * Migrate ONE decision record and return the markdown it wrote.
  *
- * @param {import('node:test').TestContext} t
+ * @param {TestContext} t
  * @param {Record<string, unknown>} issue
  * @returns {string}
  */

@@ -12,8 +12,10 @@ import {
 } from 'diarie';
 import { TRACKER_DIRS } from '../../../lib/extensions/diarium/schema.js';
 
+/** @import { TestContext } from 'node:test' */
+
 /**
- * @param {import('node:test').TestContext} t
+ * @param {TestContext} t
  * @param {string} yaml
  * @param {string} markdown
  * @returns {string}

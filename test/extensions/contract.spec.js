@@ -11,6 +11,8 @@ import {
 
 import { doTheWork as doReady } from '../../lib/commands/ready.js';
 
+/** @import { SourcePlugin } from 'diarie/extensions' */
+
 const validSnapshotInput = {
   protocol: 1,
   provider: 'fixture',
@@ -56,7 +58,7 @@ const validSnapshot = parseSnapshot(validSnapshotInput);
  * @param {string} provider
  * @param {string} id
  * @param {string} dependency
- * @returns {import('diarie/extensions').SourcePlugin}
+ * @returns {SourcePlugin}
  */
 function graphSource (provider, id, dependency) {
   return {
@@ -104,7 +106,7 @@ test('the protocol subpath validates and preserves discriminated snapshots', () 
 test('trusted source objects project declarations and observations without using repository imports', async t => {
   const root = mkdtempSync(join(tmpdir(), 'diarie-source-object-'));
   t.after(() => rmSync(root, { force: true, recursive: true }));
-  const source = /** @satisfies {import('diarie/extensions').SourcePlugin} */ ({
+  const source = /** @satisfies {SourcePlugin} */ ({
     name: 'fixture',
     async readSnapshot () {
       return validSnapshot;

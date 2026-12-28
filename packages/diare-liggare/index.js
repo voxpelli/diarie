@@ -6,7 +6,8 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { isErrorWithCode } from '@voxpelli/typed-utils';
 import { z } from 'zod';
 
-/** @typedef {import('diarie/extensions').Snapshot} Snapshot */
+/** @import { NativeId, ProviderId, Snapshot, SourcePlugin } from 'diarie/extensions' */
+
 /** @typedef {{id:number,title:string,term:string,condition:string|null,source:{file:string,line:number}}} Reminder */
 
 const duePage = z.object({
@@ -134,12 +135,12 @@ async function readSnapshot (root, version) {
   });
   return {
     protocol: 1,
-    provider: /** @type {import('diarie/extensions').ProviderId} */ ('liggare'),
+    provider: /** @type {ProviderId} */ ('liggare'),
     scope: ledgerPath(root),
     facts: result.reminders.map(item => ({
       kind: /** @type {const} */ ('observation'),
       role: /** @type {const} */ ('checklist'),
-      nativeId: /** @type {import('diarie/extensions').NativeId} */ (String(item.id)),
+      nativeId: /** @type {NativeId} */ (String(item.id)),
       payload: {
         title: item.title,
         checked: false,
@@ -166,7 +167,7 @@ async function readSnapshot (root, version) {
   };
 }
 
-/** @satisfies {import('diarie/extensions').SourcePlugin & {contribute: Function}} */
+/** @satisfies {SourcePlugin & {contribute: Function}} */
 const liggare = {
   name: 'liggare',
   how ({ root }) {

@@ -10,6 +10,9 @@ import {
 import { computeStats, loadProject } from 'diarie';
 import { parseRoadmap } from '../../../lib/extensions/roadmap/parse.js';
 
+/** @import { ChecklistItem } from '../../../lib/extensions.js' */
+/** @import { SpawnSyncReturns } from 'node:child_process' */
+
 const markdown = [
   '---',
   'example: |',
@@ -70,7 +73,7 @@ test('CLI reports selected checkboxes without writes and distinguishes absent so
   writeFileSync(join(root, 'empty.md'), '# Intent only\n');
   /**
    * @param {string[]} args
-   * @returns {import('node:child_process').SpawnSyncReturns<string>}
+   * @returns {SpawnSyncReturns<string>}
    */
   const run = (...args) => spawnSync(process.execPath, [cli, 'ready', '--json', '--root', root, ...args], { encoding: 'utf8' });
 
@@ -132,7 +135,7 @@ test('the repository roadmap discovers Liggare checklist items with their origin
     cli, 'ready', '--root', root, '--source', 'ROADMAP.md', '--no-extensions', '--json',
   ], { encoding: 'utf8' });
   assert.equal(run.status, 0, run.stderr || run.stdout);
-  assert.deepEqual(JSON.parse(run.stdout).candidates.filter((/** @type {import('../../../lib/extensions.js').ChecklistItem} */ item) =>
+  assert.deepEqual(JSON.parse(run.stdout).candidates.filter((/** @type {ChecklistItem} */ item) =>
     item.source.file === file), expected);
 });
 

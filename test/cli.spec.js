@@ -1548,7 +1548,7 @@ describe('ONE VERDICT, BOTH SHAPES: --filter --strict must agree with the partit
 });
 
 describe('every error code, through the real CLI boundary', () => {
-  /** @type {{ code: string, why: string, run: (t: import('node:test').TestContext) => ReturnType<typeof run> }[]} */
+  /** @type {{ code: string, why: string, run: (t: TestContext) => ReturnType<typeof run> }[]} */
   const CASES = [
     {
       code: 'ENOSTORE',

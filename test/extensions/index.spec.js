@@ -7,6 +7,8 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { lintProject, loadProject } from 'diarie';
 
+/** @import { SpawnSyncReturns } from 'node:child_process' */
+
 const cli = fileURLToPath(new URL('../../cli.js', import.meta.url));
 
 test('extension selection is rooted, explicit and limited to built-ins', t => {
@@ -15,7 +17,7 @@ test('extension selection is rooted, explicit and limited to built-ins', t => {
   const config = join(root, 'diarie.config.json');
   /**
    * @param {string[]} args
-   * @returns {import('node:child_process').SpawnSyncReturns<string>}
+   * @returns {SpawnSyncReturns<string>}
    */
   const run = (...args) => spawnSync(process.execPath, [cli, 'ready', '-j', '--root', root, ...args], {
     encoding: 'utf8',
