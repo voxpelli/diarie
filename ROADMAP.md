@@ -1,20 +1,22 @@
-# diarie — Roadmap
+# Diarie roadmap
 
-*Status: `0.1.0` — built and in use, not yet published (held behind a name gate). Last reviewed 2026-07-18.*
+## Now — use an existing roadmap
 
-A living sketch of direction, not a backlog — the granular work lives in the tracker itself. This file is
-the shape of where diarie is going and, as importantly, where it will not go. Every entry here must pass
-the feature test in [VISION.md](./VISION.md): plain files you own, a CLI that only reads them.
+Try the same library and CLI against a plain Markdown project and an explicit
+dependency graph. A project with a ROADMAP.md should need no setup.
 
-## Now — the first release
+- [ ] Preserve authored fields during Beads migration and report any loss.
+- [ ] Make input errors and store guards consistent for callers and commands.
+- [ ] Read Markdown and YAML through one project API for ready, stats and validate.
+- [ ] Load extensions in the library and show due Liggare reminders with sources.
+- [ ] Check Diarie, pi-extensions, ai-tickvm and md-wiki-vec against their actual roadmaps.
 
-- **Publish `0.1.0`.** `diarie.dev` is registered; claiming the npm name is the remaining hold. Publishing
-  drops `private: true` and cuts the first standalone release.
-- **Stand diarie up as its own repository.** It currently lives as a workspace inside a parent repo; the
-  package is already structured so its own gates, tests, and lint travel with it (nothing to reach back for).
-- **Ship an agent usage-skill companion at publish.** One canonical place an agent learns the
-  claim / close / validate / ready primitives and the `ENOSTORE` / exit-code contract — taught once, not
-  re-derived per project.
+## Next — decisions to make from use
+
+- [ ] Try explicit identifiers and dependencies on real roadmaps before choosing syntax.
+- [ ] Decide whether init and migrate still need a separate YAML store.
+- [ ] Test whether related notes from md-wiki-vec help explain work.
+- [ ] Teach the agent usage skill how to inspect work, edit the source and verify the result.
 
 ## The road to 1.0.0
 
