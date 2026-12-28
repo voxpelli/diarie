@@ -384,7 +384,7 @@ function migrateOne (t, issue, args = [], viaCli = false) {
   // cli.js's error boundary, NOT by bootstrap.js — which has its own entry point that prints
   // a human sentence. A `--json` assertion against the script directly tests the wrong thing
   // and passes for the wrong reason. (The same seam confusion put a stack trace on stderr in
-  // `init`; see the CLI-boundary note in CLAUDE.md.)
+  // `init`; see the error contract in AGENTS.md.)
   const entry = viaCli ? CLI : SCRIPT;
   const argv = viaCli ? [entry, 'migrate', file] : [entry, file];
   const r = spawnSync('node', [...argv, '--root', dir, ...args], { encoding: 'utf8' });

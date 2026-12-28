@@ -1,0 +1,74 @@
+# Working on Diarie
+
+Diarie reads project roadmaps, YAML task graphs, and optional extension sources.
+The npm package exposes the `diarie` CLI and a JavaScript library, including the
+`diarie/schema` subpath. Read [CONTRIBUTING.md](./CONTRIBUTING.md) for the
+contribution workflow and [ROADMAP.md](./ROADMAP.md) for current plans.
+
+## Working with project data
+
+- Run `diarie how` to see the selected sources, extensions, and Markdown coverage.
+  In this repository both Markdown and YAML are available. Choose
+  `diarie how --source ROADMAP.md` for the roadmap or
+  `diarie how --source yaml` for the task graph.
+- Edit the original files. Use Markdown headings to organise checklist items.
+  Unchecked boxes are open candidates. Use the YAML graph for explicit states
+  and dependencies, and use `validate` to check the source after an edit.
+- The repository tracks plans in `ROADMAP.md` and explicit dependencies in the
+  YAML task store. Coordinate concurrent YAML edits per file so each slug has
+  one writer.
+
+## Development checks
+
+- `npm test` runs the full gate. Run it before finishing a code change.
+- `npm run check` runs linting, types, Markdown and repository checks.
+  `npm run test:node` runs the Node tests. CI runs these separately.
+  Keep tests outside the `check:*` scripts.
+- `npm run build` emits type declarations using `declaration.tsconfig.json`.
+  Packaging also runs this build. Generated declarations stay out of Git.
+  Handwritten ambient `*-types.d.ts` files are source.
+- `npm run serve` previews the development website. Brand builds generate
+  `brand-dist/`, and the Pages workflow checks that output. Keep mutating
+  brand generators out of the test gate.
+
+## Architecture and conventions
+
+- Use ESM and JSDoc types. Follow the repository ESLint configuration and
+  narrow `unknown` with type guards. Put Node tests in `test/**/*.spec.js`
+  and extension tests under `test/extensions/`.
+- `lib/project.js` resolves sources. The Markdown provider reads checkboxes
+  and follows links to local nested roadmaps. Source and contribution extensions
+  share the contract in `lib/extensions.js`, including optional `how()` guidance.
+- `lib/schema.js` defines the YAML vocabulary and `TRACKER_DIR`. Derive types,
+  statuses, priorities, and the store path from it. Keep the ast-grep rules and
+  their tests in sync with structural changes.
+- Separate flag parsing, work, and formatting in CLI commands. Keep flag groups
+  in `lib/flags/`. Preserve validation order where callers rely on it. For
+  example, `ready` resolves the store before validating `--filter`.
+  `migrate` has its own argument parser and reporting in `lib/migrate/`.
+- YAML task files feed the readiness engine. A pending task is ready when its
+  dependencies are complete and it has no open children or epic label.
+  Documents, decisions, and milestones have their own types. Use labels for
+  distinctions such as bug or feature.
+- Changes to `.gitignore` can alter Markdown and ast-grep lint scope. Use
+  `npm run fix:md` to format Markdown when needed.
+
+## Results and errors
+
+A missing or unreadable source must be distinguishable from an empty one.
+Report dropped input and explain how it affects the result. Put information
+that callers must act on in stdout and reflect it in the exit status.
+
+- `0` means success.
+- `1` means an input or operational error. With `--json`, report errors on
+  stdout with their machine-readable code, such as `ENOSTORE` or `EUSAGE`.
+- `2` means the operation found an invalid result, such as a validation failure
+  or a readiness check with `--strict`. Reserve it for `ResultError` and use the
+  exit helper in `lib/utils/exit.js` so stdout can finish writing.
+
+## Repository and releases
+
+Tangled is the contribution home. GitHub hosts the release workflow and npm
+publishing runs through release-please. Check `git remote -v` before using a
+remote, since names and push targets vary by checkout. Push only when explicitly
+authorised for the task. Use the release workflow for publishing.

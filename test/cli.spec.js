@@ -839,7 +839,7 @@ describe('THE FOUNDING DEFECT, for a MALFORMED ROW: a --json consumer must never
     // The asymmetry this fixes: `computeReady` skips any row whose status is not `pending` BEFORE
     // it reaches the type guard. So `type: bug` landed in needsAttention and tripped --strict,
     // while `status: open` was silently discarded and --strict exited 0. Two malformed REQUIRED
-    // fields, opposite behaviour — and CLAUDE.md says a malformed required field makes the row
+    // fields, opposite behaviour — and AGENTS.md says a malformed required field makes the row
     // BROKEN, not merely non-workable.
     assert.equal(run(READY, ['--strict'], brokenRow(t)).code, 2);
   });
@@ -963,7 +963,7 @@ describe('THE FOURTH DOOR: one unreadable file must not delete the whole store',
   // And exit 1 is what hooks/session-start.sh reads as ENOSTORE and blanks the payload for. So the
   // hook silently forgot a live claim, through a door the three previous fixes had not touched.
   //
-  // CLAUDE.md's own Reader conventions: "Represent the malformed row; never delete it." One bad file
+  // AGENTS.md requires readers to report dropped input. One bad file
   // was deleting the store.
 
   it('the live claim in the HEALTHY file survives', (t) => {

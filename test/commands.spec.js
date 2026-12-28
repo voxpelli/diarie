@@ -92,7 +92,7 @@ describe('ready — doTheWork', () => {
     assert.equal(result.warnings.length, 1);
     assert.match(result.warnings[0] ?? '', /urgent/);
     // And the consequence is named, not merely the rejection — a guard that DROPS must
-    // also REPORT (CLAUDE.md `### Reader conventions`).
+    // also REPORT (AGENTS.md results and errors guidance).
     assert.match(result.warnings[0] ?? '', /medium/);
   });
 

@@ -1,7 +1,7 @@
 id: no-jsdoc-any-type
 language: javascript
 message: >-
-  Prefer `unknown` over `any` (CLAUDE.md SHOULD) and narrow with type guards
+  Prefer `unknown` over `any` (AGENTS.md SHOULD) and narrow with type guards
 severity: warning
 rule:
   kind: comment

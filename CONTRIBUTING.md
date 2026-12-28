@@ -26,4 +26,4 @@ npm test    # the full gate: linting/checks, then tests
 `npm test` is the first-class "run everything" verb; `npm run check` runs the linting/checks only. The
 codebase is ESM-only with JSDoc types (`tsc` checks, never compiles) and
 [neostandard](https://github.com/neostandard/neostandard) style. See
-[`CLAUDE.md`](./CLAUDE.md) for the architecture and conventions.
+[`AGENTS.md`](./AGENTS.md) for the architecture and conventions.
