@@ -29,7 +29,7 @@ import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
-  existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync,
+  existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync,
 } from 'node:fs';
 import { isErrorWithCode } from '@voxpelli/typed-utils';
 
@@ -333,6 +333,30 @@ describe('init — initStore', () => {
         return true;
       }
     );
+  });
+
+  it('the starter example works beside an existing roadmap when uncommented', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'diarie-init-example-'));
+    scratch.push(root);
+    const roadmap = join(root, 'ROADMAP.md');
+    const original = '## Release\n\n- [ ] Verify on macOS\n';
+    writeFileSync(roadmap, original);
+
+    await initStore({ dotted: false, root, slug: 'app' });
+    assert.equal(readFileSync(roadmap, 'utf8'), original);
+    const file = join(root, 'diarium/tasks/tasks-app.yml');
+    const starter = readFileSync(file, 'utf8');
+    const rows = starter.split('\n').filter(line => line.startsWith('#   ')).map(line => line.slice(2));
+    writeFileSync(file, ['tasks:', ...rows, ''].join('\n'));
+
+    const project = await resolveProject({ root });
+    const validation = await validateWork({ project });
+    assert.deepEqual(validation.errors, []);
+    const result = await readyWork({ filter: undefined, project });
+    assert.ok(result.mode === 'partition');
+    assert.deepEqual(result.partition.ready.map(task => task.id), ['app/T-1']);
+    assert.deepEqual(result.partition.blocked.map(task => task.id), ['app/T-2']);
+    assert.equal(result.partition.candidates?.length, 1);
   });
 
   it('the store it creates is one `validate` accepts — init must not produce a broken store', async () => {
