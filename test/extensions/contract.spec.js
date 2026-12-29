@@ -12,7 +12,7 @@ import {
 import { doTheWork as doReady } from '../../lib/commands/ready.js';
 import { resolveProject } from '../../lib/project.js';
 
-/** @import { ExtensionPlugin } from 'diarie/extensions' */
+/** @import { ExtensionPlugin, TaskPayload } from 'diarie/extensions' */
 
 const validSnapshotInput = {
   protocol: 1,
@@ -108,6 +108,32 @@ test('the protocol subpath validates and preserves discriminated snapshots', () 
     provider: '',
   }), /provider/i);
   assert.throws(() => Reflect.apply(assertNever, undefined, [{ kind: 'future' }]), /Unhandled discriminant/);
+});
+
+test('every public task payload field round-trips and a URL belongs to the location', () => {
+  // A new projected Task field must either be in the protocol or stay out of TaskPayload.
+  /** @type {Required<TaskPayload>} */
+  const payload = {
+    title: 'Review the draft',
+    status: 'pending',
+    priority: 'medium',
+    type: 'task',
+    labels: ['review'],
+    acceptance_criteria: ['Signed off'],
+    description: 'Read the draft and sign off.',
+    agent: 'reader',
+    updated: '2026-03-04',
+    answered: ['123abcd waiting for review'],
+    reopened: '2026-03-05',
+  };
+  const at = { url: 'https://example.com/issues/1' };
+  const declaration = { ...validSnapshotInput.facts[0], payload, at };
+  const input = { ...validSnapshotInput, facts: [declaration] };
+  assert.deepEqual(parseSnapshot(input).facts, [declaration]);
+  assert.throws(() => parseSnapshot({
+    ...input,
+    facts: [{ ...declaration, payload: { ...payload, url: at.url } }],
+  }), /unrecognized.*url/i);
 });
 
 test('trusted source objects project declarations and observations without using repository imports', async t => {

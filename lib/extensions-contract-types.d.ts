@@ -40,7 +40,7 @@ export interface FactKey {
   id: string
 }
 
-export type TaskPayload = Omit<Task, 'id' | 'deps' | 'parent'>;
+export type TaskPayload = Omit<Task, 'id' | 'deps' | 'parent' | 'url'>;
 
 export interface TaskDeclaration {
   kind: 'declaration'

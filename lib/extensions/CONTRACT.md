@@ -38,7 +38,8 @@ Protocol 1 has a discriminated `Fact` union:
 
 Every fact carries a location: a span of lines, or just `{ file }` when no more is known. Never
 invent a line. What is not in a file, such as an issue, has `{ url }` instead, though a
-checklist item needs a file. Use the `line` unit where you can: Diarie links to the line of a `line` span,
+checklist item needs a file. Put an issue's address in `at.url`. Diarie copies it to
+`task.url` when projecting the declaration. Use the `line` unit where you can: Diarie links to the line of a `line` span,
 counted from 1, and only to the file otherwise. A `nativeId` is unique within one snapshot, and
 promises nothing beyond it. An observation `about` a key that nothing declares is an error.
 
