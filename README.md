@@ -446,9 +446,21 @@ precedence rule is how the losing store becomes a file nobody reads and everybod
 `--root` is a different thing: it says _where the project is_, never what the register inside it is
 called.
 
-> Upgrading from `.diarie/`? `git mv .diarie diarium` (or `.diarium`). Until you do, diarie names
-> the old directory and the command rather than reporting an empty backlog — a store at a retired
-> name is still your store.
+### Upgrading from 0.2.2
+
+For an existing YAML store, rename the directory with `git mv .diarie diarium`
+or `git mv .diarie .diarium`. Replace `TASKS_ROOT` with `DIARIUM_ROOT` if you
+set it. Run `diarie validate --only diarium`, then `diarie ready --only diarium --strict`.
+Omit `--only diarium` to include the roadmap and configured extensions too.
+
+Check unknown task keys, unquoted dates and record frontmatter. For example,
+the title in `decisions/diarie-dsv.md` in Diarie’s own 0.2.2 store contained
+`status: pending`. Quoting the entire title made it valid YAML.
+
+In the library, use `trackerDirIn(root)` from `diarie` to find the store's
+`name` and `path`. The `TRACKER_DIR` constant is gone. Replace
+`RATCHET_TYPES.has(type)` with `IS_RATCHETING_TYPE[type]` for a valid task type.
+A task with a missing or invalid status can have `status === undefined`.
 
 ## Choosing the project root
 
