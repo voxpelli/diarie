@@ -14,7 +14,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 jobs:
   release_please:
@@ -25,15 +24,12 @@ jobs:
       config-file: '.github/release-please/config.json'
       manifest-file: '.github/release-please/manifest.json'
 
-  publish_root:
-    name: Publish diarie
+  # Builds without the right to publish, since the build runs the code of its dependencies.
+  pack:
+    name: Pack
     needs: release_please
     if: needs.release_please.outputs.releaseCreated || inputs.force-release
     runs-on: ubuntu-latest
-    environment: npm
-    permissions:
-      contents: read
-      id-token: write
     steps:
       - uses: actions/checkout@v6
         with:
@@ -42,42 +38,47 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: lts/*
-          registry-url: 'https://registry.npmjs.org'
-      - run: npm install
-      - name: Publish only when this package version advanced
-        run: |
-          local_version="$(node -p "require('./package.json').version")"
-          published_version="$(npm view diarie version 2>/dev/null || true)"
-          if [ "$local_version" != "$published_version" ]; then
-            npm publish --provenance --access public
-          fi
+      - run: npm install --ignore-scripts --no-fund --no-audit
+      # Not --ignore-scripts here: packing builds the type declarations.
+      - run: |
+          mkdir tarballs
+          npm pack --pack-destination tarballs
+          npm pack --workspace=diarie-liggare --pack-destination tarballs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tarballs
+          path: tarballs
+          if-no-files-found: error
+          retention-days: 7
 
-  publish_liggare:
-    name: Publish diarie-liggare
-    # After diarie, because its peer range needs the matching diarie on the registry first.
-    needs:
-      - release_please
-      - publish_root
-    if: needs.release_please.outputs.releaseCreated || inputs.force-release
+  # Installs nothing and has no checkout, so that nothing but npm itself runs beside the token.
+  publish:
+    name: Publish
+    needs: pack
     runs-on: ubuntu-latest
     environment: npm
     permissions:
-      contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-          show-progress: false
       - uses: actions/setup-node@v4
         with:
           node-version: lts/*
           registry-url: 'https://registry.npmjs.org'
-      - run: npm install
-      - name: Publish only when this package version advanced
+      - uses: actions/download-artifact@v4
+        with:
+          name: tarballs
+      - name: Publish the versions that are not on npm yet
+        shell: bash
+        # diarie first, because the peer range of diarie-liggare needs it on the registry.
         run: |
-          local_version="$(node -p "require('./packages/diarie-liggare/package.json').version")"
-          published_version="$(npm view diarie-liggare version 2>/dev/null || true)"
-          if [ "$local_version" != "$published_version" ]; then
-            npm publish --workspace=diarie-liggare --provenance --access public
-          fi
+          for tarball in ./diarie-[0-9]*.tgz ./diarie-liggare-*.tgz; do
+            spec="$(tar -xzOf "$tarball" package/package.json | node -p 'const p = JSON.parse(require("fs").readFileSync(0)); `${p.name}@${p.version}`')"
+            if found="$(npm view "$spec" version --json 2>/dev/null)" && [ -n "$found" ]; then
+              echo "$spec is already published"
+            elif [[ "$found" == *'"code": "E404"'* ]]; then
+              npm publish "$tarball" --provenance --access public
+            else
+              echo "Cannot ask npm about $spec: $found" >&2
+              exit 1
+            fi
+          done

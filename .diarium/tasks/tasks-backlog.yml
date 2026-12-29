@@ -2157,6 +2157,6 @@ tasks:
       - chore
     acceptance_criteria:
       - "npm can only attach a trusted publisher to a package that exists, and `npm view diarie-liggare` was a 404 on 2026-12-29. The release workflow cannot make the first publish"
-      - "until then the `publish_liggare` job fails. It runs after `publish_root` on purpose, so `diarie` itself still ships"
+      - "until then the `publish` job fails at `diarie-liggare`. It comes after `diarie` on purpose, so `diarie` itself still ships"
       - "the README tells readers to `npm install --save-dev diarie-liggare`, which fails until this is done"
     updated: '2026-12-29'
