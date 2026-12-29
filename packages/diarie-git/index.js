@@ -9,8 +9,16 @@ const run = promisify(execFile);
 
 const MAX_COMMITS = 5000;
 
-const ID = String.raw`\x60?\w[\w./-]*\x60?`;
-const CLAIM = new RegExp(String.raw`\b(?:closes|fixes|completes):?\s+(${ID}(?:(?:\s*,\s*(?:and\s+)?|\s+and\s+|\s*&\s*)${ID})*)`, 'gi');
+/** `#1`, `owner/repo#1` or the address of an issue, which are the forms GitHub links. */
+const ISSUE = String.raw`(?:https://github\.com/([\w.-]+/[\w.-]+)/issues/|([\w.-]+/[\w.-]+)?#)(\d+)`;
+const NAME = String.raw`\x60?(?:${ISSUE.replaceAll('([', '(?:[').replace('(\\d', '(?:\\d')}\b|\w[\w./-]*)\x60?`;
+const CLAIM = new RegExp(
+  String.raw`\b(close[sd]?|fix(?:e[sd])?|resolve[sd]?|completes):?\s+(${NAME}(?:(?:\s*,\s*(?:and\s+)?|\s+and\s+|\s*&\s*)${NAME})*)`,
+  'gi'
+);
+/** The words that work for any task. "Fix parser" is a title more often than a claim. */
+const TASK_WORDS = new Set(['closes', 'fixes', 'completes']);
+const ISSUE_ONLY = new RegExp(`^${ISSUE}$`);
 const REVERTS = /\bThis reverts commit ([\da-f]{40,64})\b/g;
 
 /**
@@ -122,10 +130,18 @@ async function readHistory (root, signal) {
 function claimedIds (message) {
   /** @type {Set<string>} */
   const ids = new Set();
-  for (const [, list = ''] of message.matchAll(CLAIM)) {
+  for (const [, verb = '', list = ''] of message.matchAll(CLAIM)) {
     for (const word of list.split(/\s*[&,]\s*|\s+/)) {
       const id = word.replaceAll('`', '').replace(/[./-]+$/, '');
-      if (id && id.toLowerCase() !== 'and') ids.add(id);
+      const issue = ISSUE_ONLY.exec(id);
+      if (issue) {
+        const [, linked, named, number] = issue;
+        const repository = linked ?? named;
+        // GitHub does not care about case, and neither do the names it is compared with.
+        ids.add(`${repository === undefined ? '' : `${repository.toLowerCase()}/`}#${number}`);
+      } else if (id && id.toLowerCase() !== 'and' && TASK_WORDS.has(verb.toLowerCase())) {
+        ids.add(id);
+      }
     }
   }
   return ids;
@@ -159,7 +175,8 @@ function tasksByName (facts) {
   for (const fact of facts) {
     if (fact.kind !== 'declaration') continue;
     const { id, namespace } = fact.key;
-    for (const name of [`${namespace}/${id}`, id]) {
+    const isIssue = id.startsWith('#');
+    for (const name of [`${isIssue ? namespace.toLowerCase() : namespace}/${id}`, id]) {
       const keys = names.get(name) ?? [];
       if (!keys.some(key => key.id === id && key.namespace === namespace)) names.set(name, [...keys, fact.key]);
     }
@@ -178,6 +195,7 @@ const extension = {
       covers: [
         'Finds commits, reachable from HEAD, that say they close, fix or complete a task that is still open.',
         'Reads "Closes <id>", "Fixes <id>" and "Completes <id>" anywhere in a commit message.',
+        'Reads "Fixes #1", "Fixes owner/repo#1" and GitHub\'s other words for it, when a source has the issues.',
       ],
       limitations: [
         { description: 'whether the work is done. A commit message is a claim, so look before you close a task.' },

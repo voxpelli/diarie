@@ -15,6 +15,10 @@ It reads "Closes", "Fixes" and "Completes" followed by one or more task IDs, any
 message. An ID is the short one or `namespace/id`. A short ID that two sources share is
 reported, not guessed.
 
+When a source has the issues, such as [`diarie-github`](../diarie-github/README.md), it also reads
+"Fixes #12", "Fixes owner/repo#12" and the address of an issue, with any of the words that GitHub
+understands: close, fix and resolve, in each of their forms.
+
 A commit message is a claim, so this is only ever a hint. It never changes what is ready, what
 `--strict` refuses, or the exit code of a run that worked. A task that was updated after the day
 of the commit is left out, since someone has looked at it since. So is a reverted commit.
