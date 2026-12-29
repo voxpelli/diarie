@@ -547,15 +547,15 @@ footer .fine a{padding:.45rem .1rem}
       <div class="sheet-grid">
         <div>
           <p>If your repo has a <code>ROADMAP.md</code> with checkboxes, there is
-          <span class="hl">nothing to set up</span>. Run <code>diarie ready</code>, and
+          nothing to set up. Run <code>diarie ready</code>, and
           every unchecked box is listed under its heading, with its file and line.
-          Links to other roadmaps in the repo are followed.</p>
+          Links to other
+          <code>ROADMAP.md</code> files in the repo are followed.</p>
           <p>They are called <em>open candidates</em>, not ready tasks. A checkbox
-          cannot say what it waits for, so diarie does not pretend to know. When you
-          need dependencies, add a YAML task graph beside the roadmap. Both are read,
-          and counted apart.</p>
-          <p class="muted">What a checklist leaves out, <code>diarie how</code> tells
-          you: the prose and tables it did not read, by file and line.</p>
+          cannot say what it waits for: that takes a task graph. When you need one, add it in
+          YAML beside the roadmap — both are read, and counted apart.</p>
+          <p class="muted"><code>diarie how</code> shows what a checklist leaves
+          out, such as prose and tables, with examples by file and line.</p>
         </div>
         <div class="term wrapped" role="img" tabindex="0" aria-label="Terminal: diarie ready lists three unchecked boxes from ROADMAP.md, grouped by heading, each with its line; diarie stats counts 4 items — 3 open candidates, 1 checked">
 <pre><span class="c">$</span> <span class="g">diarie ready</span>
@@ -662,7 +662,7 @@ footer .fine a{padding:.45rem .1rem}
       <p class="measure">The store is a <em>diarium</em> — the register every
       Swedish public body keeps. It sits at <code>diarium/</code> if you want it findable
       on a bare <code>ls</code>, or <code>.diarium/</code> if you want the reading-room
-      posture. <span class="hl">Which one exists on disk <em>is</em> the choice</span>:
+      posture. Which one exists on disk <em>is</em> the choice:
       no config key, no environment variable, nothing to resolve before the store can be
       found.</p>
       <div class="term wrapped" role="img" tabindex="0" aria-label="Terminal: diarie init writes a visible store, --dotted writes the quiet one, and git mv flips between them at any time">
@@ -690,9 +690,8 @@ footer .fine a{padding:.45rem .1rem}
       closed while something it needs is not. <code>diarie reconcile</code> finds
       where the record disagrees with itself, or with the evidence an extension
       brings.</p>
-      <p class="measure">For each disagreement it prints the edits that would settle it, and
-      <span class="hl">makes none of them</span>. Which one is true is yours to
-      say.</p>
+      <p class="measure">For each disagreement it prints the edits that would settle it — and
+      leaves the choice to you.</p>
       <div class="term wrapped" role="img" tabindex="0" aria-label="Terminal: diarie reconcile finds one completed task that depends on an unfinished one, and prints the two edits that could settle it">
 <pre><span class="c">$</span> <span class="g">diarie reconcile</span>
 <span class="a">Disagrees (1)</span>
@@ -703,18 +702,17 @@ footer .fine a{padding:.45rem .1rem}
 
 <span class="c">Compared with nothing: no selected extension brings evidence. Select one with --extension &lt;name&gt;.</span></pre>
       </div>
-      <p class="muted measure">A task that is rightly still open can answer the claim in its
-      own row, in <code>answered</code>. That claim is then settled. A new one is
-      raised again.</p>
+      <p class="muted measure">If a task is rightly still open, say why in its
+      <code>answered</code> field. That evidence is then settled. New evidence is raised
+      again.</p>
     </div>
   </section>
 
   <section>
     <div class="wrap">
-      <h2>Extensions add. They never decide.</h2>
-      <p class="measure">Some work is recorded elsewhere: in code comments, in another
-      tracker, in the commits. An extension is an npm package that brings it in. It can
-      state tasks, add information about them, or both.</p>
+      <h2>Some work is recorded elsewhere</h2>
+      <p class="measure">In code comments. In another tracker. In the commits. An extension
+      is an npm package that brings it in — as tasks, as information about them, or both.</p>
       <div class="term wrapped" role="img" tabindex="0" aria-label="Terminal: --extension adds an extension, --only reads just one, --no-extensions ignores the config, and naming a file reads only that file">
 <pre><span class="c">$</span> <span class="g">diarie ready --extension foo</span>   <span class="c"># the package diarie-foo, as well</span>
 <span class="c">$</span> <span class="g">diarie ready --only roadmap</span>    <span class="c"># this one and nothing else</span>
@@ -723,18 +721,19 @@ footer .fine a{padding:.45rem .1rem}
       </div>
       <div class="qa">
         <div>
-          <h3>What can one change?</h3>
-          <p>Information from an extension never changes what is ready. It gets a
-          copy of your tasks, and its answer is checked. If it only fails to add
-          something, your answer still stands, with the error beside it. If its tasks
-          cannot be read, the run stops, because unreadable is not empty.</p>
+          <h3>What can an extension change?</h3>
+          <p>Tasks from an extension count like your own, and can hold yours back. What
+          it adds <em>about</em> a task never changes what is ready: it gets a copy, and its
+          answer is checked. If that part fails, your answer still stands — with the error
+          beside it. If its tasks cannot be read, the run stops: unreadable is not empty.</p>
         </div>
         <div>
           <h3>What about a repo you cloned?</h3>
           <p>An extension is code that runs as you. A <code>diarie.config.json</code>
-          can name the ones a project uses, but it only runs code from the project
-          where diarie itself is installed. Anywhere else it stops with
-          <code>EUNTRUSTED</code>, until you name the extension yourself.</p>
+          can name the ones a project uses, but it only runs code from the project where
+          diarie itself is installed. A diarie installed elsewhere only follows it to
+          extensions installed beside it. Otherwise it stops with <code>EUNTRUSTED</code> —
+          until you name the extension yourself.</p>
         </div>
       </div>
       <h3 class="proto">Four we are prototyping</h3>
@@ -743,16 +742,18 @@ footer .fine a{padding:.45rem .1rem}
           <p>FIXMEs and due TODOs in your code, beside the rest of the work.</p>
           <span class="where">next to be published</span></div>
         <div class="type quiet"><code>git</code>
-          <p>The commit that says a task is done, while the task is still open.</p>
+          <p>The commit that says a task is done, while the task is still open. (It happens
+          to the best of backlogs.)</p>
           <span class="where">experiment</span></div>
         <div class="type quiet"><code>github</code>
           <p>Open GitHub issues, held back by the ones that block them.</p>
           <span class="where">experiment</span></div>
         <div class="type quiet"><code>tangled</code>
-          <p>Open Tangled issues, from the server that hosts the project.</p>
+          <p>Open <a href="https://tangled.org/">Tangled</a> issues, from the server that hosts
+          the project.</p>
           <span class="where">experiment</span></div>
       </div>
-      <p class="muted measure">None is on npm yet. The <a href="extensions.html">extension docs</a>
+      <p class="muted measure">As of December 2026 none of them is on npm. The <a href="extensions.html">extension docs</a>
       say how to try them, and how to write your own.</p>
     </div>
   </section>
@@ -786,7 +787,8 @@ footer .fine a{padding:.45rem .1rem}
       <h2>The commands, all seven</h2>
       <p class="measure">Five read, and two write a store that is not there yet.
       Each has
-      <code style="white-space:nowrap">--help</code> and <code style="white-space:nowrap">--json</code>.</p>
+      <code style="white-space:nowrap">--help</code> and <code style="white-space:nowrap">--json</code>. For
+      <code>migrate</code>, <code style="white-space:nowrap">--json</code> only covers errors.</p>
       <dl class="cmds">
         <div><dt>diarie how</dt>
           <dd>What is read here, by which extensions, and what they leave out. A good first
@@ -795,7 +797,7 @@ footer .fine a{padding:.45rem .1rem}
           <dd>Creates a store. <code>--dotted</code> hides it, <code>--slug</code> names the
           first task file.</dd></div>
         <div><dt>diarie migrate</dt>
-          <dd>Turns a Beads export into a store, once. It checks everything before it writes,
+          <dd>Turns a <a href="https://github.com/gastownhall/beads">Beads</a> export into a store, once. It checks everything before it writes,
           and refuses to lose data unless you say <code>--lossy</code>.</dd></div>
         <div><dt>diarie ready</dt>
           <dd>What can be started now. <code>--blocked</code> shows what waits, and for what.
@@ -808,7 +810,7 @@ footer .fine a{padding:.45rem .1rem}
           <dd>Counts, and claims nobody has touched for 30 days. <code>--days</code> changes
           the limit, <code>--stale</code> lists only those.</dd></div>
         <div><dt>diarie validate</dt>
-          <dd>Everything that is wrong with what was read: dangling dependencies, cycles,
+          <dd>Checks what was read: dangling dependencies, cycles,
           unknown values, stray files.</dd></div>
       </dl>
       <p class="muted measure">The five that read also take file names, <code>--extension</code>,
@@ -861,9 +863,8 @@ footer .fine a{padding:.45rem .1rem}
           <code>ready --strict</code> met a dropped row — or a whole file
           nothing reads. Or <code>reconcile --strict</code> found a disagreement.</p></div>
       </div>
-      <p class="muted measure">One case is both: when an extension fails to add its
-      information, the answer is on stdout, the error is beside it, and the exit code
-      is 1. In JSON the error has the code <code>EEXTENSION</code>, or one of the extension's
+      <p class="muted measure">One case gives you an answer and exit code 1: when an extension fails to add its
+      information, the answer is on stdout with the error beside it. In JSON the error has the code <code>EEXTENSION</code>, or one of the extension's
       own, such as <code>ELIGGARE</code>.</p>
       <div class="term wrapped" role="img" tabindex="0" aria-label="Terminal: a missing store returns an ENOSTORE JSON error naming the fix, and exit code 1">
 <pre><span class="c">$</span> <span class="g">diarie ready --json --root /tmp/not-a-project</span>

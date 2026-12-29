@@ -114,8 +114,9 @@ footer{border-top:var(--hallinje) solid var(--kant);padding:2.4rem 0 3rem;font-f
     <div class="wrap">
       <h1>Extensions</h1>
       <p class="measure">An extension brings in work that is recorded somewhere other than your
-      roadmap or task files. It can state tasks, add information about them, or both. It
-      never changes your files, and information about a task never changes whether it is ready.</p>
+      roadmap or task files — as tasks, as information about them, or both. Its tasks count like
+      your own, and can hold yours back. What it adds <em>about</em> a task never changes what is
+      ready.</p>
       <nav aria-label="On this page">
         <a href="#use">Use one</a>
         <a href="#prototypes">Prototypes</a>
@@ -139,8 +140,8 @@ footer{border-top:var(--hallinje) solid var(--kant);padding:2.4rem 0 3rem;font-f
 <pre class="sh" tabindex="0">{ <span class="hljs-attr">"extensions"</span>: [<span class="hljs-string">"foo"</span>, [<span class="hljs-string">"roadmap"</span>, { <span class="hljs-attr">"files"</span>: [<span class="hljs-string">"ROADMAP.md"</span>, <span class="hljs-string">"docs/plan.md"</span>] }]] }</pre>
       <p class="measure"><strong>An extension is code that runs as you.</strong> A clone can bring
       both a config and the package it names, so a config only runs code from the project where
-      diarie itself is installed. Any other diarie, such as a global one, stops with
-      <code>EUNTRUSTED</code>. An extension that you name in a flag always loads, and
+      diarie itself is installed. A diarie installed elsewhere, such as a global one, only follows
+      it to extensions installed beside it. Otherwise it stops with <code>EUNTRUSTED</code>. An extension that you name in a flag always loads, and
       <code>--no-extensions</code> leaves out what the config adds.</p>
     </div>
   </section>
@@ -148,9 +149,9 @@ footer{border-top:var(--hallinje) solid var(--kant);padding:2.4rem 0 3rem;font-f
   <section id="prototypes">
     <div class="wrap">
       <h2>Prototypes we are working on</h2>
-      <p class="measure">Four packages live in the diarie repository. None is on npm yet. They are
-      there to find out what an extension has to be able to do, and whether each one is worth
-      keeping.</p>
+      <p class="measure">Four packages live in the diarie repository. As of December 2026 none of
+      them is on npm. They are there to find out two things: what an extension has to be able to
+      do, and whether each one is worth keeping.</p>
       <dl class="reg">
         <div><dt><a href="https://tangled.org/voxpelli.com/diarie/blob/main/packages/diarie-liggare/README.md">diarie-liggare</a></dt>
           <dd><span class="state">Next to be published, once Liggare itself is</span>
@@ -166,8 +167,8 @@ footer{border-top:var(--hallinje) solid var(--kant);padding:2.4rem 0 3rem;font-f
           sub-issues. Public repositories need no key.</dd></div>
         <div><dt><a href="https://tangled.org/voxpelli.com/diarie/blob/main/packages/diarie-tangled/README.md">diarie-tangled</a></dt>
           <dd><span class="state">Experiment</span>
-          Open Tangled issues as tasks, asked for from the server that hosts the project. It needs
-          no key.</dd></div>
+          Open <a href="https://tangled.org/">Tangled</a> issues as tasks, asked for from the server
+          that hosts the project. It needs no key.</dd></div>
       </dl>
       <p class="measure">To try one, clone the repository and point it at a project of yours:</p>
 <pre class="sh" tabindex="0"><span class="c">$</span> <span class="g">git clone https://tangled.org/voxpelli.com/diarie</span>
