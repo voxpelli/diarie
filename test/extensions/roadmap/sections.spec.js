@@ -10,6 +10,7 @@ import {
 
 import { computeStats, loadProject } from 'diarie';
 
+/** @import { SpawnSyncReturns } from 'node:child_process' */
 /** @import { TestContext } from 'node:test' */
 
 const cli = fileURLToPath(new URL('../../../cli.js', import.meta.url));
@@ -29,7 +30,7 @@ function setup (t, lines) {
 /**
  * @param {string} root
  * @param {string[]} flags
- * @returns {import('node:child_process').SpawnSyncReturns<string>}
+ * @returns {SpawnSyncReturns<string>}
  */
 function stats (root, ...flags) {
   return spawnSync(process.execPath, [cli, 'stats', '--root', root, ...flags], { encoding: 'utf8' });
