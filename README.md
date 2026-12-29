@@ -159,8 +159,13 @@ hold it to the contract with `checkExtension()` from `diarie/extensions/testing`
 An extension can bring evidence that an open task is already done. `ready` lists it under
 "Worth checking", and as `worthChecking` in JSON. It never changes what is ready.
 
-`diarie reconcile --extension <name>` also finds completed tasks that depend on, or contain,
-unfinished ones. It points to the original task and suggests edits for Diarium rows. It changes
+`diarie reconcile` checks the task graph for completed tasks with unfinished
+dependencies or children. This works even without a separate evidence provider.
+Add `--extension <name>` to compare the graph with claims about those tasks.
+A Markdown checklist alone has no declared graph tasks. Use `ready` to see its
+open candidates.
+
+Diarie points to the original task and suggests edits for Diarium rows. It changes
 nothing itself. To leave a Diarium task open, answer the claim in the task:
 
 ```yaml
@@ -180,8 +185,9 @@ it refers to an issue. `--all` shows both kinds. In JSON they are always there, 
 and `unmerged`. When Git cannot tell whether the commit is merged, it shows the claim for
 review and reports partial coverage.
 
-It exits 0 whatever it finds, unless `--strict` is given. That exits 2 on a disagreement, and also when the evidence is
-partial or missing, so in CI it needs the full Git history.
+By default, `reconcile` reports disagreements and exits 0. With `--strict` it
+exits 2 for a disagreement, a missing graph, missing evidence or an incomplete
+comparison. When using Git as evidence in CI, fetch the full history.
 
 An extension with tasks that cannot be read stops the run, since the answer would be missing them.
 So one that needs the network, named in the config, needs it in every run. Use `--only` to go
@@ -226,9 +232,12 @@ of the key can contain a slash. For a task closed early, each entry in `waitsFor
 `openChildren` lists the sources of that relation under `via`. They may differ from
 the source of either task.
 
-Check `compared` to see who supplied evidence. When it is empty, no evidence was compared. Check `coverage` for gaps
-in either the tasks or the evidence, `unavailable` for failed contributors, and `errors` and
-`warnings` for problems in the input before relying on an empty `disagreements` list.
+Check `graphTaskCount` to see how many graph rows were read. Zero means an
+empty result. If no graph was selected, the field is absent and `messages`
+explains why no comparison was possible. `compared` lists the evidence sources
+used with the graph. The graph itself can still have a task closed early when
+that list is empty. Check `coverage`, `unavailable`, `errors` and `warnings`
+before relying on an empty `disagreements` list.
 
 ```js
 import { parseSnapshot } from 'diarie/extensions'

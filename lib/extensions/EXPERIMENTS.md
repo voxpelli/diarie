@@ -84,6 +84,11 @@ passed. `reconcile --only diarium` pointed out that its prerequisite
 commits. Only `reconcile --all` also showed why an earlier claim had been
 answered.
 
+The [md-wiki-vec roadmap](https://github.com/voxpelli/md-wiki-vec/blob/8119a4ef889afbb23037f4559e23bb92121dbd4b/ROADMAP.md)
+also exposed a false positive. With only `roadmap` and `git` selected, reading
+both sources used to count as agreement. None of the 38 open boxes had a
+declared task identity to compare with a commit. Strict mode now exits 2.
+
 Test graph consistency and Git evidence separately. The former may belong
 in validation. Keep a separate command only if seeing the claims together
 helps a reader decide what to edit.

@@ -212,7 +212,7 @@ test('having compared nothing is never called agreement', t => {
   const root = project(t, ['id: T-1, status: pending']);
   const { code, out } = run(root);
   assert.equal(code, 0);
-  assert.match(out, /^Compared with nothing/);
+  assert.match(out, /^No additional evidence was compared/);
   assert.doesNotMatch(out, /Nothing disagrees/);
   assert.equal(run(root, '--strict').code, 2);
 });
@@ -274,6 +274,7 @@ test('the library and CLI account for missing task sources as well as missing ev
     settled: result.settled,
     unmerged: result.unmerged,
     compared: result.compared,
+    graphTaskCount: 1,
     warnings: result.warnings,
     coverage: result.coverage,
   });
@@ -396,4 +397,36 @@ test('relations from another source are traced back to that source, never to a Y
   const via = [{ provider: 'links', at: { file: 'links.md', line: 1 } }];
   assert.deepEqual(disagreements[0].waitsFor[0].via, via);
   assert.deepEqual(disagreements[0].openChildren[0].via, via);
+});
+
+test('reading evidence without a graph cannot establish agreement on checklist items', async t => {
+  const root = project(t, ['id: T-1, status: pending']);
+  writeFileSync(join(root, 'ROADMAP.md'), '- [ ] T-1\n');
+  const result = reconcileProject(await loadProject({ root, only: ['roadmap', 'git'] }));
+  assert.deepEqual(result.compared, []);
+  assert.equal(result.graphTaskCount, undefined);
+  const flags = ['--only', 'roadmap', '--only', 'git'];
+  const { code, out } = run(root, ...flags);
+  assert.equal(code, 0);
+  assert.match(out, /No task graph.*ready/);
+  assert.doesNotMatch(out, /Nothing disagrees/);
+  const strict = run(root, ...flags, '--strict', '--json');
+  assert.equal(strict.code, 2);
+  assert.deepEqual(JSON.parse(strict.out).compared, []);
+  assert.deepEqual(JSON.parse(strict.out).messages, result.messages);
+  assert.equal(Object.hasOwn(JSON.parse(strict.out), 'graphTaskCount'), false);
+  assert.deepEqual(JSON.parse(strict.out).coverage, result.coverage);
+  assert.ok(result.coverage.some(({ claim }) => claim.includes('commits')));
+});
+
+test('a successfully read empty graph is distinct from a missing graph', async t => {
+  const root = project(t, []);
+  writeFileSync(join(root, FILE), 'tasks: []\n');
+  const result = reconcileProject(await loadProject({ root, extensions: ['git'] }));
+  assert.equal(result.graphTaskCount, 0);
+  assert.deepEqual(result.compared, ['git']);
+  const { code, out } = run(root, '--extension', 'git', '--strict');
+  assert.equal(code, 0);
+  assert.match(out, /No graph tasks/);
+  assert.doesNotMatch(out, /Nothing disagrees/);
 });
