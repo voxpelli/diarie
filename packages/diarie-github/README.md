@@ -23,7 +23,8 @@ default branch, so this shows what your branch has already solved.
 * "Blocked by" and open sub-issues hold an issue back, also when they are in another repository.
   Those issues are listed too, with what blocks them in turn. A blocker or sub-issue that you do
   not have access to still blocks.
-* Labels are kept, but not interpreted. There is no priority.
+* Diarie treats a task with the exact label `epic` as a container. When it has no open children,
+  it needs attention. Other labels are kept as given. No label sets priority.
 
 ## Access
 
@@ -46,9 +47,13 @@ matters most when an agent reads the output.
   there are more.
 * Of the issues that are only found as a blocker or sub-issue, it asks what blocks the first 10. The
   others are held back, and the answer is reported as partial.
-* If GitHub refuses to say what blocks an issue, that issue is held back and the answer is partial. A
-  rate limit, a refused key or a network error stops the run instead.
+* If GitHub refuses to say what blocks an issue, or the list omits a known open blocker or
+  sub-issue, the issue is held back and coverage is partial. The same applies if a list of
+  blockers or sub-issues exceeds 1,000 entries. A rate limit, a refused key or a network error
+  stops the run.
 * If GitHub does not say how many blockers an issue has, the answer is partial too.
 * github.com only, not GitHub Enterprise Server.
 * An issue that was opened again counts as an answer to every commit that said "Fixes" until that
-  day. GitHub does not say the day in the list, so each such issue takes one more request.
+  day. Each such issue takes up to ten requests for the first 1,000 events. If no reopening
+  is visible or the history is longer, coverage is partial. Diarie uses only the reopening
+  dates it saw, so an answered claim may still be shown for review.

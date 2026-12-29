@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 
-import { computeReady, loadProject } from 'diarie';
+import { computeReady, howProject, loadProject } from 'diarie';
 import github from 'diarie-github';
 import { checkExtension } from 'diarie/extensions/testing';
 
@@ -387,4 +387,55 @@ test('a count that GitHub left out is not zero', async t => {
   answer(t, { 'me/app/issues': [issue(1, { issue_dependencies_summary: undefined }), issue(2), issue(3, { pull_request: {}, sub_issues_summary: undefined })] });
   const { coverage } = await read(checkout(t));
   assert.match(JSON.stringify(coverage), /"partial".*did not say what blocks 1 of the issues/);
+});
+
+test('unseen blockers and sub-issues leave the comparison partial even with a successful response', async t => {
+  answer(t, {
+    'me/app/issues': [issue(1, blocked), issue(2, { sub_issues_summary: { total: 1, completed: 0 } }), issue(3)],
+    'me/app/issues/1/dependencies/blocked_by': [],
+    'me/app/issues/2/sub_issues': [],
+  });
+  const snapshot = await read(checkout(t));
+  const { ready } = await readiness(snapshot);
+  assert.deepEqual(ready, ['me/app/#3']);
+  const [coverage] = snapshot.coverage;
+  assert.ok(coverage?.state === 'partial', JSON.stringify(coverage));
+  assert.match(coverage.reason, /me\/app#1/);
+  assert.match(coverage.reason, /me\/app#2/);
+});
+
+test('a follow-up list that ends at the page limit cannot establish readiness', async t => {
+  const parent = issue(1, { sub_issues_summary: { total: 1, completed: 0 } });
+  const closed = Array.from({ length: 1000 }, (_, i) => issue(i + 10, { state: 'closed' }));
+  answer(t, {
+    'me/app/issues': [parent, issue(3)],
+    'me/app/issues/1/sub_issues': [...closed, issue(4)],
+  });
+  const snapshot = await read(checkout(t));
+  const { ready } = await readiness(snapshot);
+  assert.deepEqual(ready, ['me/app/#3']);
+  assert.match(JSON.stringify(snapshot.coverage), /"partial".*me\/app#1/);
+});
+
+test('missing or truncated event history leaves the reopening date uncertain', async t => {
+  const events = Array.from({ length: 999 }, () => event('labeled', '2026-03-01'));
+  answer(t, {
+    'me/app/issues': [issue(1, { state_reason: 'reopened' }), issue(2, { state_reason: 'reopened' })],
+    'me/app/issues/2/events': [],
+    'me/app/issues/1/events': [event('reopened', '2026-01-01'), ...events, event('reopened', '2026-05-01')],
+  });
+  const snapshot = await read(checkout(t));
+  const [coverage] = snapshot.coverage;
+  assert.ok(coverage?.state === 'partial', JSON.stringify(coverage));
+  assert.match(coverage.reason, /me\/app#1, me\/app#2/, 'issues stay in input order even if the second request finishes first');
+  assert.deepEqual(snapshot.facts.map(fact => fact.kind === 'declaration' && fact.payload.reopened), ['2026-01-01', undefined]);
+});
+
+test('the epic label follows core readiness rules but other labels do not imply priority', async t => {
+  answer(t, { 'me/app/issues': [issue(1, { labels: ['epic'] }), issue(2, { labels: ['high', 'bug'] })] });
+  const root = checkout(t);
+  const snapshot = await read(root);
+  assert.deepEqual(await readiness(snapshot), { ready: ['me/app/#2'], needsAttention: ['me/app/#1'] });
+  const { extensions } = await howProject({ root, only: [github] });
+  assert.match(extensions[0]?.guidance?.covers.join(' ') ?? '', /epic/);
 });

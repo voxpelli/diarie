@@ -202,11 +202,12 @@ function some (names) {
  *
  * @param {Issue} entry
  * @param {AbortSignal|undefined} signal
- * @returns {Promise<string|undefined>}
+ * @returns {Promise<{day:string|undefined,more:boolean}>}
  */
 async function reopenedOn (entry, signal) {
-  const { found } = await list(`repos/${keyOf(entry).namespace}/issues/${entry.number}/events`, events, signal);
-  return found.filter(({ event }) => event === 'reopened').map(({ created_at: at }) => at.slice(0, 10)).toSorted().at(-1);
+  const { found, more } = await list(`repos/${keyOf(entry).namespace}/issues/${entry.number}/events`, events, signal);
+  const day = found.filter(({ event }) => event === 'reopened').map(({ created_at: at }) => at.slice(0, 10)).toSorted().at(-1);
+  return { day, more };
 }
 
 /**
@@ -267,10 +268,10 @@ async function waitsFor (entry, followed, signal) {
     blockers: open,
     children: openChildren,
     refused: answers.find(answer => answer instanceof Refusal)?.status,
-    unseenBlocker: answers[0] instanceof Refusal || open.length < (entry.issue_dependencies_summary?.blocked_by ?? 0),
+    unseenBlocker: answers[0] instanceof Refusal || blockers?.more === true || open.length < (entry.issue_dependencies_summary?.blocked_by ?? 0),
     // GitHub does not say if "completed" includes what was closed as not planned. So the count alone
     // proves nothing, unless a sub-issue is missing from the list as well.
-    unseenChild: answers[1] instanceof Refusal || ((children?.found.length ?? 0) < (entry.sub_issues_summary?.total ?? 0) &&
+    unseenChild: answers[1] instanceof Refusal || children?.more === true || ((children?.found.length ?? 0) < (entry.sub_issues_summary?.total ?? 0) &&
       openChildren.length < (counts(entry).openParts ?? 0)),
   };
 }
@@ -308,7 +309,11 @@ async function readSnapshot ({ root, signal }) {
   /** @type {string[]} */
   const unanswered = [];
   /** @type {string[]} */
+  const unseen = [];
+  /** @type {string[]} */
   const undated = [];
+  /** @type {string[]} */
+  const uncertain = [];
   const waiting = open
     .filter(entry => Object.values(counts(entry)).some(count => count !== undefined && count > 0))
     .map(entry => ({ entry, found: false }));
@@ -317,6 +322,7 @@ async function readSnapshot ({ root, signal }) {
     const answers = await Promise.all(batch.map(async ({ entry, found: also }) => ({ entry, ...await waitsFor(entry, also, signal) })));
     for (const { blockers, children, entry, refused, unseenBlocker, unseenChild } of answers) {
       if (refused) unanswered.push(`${displayOf(entry)} (${refused})`);
+      else if (unseenBlocker || unseenChild) unseen.push(displayOf(entry));
       const at = { url: entry.html_url };
       const key = keyOf(entry);
       for (const other of [...blockers, ...children]) {
@@ -344,11 +350,16 @@ async function readSnapshot ({ root, signal }) {
   const reopened = new Map();
   const again = [...declared.values()].filter(({ state, state_reason: reason }) => state === 'open' && reason === 'reopened');
   for (let start = 0; start < again.length; start += BATCH) {
-    await Promise.all(again.slice(start, start + BATCH).map(async entry => {
-      const day = await orRefusal(reopenedOn(entry, signal));
-      if (day instanceof Refusal) undated.push(`${displayOf(entry)} (${day.status})`);
-      else reopened.set(entry, day);
-    }));
+    const batch = again.slice(start, start + BATCH);
+    const answers = await Promise.all(batch.map(async entry => ({ entry, result: await orRefusal(reopenedOn(entry, signal)) })));
+    for (const { entry, result } of answers) {
+      if (result instanceof Refusal) {
+        undated.push(`${displayOf(entry)} (${result.status})`);
+      } else {
+        if (result.more || !result.day) uncertain.push(displayOf(entry));
+        reopened.set(entry, result.day);
+      }
+    }
   }
 
   const scope = `https://github.com/${repository}/issues`;
@@ -358,6 +369,8 @@ async function readSnapshot ({ root, signal }) {
     ...(unfollowed ? [`what blocks ${unfollowed} of the issues found as blockers or sub-issues was not read`] : []),
     ...(uncounted ? [`GitHub did not say what blocks ${uncounted} of the issues`] : []),
     ...(unanswered.length ? [`GitHub refused to say what holds back ${some(unanswered)}`] : []),
+    ...(unseen.length ? [`not all blockers or sub-issues were visible for ${some(unseen)}`] : []),
+    ...(uncertain.length ? [`the latest reopening date could not be confirmed for ${some(uncertain)}`] : []),
     ...(undated.length ? [`GitHub refused to say when these were opened again: ${some(undated)}`] : []),
   ];
   const hint = (unanswered.length || undated.length) && !tokenOf() ? '. Set GITHUB_TOKEN to read with your own access' : '';
@@ -386,11 +399,11 @@ const github = {
     return {
       covers: [
         'Reads the open issues of the GitHub repository that the Git remotes name, upstream before origin.',
-        'Uses "blocked by" and sub-issues to determine readiness.',
+        'Uses "blocked by" and sub-issues to determine readiness. Diarie treats the exact label "epic" as a container.',
         'Works without a key for public repositories. Sends GITHUB_TOKEN or GH_TOKEN if one is set.',
       ],
       limitations: [
-        { description: 'priority and who is working on an issue. Labels are kept, but not interpreted.' },
+        { description: 'priority and who is working on an issue.' },
         { description: 'dependencies that are only written in the text of an issue.' },
         { description: `more than ${MAX_PAGES * PAGE_SIZE} open issues and pull requests.` },
       ],
