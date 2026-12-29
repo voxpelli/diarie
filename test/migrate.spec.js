@@ -1716,6 +1716,55 @@ describe('a migration that succeeds passes `diarie validate`', () => {
 });
 
 describe('the write itself', () => {
+  it('--force checks dependencies from retained files before replacing the store or archive', (t) => {
+    const original = jsonl({ id: 'build' });
+    const result = migrateText(t, original, ['--dotted']);
+    assertMigratedValid(result);
+    const { dir } = result;
+    const store = join(dir, '.diarium');
+    const archive = join(store, '_archive/bd-final-export.jsonl');
+    const backlog = join(store, 'tasks/tasks-backlog.yml');
+    const before = readFileSync(backlog);
+    const release = join(store, 'tasks/tasks-release.yaml');
+    const retained = 'tasks:\n  - {id: ship, title: Publish, type: task, status: pending, deps: [backlog/build]}\n';
+    writeFileSync(release, retained);
+    assert.equal(runDiarie(['validate'], dir).code, 0);
+
+    const { code, stdout } = runDiarie(['migrate', EXPORT, '--force', '--json'], dir);
+    assert.equal(code, 1);
+    assert.equal(JSON.parse(stdout).code, 'EUSAGE');
+    assert.match(stdout, /release: task ship: dep .*backlog\/build.*does not exist/);
+    assert.deepEqual(readFileSync(backlog), before);
+    assert.equal(readFileSync(release, 'utf8'), retained);
+    assert.equal(readFileSync(archive, 'utf8'), original);
+    assert.equal(existsSync(join(store, 'decisions')), false);
+  });
+
+  it('--force validates retained records but lets the import repair the files it replaces', (t) => {
+    const dir = tmpDir(t);
+    const store = join(dir, 'diarium');
+    mkdirSync(join(store, 'tasks'), { recursive: true });
+    mkdirSync(join(store, 'decisions'));
+    const record = join(store, 'decisions/keep.md');
+    writeFileSync(record, 'no frontmatter');
+    writeFileSync(join(store, 'tasks/tasks-backlog.yml'), 'tasks: [');
+    writeFileSync(join(store, 'decisions/fx-decn.md'), 'no frontmatter');
+
+    const args = ['migrate', EXPORT, '--force', '--json'];
+    const refusal = runDiarie(args, dir);
+    assert.equal(refusal.code, 1);
+    assert.match(refusal.stdout, /decisions\/keep\.md/);
+    assert.doesNotMatch(refusal.stdout, /fx-decn|invalid YAML/);
+    assert.equal(existsSync(join(store, '_archive')), false);
+
+    const keep = '---\nid: keep\ntitle: Keep this\ntype: decision\nstatus: completed\n---\n';
+    writeFileSync(record, keep);
+    const success = runDiarie(args, dir);
+    assertMigratedValid({ dir, ...success });
+    assert.equal(readFileSync(record, 'utf8'), keep);
+    assert.match(success.stdout, /decisions\/keep\.md/);
+  });
+
   it('--force refuses beside a .yaml twin, which would double every issue', (t) => {
     const dir = tmpDir(t);
     const twin = join(dir, 'diarium', 'tasks', 'tasks-backlog.yaml');
