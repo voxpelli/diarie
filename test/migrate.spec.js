@@ -27,7 +27,7 @@ import { join } from 'node:path';
 import { env } from 'node:process';
 import { fileURLToPath } from 'node:url';
 import {
-  existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
+  existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync,
 } from 'node:fs';
 import {
   after, before, describe, it,
@@ -82,6 +82,29 @@ describe('splitBody', () => {
   it('no AC heading: empty list, body preserved', () => {
     const { acceptanceCriteria, description } = splitBody('Just a body.');
     assert.ok(acceptanceCriteria.length === 0 && description === 'Just a body.');
+  });
+});
+
+describe('splitBody keeps text that is not a bullet', () => {
+  it('a wrapped line stays with its bullet', () => {
+    const s = splitBody('## Acceptance Criteria\n- one that\n  wraps\nlazily\n\n  second paragraph\n- two');
+    assert.deepEqual(s.acceptanceCriteria, ['one that\nwraps\nlazily\n\nsecond paragraph', 'two']);
+    assert.equal(s.description, '');
+  });
+
+  it('prose stays in the description, under the heading it was written beneath', () => {
+    const s = splitBody('Intro\n\n## Acceptance Criteria\n\nAll of:\n\n- one\n- two\n\nSigned off by QA.\n\n## Next\nmore');
+    assert.deepEqual(s.acceptanceCriteria, ['one', 'two']);
+    assert.equal(
+      s.description,
+      'Intro\n\n## Acceptance Criteria\n\nAll of:\n\nSigned off by QA.\n\n## Next\nmore'
+    );
+  });
+
+  it('a sub-heading ends the bullet above it', () => {
+    const s = splitBody('## Acceptance Criteria\n- one\n### Later\n- two');
+    assert.deepEqual(s.acceptanceCriteria, ['one', 'two']);
+    assert.match(s.description, /### Later/);
   });
 });
 
@@ -962,10 +985,9 @@ describe('CONSUMED IS NOT PLACED: a field the projector names but cannot read', 
     // Driven by `Object.keys`, so a new key with no case here fails rather than defaulting to
     // the quiet answer.
     const UNCONDITIONAL = [
-      '_type', 'dependencies', 'description', 'id', 'issue_type',
-      'labels', 'priority', 'status', 'title', 'updated_at',
+      '_type', 'id', 'issue_type', 'labels', 'priority', 'status', 'title',
     ];
-    const GATED = ['acceptance_criteria', 'design', 'notes'];
+    const GATED = ['acceptance_criteria', 'dependencies', 'description', 'design', 'notes', 'updated_at'];
 
     assert.deepEqual(
       Object.keys(CONSUMED_BD_FIELDS).toSorted(),
@@ -1425,5 +1447,285 @@ describe('the channel policy (stderr may DUPLICATE, never ORIGINATE)', () => {
     assert.deepEqual(offenders, [],
       `stderr.write above the standalone-entry handler at line(s) ${offenders.join(', ')} — ` +
       'a fact that exists only on stderr is a fact ten callers pipe to /dev/null');
+  });
+});
+
+/**
+ * Any `diarie` command, through the real binary.
+ *
+ * @param {string[]} args
+ * @param {string} cwd
+ * @returns {{ code: number|null, stdout: string }}
+ */
+function runDiarie (args, cwd) {
+  const r = spawnSync('node', [CLI, ...args], { cwd, encoding: 'utf8' });
+  return { code: r.status, stdout: r.stdout ?? '' };
+}
+
+/**
+ * Run `diarie migrate --json` on raw export text, in a root of its own.
+ *
+ * The export lives in a second directory, so "nothing was written" can be asserted on the
+ * whole root rather than on one expected path.
+ *
+ * @param {TestContext} t
+ * @param {string | Buffer} contents
+ * @param {string[]} [args]
+ * @returns {{ code: number|null, dir: string, stdout: string }}
+ */
+function migrateText (t, contents, args = []) {
+  const dir = tmpDir(t);
+  const file = join(tmpDir(t), 'export.jsonl');
+  writeFileSync(file, contents);
+  const r = runDiarie(['migrate', file, '--root', dir, '--json', ...args], dir);
+  return { code: r.code, dir, stdout: r.stdout };
+}
+
+/**
+ * @param {{ code: number|null, dir: string, stdout: string }} result
+ * @param {string} code
+ * @param {RegExp} [pattern]  matched against the message and body together
+ * @returns {void}
+ */
+function assertRefused (result, code, pattern) {
+  assert.equal(result.code, 1);
+  /** @type {unknown} */
+  const parsed = JSON.parse(result.stdout);
+  assert.ok(isObject(parsed));
+  assert.equal(parsed['code'], code);
+  if (pattern) assert.match(`${parsed['error']}\n${parsed['body']}`, pattern);
+  assert.deepEqual(readdirSync(result.dir), [], 'refused, but something was written');
+}
+
+/**
+ * @param {{ code: number|null, dir: string, stdout: string }} result
+ * @returns {void}
+ */
+function assertMigratedValid (result) {
+  assert.equal(result.code, 0, result.stdout);
+  const { code, stdout } = runDiarie(['validate', '--root', result.dir, '--json'], result.dir);
+  assert.equal(code, 0, stdout);
+}
+
+/**
+ * JSONL for a list of issues, with the fields every issue needs filled in.
+ *
+ * @param {...Record<string, unknown>} issues
+ * @returns {string}
+ */
+const jsonl = (...issues) => issues.map(over => JSON.stringify({ _type: 'issue', ...issue({}), ...over }) + '\n').join('');
+
+/**
+ * @param {string} type
+ * @param {string} id
+ * @returns {Record<string, unknown>}
+ */
+const edge = (type, id) => ({ type, depends_on_id: id });
+
+describe('an export with no issues is refused, not migrated to an empty store', () => {
+  it('rows without a _type', (t) => {
+    assertRefused(migrateText(t, JSON.stringify(issue({})) + '\n'), 'EUSAGE', /1 row\(s\) without/);
+  });
+
+  it('--lossy does not make it a migration', (t) => {
+    assertRefused(migrateText(t, JSON.stringify(issue({})) + '\n', ['--lossy']), 'EUSAGE', /no issues/);
+  });
+
+  it('only other kinds of row', (t) => {
+    assertRefused(migrateText(t, '{"_type":"memory","key":"k"}\n'), 'EUSAGE', /1 "memory" row/);
+  });
+
+  it('an empty file', (t) => {
+    assertRefused(migrateText(t, '\n'), 'EUSAGE', /the file is empty/);
+  });
+
+  it('only CLOSED issues is a real answer: an empty backlog', (t) => {
+    const result = migrateText(t, jsonl({ status: 'closed' }));
+    assertMigratedValid(result);
+    assert.deepEqual(rowsIn(result.dir), []);
+  });
+
+  it('an unmarked row among real issues is ELOSSY, and --lossy names its line', (t) => {
+    const mixed = jsonl({}) + JSON.stringify(issue({ id: 'p-2' })) + '\n' + JSON.stringify({ ...issue({ id: 'p-3' }), _type: 'task' }) + '\n';
+    assertRefused(migrateText(t, mixed), 'ELOSSY', /line\(s\) 2, 3/);
+
+    const lossy = migrateText(t, mixed, ['--lossy']);
+    assertMigratedValid(lossy);
+    assert.match(lossy.stdout, /line\(s\) 2, 3/);
+  });
+
+  it('other kinds of row beside issues are counted in the report', (t) => {
+    const result = migrateText(t, jsonl({}) + '{"_type":"memory","key":"k"}\n');
+    assertMigratedValid(result);
+    assert.match(result.stdout, /archive only: 1 "memory" row/);
+  });
+});
+
+describe('an unreadable export is a coded refusal', () => {
+  it('invalid JSON names the line', (t) => {
+    assertRefused(migrateText(t, jsonl({}) + '\n{bad\n'), 'EUSAGE', /line 3 of the bd export/);
+  });
+
+  it('CRLF line endings and blank lines are fine', (t) => {
+    assertMigratedValid(migrateText(t, jsonl({}).replace('\n', '\r\n\r\n')));
+  });
+
+  it('bytes that are not UTF-8 are refused rather than replaced', (t) => {
+    assertRefused(migrateText(t, Buffer.from(jsonl({ title: 'caf\u00E9' }), 'latin1')), 'EUSAGE', /not valid UTF-8/);
+  });
+
+  it('a directory is EREAD', (t) => {
+    const dir = tmpDir(t);
+    const { code, stdout } = runDiarie(['migrate', tmpDir(t), '--root', dir, '--json'], dir);
+    assertRefused({ code, dir, stdout }, 'EREAD');
+  });
+});
+
+describe('ids that name two things are refused', () => {
+  /** @type {[string, Record<string, unknown>[]][]} */
+  const clashes = [
+    ['two decisions', [{ issue_type: 'decision' }, { issue_type: 'decision' }]],
+    ['two tasks', [{}, {}]],
+    ['a task and a decision', [{}, { issue_type: 'decision' }]],
+    ['a live issue and a closed one', [{}, { status: 'closed' }]],
+    ['a number and the same digits', [{ id: 7 }, { id: '7' }]],
+  ];
+  for (const [label, issues] of clashes) {
+    it(label, (t) => {
+      assertRefused(migrateText(t, jsonl(...issues)), 'EUSAGE', /same id/);
+    });
+  }
+
+  it('decision ids that differ only in case would share a file on some systems', (t) => {
+    assertRefused(
+      migrateText(t, jsonl({ id: 'D-1', issue_type: 'decision' }, { id: 'd-1', issue_type: 'decision' })),
+      'EUSAGE', /letter case/
+    );
+  });
+
+  it('task ids that differ only in case are two rows, and migrate', (t) => {
+    const result = migrateText(t, jsonl({ id: 'T-1' }, { id: 't-1' }));
+    assertMigratedValid(result);
+    assert.equal(rowsIn(result.dir).length, 2);
+  });
+
+  it('--epic given twice for one issue refuses instead of using the last', (t) => {
+    assertRefused(migrateText(t, jsonl({}), ['--epic', 'p-1=a', '--epic', 'p-1=b']), 'EUSAGE', /given twice/);
+  });
+});
+
+describe('a migration that succeeds passes `diarie validate`', () => {
+  it('the fixture export, split by epic', (t) => {
+    const dir = tmpDir(t);
+    const { code, stdout } = runDiarie(['migrate', EXPORT, '--root', dir, '--epic', 'fx-epic=epic'], dir);
+    assertMigratedValid({ code, dir, stdout });
+  });
+
+  it('deps and parents that cross files are written as slug/id', (t) => {
+    const result = migrateText(t, jsonl(
+      { id: 'e-1', issue_type: 'epic' },
+      { id: 'e-2', issue_type: 'epic', dependencies: [edge('parent-child', 'e-1')] },
+      { id: 'c-1', dependencies: [edge('parent-child', 'e-1')] },
+      { id: 'o-1', dependencies: [edge('blocks', 'c-1'), edge('blocks', 'o-2')] },
+      { id: 'o-2' }
+    ), ['--epic', 'e-1=one', '--epic', 'e-2=two']);
+    assertMigratedValid(result);
+    assert.deepEqual(rowsIn(result.dir).find(r => r.id === 'o-1')?.deps, ['one/c-1', 'o-2']);
+    assert.match(readFileSync(join(result.dir, 'diarium', 'tasks', 'tasks-two.yml'), 'utf8'), /parent: one\/e-1/);
+  });
+
+  it('a dep on a closed issue is dropped as satisfied; one the export lacks is not called satisfied', (t) => {
+    const result = migrateText(t, jsonl(
+      { dependencies: [edge('blocks', 'p-2'), edge('blocks', 'p-3')] },
+      { id: 'p-2', status: 'closed' }
+    ));
+    assertMigratedValid(result);
+    assert.match(result.stdout, /p-1 → p-2 \(blocks; satisfied/);
+    assert.match(result.stdout, /p-1 → p-3 \(blocks; the blocker is not in this export/);
+  });
+
+  /** @type {[string, RegExp, Record<string, unknown>[]][]} */
+  const lossy = [
+    ['a task blocked by a live decision', /p-1 → d-1 \(blocks/, [
+      { dependencies: [edge('blocks', 'd-1')] }, { id: 'd-1', issue_type: 'decision' },
+    ]],
+    ['a task contained in a live decision', /p-1 → d-1 \(parent-child/, [
+      { dependencies: [edge('parent-child', 'd-1')] }, { id: 'd-1', issue_type: 'decision' },
+    ]],
+    ['a second parent', /p-1 → e-2 .*already a child of e-1/, [
+      { dependencies: [edge('parent-child', 'e-1'), edge('parent-child', 'e-2')] }, { id: 'e-1' }, { id: 'e-2' },
+    ]],
+    ['an unparseable date', /updated_at — 1 record/, [{ updated_at: 'yesterday' }]],
+    ['a numeric date', /updated_at — 1 record/, [{ updated_at: 5 }]],
+    ['a description that is not text', /description — 1 record/, [{ description: ['a'] }]],
+    ['dependencies that are not a list', /dependencies — 1 record/, [{ dependencies: { a: 1 } }]],
+    ['criteria that are not strings', /acceptance_criteria — 1 record/, [{ acceptance_criteria: [{ text: 'x' }] }]],
+  ];
+  for (const [label, pattern, issues] of lossy) {
+    it(`${label} is ELOSSY, and --lossy still gives a valid store`, (t) => {
+      assertRefused(migrateText(t, jsonl(...issues)), 'ELOSSY', pattern);
+      const result = migrateText(t, jsonl(...issues), ['--lossy']);
+      assertMigratedValid(result);
+      assert.match(result.stdout, pattern);
+    });
+  }
+
+  /** @type {[string, RegExp, Record<string, unknown>[]][]} */
+  const invalid = [
+    ['a dependency cycle', /dependency cycle/, [
+      { dependencies: [edge('blocks', 'p-2')] }, { id: 'p-2', dependencies: [edge('blocks', 'p-1')] },
+    ]],
+    ['a child blocked by its own epic', /blocking cycle/, [
+      { id: 'e-1' }, { dependencies: [edge('blocks', 'e-1'), edge('parent-child', 'e-1')] },
+    ]],
+    ['a task with no title', /missing required field: title/, [{ title: undefined }]],
+    ['a decision with no title', /decisions\/p-1\.md: .*title/, [{ issue_type: 'decision', title: '' }]],
+  ];
+  for (const [label, pattern, issues] of invalid) {
+    it(`${label} is refused before writing, --lossy or not`, (t) => {
+      assertRefused(migrateText(t, jsonl(...issues)), 'EUSAGE', pattern);
+      assertRefused(migrateText(t, jsonl(...issues), ['--lossy']), 'EUSAGE', pattern);
+    });
+  }
+
+  it('a null in `dependencies` is reported as malformed, not a crash', (t) => {
+    const result = migrateText(t, jsonl({ dependencies: ['#'] }).replace('"#"', 'null'));
+    assertMigratedValid(result);
+    assert.match(result.stdout, /malformed edge/);
+  });
+
+  it('a --title for a file that is not written is reported', (t) => {
+    const result = migrateText(t, jsonl({}), ['--title', 'typo=My backlog']);
+    assertMigratedValid(result);
+    assert.match(result.stdout, /--title typo names no task file/);
+  });
+});
+
+describe('the write itself', () => {
+  it('--force refuses beside a .yaml twin, which would double every issue', (t) => {
+    const dir = tmpDir(t);
+    const twin = join(dir, 'diarium', 'tasks', 'tasks-backlog.yaml');
+    mkdirSync(join(dir, 'diarium', 'tasks'), { recursive: true });
+    writeFileSync(twin, 'tasks: []\n');
+    const { code, stdout } = runDiarie(['migrate', EXPORT, '--root', dir, '--force', '--json'], dir);
+    assert.equal(code, 1);
+    assert.equal(JSON.parse(stdout).code, 'EEXIST');
+    assert.deepEqual(readdirSync(join(dir, 'diarium', 'tasks')), ['tasks-backlog.yaml']);
+  });
+
+  it('--force from the store\'s own archive keeps the archive intact', (t) => {
+    const result = migrateText(t, jsonl({}));
+    const archive = join(result.dir, 'diarium', '_archive', 'bd-final-export.jsonl');
+    const { code, stdout } = runDiarie(['migrate', archive, '--root', result.dir, '--force'], result.dir);
+    assertMigratedValid({ code, dir: result.dir, stdout });
+    assert.equal(readFileSync(archive, 'utf8'), jsonl({}));
+  });
+
+  it('a write that fails halfway removes the store it had started', (t) => {
+    // A 300-character id is valid but longer than a filename may be, so the decision is the
+    // write that fails, after the archive and the task file.
+    const result = migrateText(t, jsonl({}, { id: 'd'.repeat(300), issue_type: 'decision' }));
+    assert.equal(result.code, 1);
+    assert.deepEqual(readdirSync(result.dir), []);
   });
 });

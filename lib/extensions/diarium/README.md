@@ -24,7 +24,8 @@ validation diagnostics.
 
 Use `init` or `migrate` to create the YAML store, or edit the store directly.
 `init` validates the root, store posture, and slug before writing. `migrate`
-refuses unknown/unplaceable live data by default; `--lossy` reports and proceeds,
+refuses unknown/unplaceable live data by default; `--lossy` reports and proceeds.
+It also refuses an export that would not pass `validate`, before writing anything,
 and `--force` explicitly permits replacing an existing store.
 
 In a mixed view, graph status, priorities and stale claims describe YAML

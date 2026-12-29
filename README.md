@@ -262,7 +262,7 @@ The codes are part of the machine contract:
 | code           | meaning                                                                                                           |
 | -------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `ENOSTORE`     | The selected project has no readable current Diarium store. A legacy `.diarie/` is named with a migration remedy. |
-| `EUSAGE`       | Invalid command, option, positional, filter, slug, source selection, or retired `TASKS_ROOT`.                     |
+| `EUSAGE`       | Invalid command, option, positional, filter, slug, source selection, `migrate` export, or retired `TASKS_ROOT`.  |
 | `EEXIST`       | `init` or `migrate` would overwrite or create a store on an occupied path.                                        |
 | `ETWOSTORES`   | Both `diarium/` and `.diarium/` exist; Diarie refuses to guess.                                                   |
 | `ELEGACY`      | `init` or `migrate` refuses to create a second/current store beside legacy `.diarie/`.                            |
@@ -299,11 +299,22 @@ fields and dependency edges into the Diarium schema, reports anything it cannot 
 selected `diarium/` or `.diarium/` form. Re-running it against hand-edited work is refused unless
 `--force` explicitly permits rewriting the current store.
 
-By default, unknown or unplaceable fields on live records stop the migration with `ELOSSY`. No store
-is written before that census completes. Fix the export and rerun, or pass `--lossy` to proceed while
-printing every dropped field and affected record to stdout. The full bd export is archived alongside
+By default, the migration stops with `ELOSSY` when live data has no place in the store: unknown or
+unplaceable fields, rows that look like issues but lack `"_type": "issue"`, a task that depends on
+or belongs to a decision, or a second parent. No store is written before that census completes. Fix the export and rerun, or pass `--lossy` to proceed while
+printing every dropped field, edge, and row to stdout. The full bd export is archived alongside
 the new store; `--lossy` means the migrated projection is incomplete, not that the original data is
 discarded.
+
+An export that cannot become a valid store is refused with `EUSAGE`, and `--lossy` does not change
+that: invalid JSON (the message names the line), no issue rows at all, two issues with the same id,
+decision ids that differ only in letter case, or a result that `diarie validate` would reject, such
+as a dependency cycle. An export whose issues are all closed is valid and gives an empty backlog.
+Other kinds of row, such as memories, stay in the archive and are counted in the report.
+
+When `--epic` splits tasks over several files, dependencies between those files are written as
+`slug/id`. Bullets under `## Acceptance Criteria` become acceptance criteria, wrapped lines included.
+Any other text in that section stays in the description.
 
 `--force` only permits overwriting files the migration emits into the one current store. It is not
 a destructive mirror: unrelated files already in the store remain, and generated files absent from
