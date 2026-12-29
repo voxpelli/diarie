@@ -52,6 +52,21 @@ function tree (t, layout) {
 const run = (cwd, ...args) => spawnSync(process.execPath, [cli, ...args], { cwd, encoding: 'utf8', env });
 
 /**
+ * As `run`, from a process that a plugin at `plugin` started.
+ *
+ * @param {string} plugin
+ * @param {string} cwd
+ * @param {string[]} args
+ * @returns {{status:number|null,code:unknown}}
+ */
+function runInPlugin (plugin, cwd, ...args) {
+  const { status, stdout } = spawnSync(process.execPath, [cli, ...args, '--json'], {
+    cwd, encoding: 'utf8', env: { ...env, CLAUDE_PLUGIN_ROOT: plugin },
+  });
+  return { status, code: JSON.parse(stdout).code };
+}
+
+/**
  * @param {string} cwd
  * @returns {string[]}
  */
@@ -110,5 +125,35 @@ describe('which project a plain command reads', () => {
     assert.match(run(cwd, 'how').stdout, /Not read: pkg.ROADMAP\.md/);
     writeFileSync(join(base, 'r/ROADMAP.md'), '[Package](pkg/ROADMAP.md)\n');
     assert.equal(JSON.parse(run(cwd, 'how', '--json').stdout).notRead, undefined);
+  });
+
+  it('a roadmap inside an installed plugin is refused, unless --root names it', t => {
+    const base = tree(t, { 'git/skills': [], git: ['roadmap', 'git'], 'plain/skills': [], plain: ['roadmap'] });
+    for (const name of ['git', 'plain']) {
+      const plugin = join(base, name);
+      for (const cwd of [plugin, join(plugin, 'skills')]) {
+        assert.deepEqual(runInPlugin(plugin, cwd, 'ready'), { status: 1, code: 'EPLUGINSTORE' });
+      }
+      assert.deepEqual(runInPlugin(plugin, plugin, 'ready', '--source', 'ROADMAP.md'), { status: 1, code: 'EPLUGINSTORE' });
+      assert.equal(runInPlugin(plugin, plugin, 'ready', '--root', plugin).status, 0);
+    }
+    const mine = tree(t, { mine: ['roadmap', 'git'] });
+    assert.equal(runInPlugin(join(base, 'git'), join(mine, 'mine'), 'ready').status, 0);
+  });
+
+  it('a search that finds nothing names where it started, not the filesystem root', t => {
+    const base = tree(t, { 'a/b': [] });
+    const { error } = JSON.parse(run(join(base, 'a/b'), 'ready', '--json').stdout);
+    assert.ok(error.includes(`${join(base, 'a/b')} or any parent`), error);
+    const explicit = JSON.parse(run(base, 'ready', '--json', '--root', join(base, 'a')).stdout);
+    assert.ok(explicit.error.includes(`in ${join(base, 'a')} \u2014`), explicit.error);
+  });
+
+  it('`how` does not describe a store that is not there', t => {
+    const base = tree(t, { a: ['roadmap'], b: ['store'] });
+    const missing = run(join(base, 'a'), 'how', '--source', 'diarium', '--json');
+    assert.equal(missing.status, 1);
+    assert.equal(JSON.parse(missing.stdout).code, 'ENOSTORE');
+    assert.equal(run(join(base, 'b'), 'how', '--source', 'diarium').status, 0);
   });
 });

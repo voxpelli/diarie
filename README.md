@@ -269,7 +269,7 @@ The codes are part of the machine contract:
 | `ELOSSY`       | Migration found live export data it cannot carry and refuses before writing.                                      |
 | `EPLUGINSTORE` | Upward discovery landed inside `CLAUDE_PLUGIN_ROOT`; use an explicit project root.                                |
 | `ECONFIG`      | Extension/project configuration, dependency ordering, or extension loading failed.                                |
-| `ENOSOURCE`    | An explicitly selected source is missing or no project source can be found.                                       |
+| `ENOSOURCE`    | An explicitly selected source is missing.                                                                        |
 | `EREAD`        | A selected source exists but could not be read.                                                                   |
 
 A bare `diarie` (or `diarie --help`) is help on stdout with exit 0 — you asked for orientation, so
