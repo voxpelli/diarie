@@ -15,8 +15,9 @@ const MAX_PAGES = 20;
 
 /** `owner/name`, or the DID of the project itself. */
 const PROJECT = String.raw`did:[a-z]+:[\w.:%-]+|(?:did:[a-z]+:[\w.:%-]+|[\w.-]+)\/[\w.-]+?`;
+/** A partial clone adds its filter at the end of the line, as in `(fetch) [blob:none]`. */
 const REMOTE = new RegExp(
-  String.raw`^(\S+)\t(?:https?://(?:[^@/]+@)?|ssh://git@|git@)tangled\.(?:org|sh)[/:](${PROJECT})(?:\.git)?/? \(fetch\)$`,
+  String.raw`^(\S+)\t(?:https?://(?:[^@/]+@)?|ssh://git@|git@)tangled\.(?:org|sh)[/:](${PROJECT})(?:\.git)?/? \(fetch\)(?: \[[^\]\n]*\])?$`,
   'gm'
 );
 /** Where Tangled sends Git: the server that has the project, called a knot, and the project's DID. */

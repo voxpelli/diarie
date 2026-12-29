@@ -13,8 +13,11 @@ const PAGE_SIZE = 100;
 const MAX_PAGES = 10;
 /** Requests at a time for the issues that need one of their own. */
 const BATCH = 8;
+/** Issues found on the way, such as a blocker elsewhere, that are asked about too. Each takes up to two requests. */
+const MAX_FOLLOWED = 10;
 
-const REMOTE = /^(\S+)\t(?:https?:\/\/(?:[^@/]+@)?|ssh:\/\/git@|git:\/\/|git@)github\.com[/:]([\w.-]+)\/([\w.-]+?)(?:\.git)?\/? \(fetch\)$/gm;
+/** A partial clone adds its filter at the end of the line, as in `(fetch) [blob:none]`. */
+const REMOTE = /^(\S+)\t(?:https?:\/\/(?:[^@/]+@)?|ssh:\/\/git@|git:\/\/|git@)github\.com[/:]([\w.-]+)\/([\w.-]+?)(?:\.git)?\/? \(fetch\)(?: \[[^\]\n]*\])?$/gm;
 
 const issue = z.object({
   number: z.int().positive(),
@@ -159,26 +162,43 @@ function declaration (entry, reopened) {
 }
 
 /**
+ * What GitHub counts for an issue. It may leave a count out, and that is not zero.
+ *
+ * @param {Issue} entry
+ * @returns {{blockedBy:number|undefined,openParts:number|undefined}}
+ */
+function counts ({ issue_dependencies_summary: dependencies, sub_issues_summary: parts }) {
+  return { blockedBy: dependencies?.blocked_by, openParts: parts ? parts.total - parts.completed : undefined };
+}
+
+/**
  * What an issue waits for: the open issues that block it, and its open sub-issues.
  *
  * @param {Issue} entry
+ * @param {boolean} followed Whether to ask also where GitHub gave no count. In the list of the
+ *   repository that would take a request for every issue.
  * @param {AbortSignal|undefined} signal
- * @returns {Promise<{blockers:Issue[],children:Issue[],unseen:boolean}>}
+ * @returns {Promise<{blockers:Issue[],children:Issue[],unseenBlocker:boolean,unseenChild:boolean}>}
  */
-async function waitsFor (entry, signal) {
+async function waitsFor (entry, followed, signal) {
   const { namespace } = keyOf(entry);
-  const { issue_dependencies_summary: dependencies, sub_issues_summary: parts } = entry;
+  const { blockedBy = followed ? 1 : 0, openParts = followed ? 1 : 0 } = counts(entry);
   const path = `repos/${namespace}/issues/${entry.number}`;
   const [blockers, children] = await Promise.all([
-    dependencies?.blocked_by ? list(`${path}/dependencies/blocked_by`, issues, signal) : undefined,
-    parts && parts.total > parts.completed ? list(`${path}/sub_issues`, issues, signal) : undefined,
+    blockedBy > 0 ? list(`${path}/dependencies/blocked_by`, issues, signal) : undefined,
+    openParts > 0 ? list(`${path}/sub_issues`, issues, signal) : undefined,
   ]);
   const open = (blockers?.found ?? []).filter(({ state }) => state === 'open');
+  const openChildren = (children?.found ?? []).filter(({ state }) => state === 'open');
+  // A count can be higher than the list, for example if a blocker is in a repository you cannot see.
   return {
     blockers: open,
-    children: (children?.found ?? []).filter(({ state }) => state === 'open'),
-    // The count can be higher than the list, for example if a blocker is in a repository you cannot see.
-    unseen: open.length < (dependencies?.blocked_by ?? 0),
+    children: openChildren,
+    unseenBlocker: open.length < (entry.issue_dependencies_summary?.blocked_by ?? 0),
+    // GitHub does not say if "completed" includes what was closed as not planned. So the count alone
+    // proves nothing, unless a sub-issue is missing from the list as well.
+    unseenChild: (children?.found.length ?? 0) < (entry.sub_issues_summary?.total ?? 0) &&
+      openChildren.length < (counts(entry).openParts ?? 0),
   };
 }
 
@@ -196,30 +216,47 @@ async function readSnapshot ({ root, signal }) {
   const declared = new Map(open.map(entry => [entry.html_url, entry]));
   /** @type {Fact[]} */
   const relations = [];
-  const waiting = open.filter(({ issue_dependencies_summary: dependencies, sub_issues_summary: parts }) =>
-    dependencies?.blocked_by || (parts && parts.total > parts.completed));
-  for (let start = 0; start < waiting.length; start += BATCH) {
-    const batch = waiting.slice(start, start + BATCH);
-    const answers = await Promise.all(batch.map(async entry => ({ entry, ...await waitsFor(entry, signal) })));
-    for (const { blockers, children, entry, unseen } of answers) {
+  /**
+   * It waits for something without a name. A relation to what is not declared says just that.
+   *
+   * @param {Issue} entry
+   * @param {'depends-on'|'contains'} relation
+   * @param {string} what
+   * @returns {void}
+   */
+  const waitsForUnnamed = (entry, relation, what) => {
+    const key = keyOf(entry);
+    relations.push({ kind: 'relation', relation, from: key, to: { ...key, id: `${key.id}-${what}` }, at: { url: entry.html_url } });
+  };
+  let followed = 0;
+  let unfollowed = 0;
+  const waiting = open
+    .filter(entry => Object.values(counts(entry)).some(count => count !== undefined && count > 0))
+    .map(entry => ({ entry, found: false }));
+  while (waiting.length) {
+    const batch = waiting.splice(0, BATCH);
+    const answers = await Promise.all(batch.map(async ({ entry, found: also }) => ({ entry, ...await waitsFor(entry, also, signal) })));
+    for (const { blockers, children, entry, unseenBlocker, unseenChild } of answers) {
       const at = { url: entry.html_url };
       const key = keyOf(entry);
       for (const other of [...blockers, ...children]) {
-        // From another repository, or past the last page. It has to be stated to be waited for.
-        if (!declared.has(other.html_url)) declared.set(other.html_url, other);
+        if (declared.has(other.html_url)) continue;
+        // From another repository, or past the last page. It has to be stated to be waited for, and
+        // it can be blocked itself.
+        declared.set(other.html_url, other);
+        if (Object.values(counts(other)).every(count => count !== undefined && count <= 0)) continue;
+        if (followed < MAX_FOLLOWED) {
+          followed++;
+          waiting.push({ entry: other, found: true });
+        } else {
+          unfollowed++;
+          waitsForUnnamed(other, 'depends-on', 'blockers-not-read');
+        }
       }
       for (const blocker of blockers) relations.push({ kind: 'relation', relation: 'depends-on', from: key, to: keyOf(blocker), at });
       for (const child of children) relations.push({ kind: 'relation', relation: 'contains', from: key, to: keyOf(child), at });
-      if (unseen) {
-        // It is blocked, by something without a name. An unresolved dependency says just that.
-        relations.push({
-          kind: 'relation',
-          relation: 'depends-on',
-          from: key,
-          to: { namespace: key.namespace, id: `${key.id}-unseen-blocker` },
-          at,
-        });
-      }
+      if (unseenBlocker) waitsForUnnamed(entry, 'depends-on', 'unseen-blocker');
+      if (unseenChild) waitsForUnnamed(entry, 'contains', 'unseen-sub-issue');
     }
   }
 
@@ -232,9 +269,13 @@ async function readSnapshot ({ root, signal }) {
 
   const scope = `https://github.com/${repository}/issues`;
   const claim = 'open issues';
+  const reasons = [
+    ...(more ? [`only the first ${MAX_PAGES * PAGE_SIZE} issues and pull requests were read`] : []),
+    ...(unfollowed ? [`what blocks ${unfollowed} of the issues found as blockers or sub-issues was not read`] : []),
+  ];
   /** @type {Coverage} */
-  const coverage = more
-    ? { scope, claim, state: 'partial', reason: `only the first ${MAX_PAGES * PAGE_SIZE} issues and pull requests were read` }
+  const coverage = reasons.length
+    ? { scope, claim, state: 'partial', reason: reasons.join(', and ') }
     : { scope, claim, state: 'complete' };
   return {
     protocol: 1,

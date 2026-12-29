@@ -193,6 +193,15 @@ test('validate sees what only shows once sources are combined', async () => {
   }
 });
 
+test('a task is not ready when something inside it is stated but never declared', async () => {
+  const project = await loadProject({
+    root: tmpdir(), sources: [source('one', [declare('A'), relate('contains', 'A', 'Z'), declare('B')])], extensions: [],
+  });
+  const { needsAttention, ready } = computeReady(project);
+  assert.deepEqual(ready.map(({ id }) => id), ['n/B']);
+  assert.match(needsAttention[0]?.reason ?? '', /n\/Z \(missing\)/);
+});
+
 test('a cycle inside one custom source is reported', async () => {
   const cyclic = source('one', [
     declare('A'), declare('B'), declare('C'),

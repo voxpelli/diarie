@@ -166,3 +166,13 @@ test('finds the project from the remotes, and nowhere else', async t => {
     await assert.rejects(read(checkout(t, remotes)), { code: 'ENOSOURCE', message });
   }
 });
+
+test('finds the remote of a partial clone too', async t => {
+  const root = checkout(t);
+  execFileSync('git', ['-C', root, 'config', 'remote.origin.promisor', 'true']);
+  execFileSync('git', ['-C', root, 'config', 'remote.origin.partialclonefilter', 'blob:none']);
+  assert.match(execFileSync('git', ['-C', root, 'remote', '-v'], { encoding: 'utf8' }), /\(fetch\) \[blob:none\]$/m);
+  answer(t, []);
+  const { facts } = await read(root);
+  assert.deepEqual(facts, []);
+});

@@ -21,14 +21,15 @@ default branch, so this shows what your branch has already solved.
   github.com.
 * Each open issue is a pending task. Pull requests are left out.
 * "Blocked by" and open sub-issues hold an issue back, also when they are in another repository.
-  Those issues are listed too. A blocker that you do not have access to still blocks.
+  Those issues are listed too, with what blocks them in turn. A blocker or sub-issue that you do
+  not have access to still blocks.
 * Labels are kept, but not interpreted. There is no priority.
 
 ## Access
 
 Public repositories need no key. GitHub then allows 60 requests an hour from your address. One
 run makes one request for each 100 issues, and one for each issue that is blocked or has open
-sub-issues. For private repositories, or more requests, set `GITHUB_TOKEN` or `GH_TOKEN`. It needs
+sub-issues. Issues that are only found that way take up to 20 more. For private repositories, or more requests, set `GITHUB_TOKEN` or `GH_TOKEN`. It needs
 read access to issues, and is only sent to `api.github.com`.
 
 This is a network source, unlike the others: it is slower, and fails when you are offline. It only
@@ -42,6 +43,8 @@ matters most when an agent reads the output.
 
 * It reads the first 1,000 open issues and pull requests, and reports the answer as partial if
   there are more.
+* Of the issues that are only found as a blocker or sub-issue, it asks what blocks the first 10. The
+  others are held back, and the answer is reported as partial.
 * github.com only, not GitHub Enterprise Server.
 * An issue that was opened again counts as an answer to every commit that said "Fixes" until that
   day. GitHub does not say the day in the list, so each such issue takes one more request.

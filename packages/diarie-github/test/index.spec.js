@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 
+import { computeReady, loadProject } from 'diarie';
 import github from 'diarie-github';
 import { checkExtension } from 'diarie/extensions/testing';
 
@@ -243,5 +244,85 @@ test('finds the repository from the remotes, and nowhere else', async t => {
     [{ a: 'https://github.com/me/app', b: 'https://github.com/you/app' }, /Several Git remotes.*me\/app, you\/app/],
   ])) {
     await assert.rejects(read(checkout(t, remotes)), { code: 'ENOSOURCE', message });
+  }
+});
+
+test('finds the remote of a partial clone too', async t => {
+  const root = checkout(t);
+  execFileSync('git', ['-C', root, 'config', 'remote.origin.promisor', 'true']);
+  execFileSync('git', ['-C', root, 'config', 'remote.origin.partialclonefilter', 'blob:none']);
+  assert.match(execFileSync('git', ['-C', root, 'remote', '-v'], { encoding: 'utf8' }), /\(fetch\) \[blob:none\]$/m);
+  answer(t, { 'me/app/issues': [] });
+  const { facts } = await read(root);
+  assert.deepEqual(facts, []);
+});
+
+const blocked = { issue_dependencies_summary: { blocked_by: 1 } };
+
+/**
+ * @param {Snapshot} snapshot
+ * @returns {Promise<{ready:string[],needsAttention:string[]}>}
+ */
+async function readiness (snapshot) {
+  const project = await loadProject({ root: tmpdir(), extensions: [], sources: [{ name: 'github', readSnapshot: async () => snapshot }] });
+  const { needsAttention, ready } = computeReady(project);
+  return { ready: ready.map(({ id }) => id), needsAttention: needsAttention.map(({ id }) => id) };
+}
+
+test('an issue that was only found as a blocker can be blocked itself', async t => {
+  answer(t, {
+    'me/app/issues': [issue(1, blocked)],
+    'me/app/issues/1/dependencies/blocked_by': [issue(9, blocked, 'other/lib')],
+    'other/lib/issues/9/dependencies/blocked_by': [issue(10, { sub_issues_summary: { total: 1, completed: 0 } }, 'other/lib')],
+    'other/lib/issues/10/sub_issues': [issue(1, blocked)],
+  });
+  const snapshot = await read(checkout(t));
+  assert.deepEqual(summary(snapshot), [
+    'me/app#1 pending', 'other/lib#9 pending', 'other/lib#10 pending',
+    '#1 depends-on other/lib#9', '#9 depends-on other/lib#10', '#10 contains me/app#1',
+  ]);
+  assert.equal(snapshot.coverage[0]?.state, 'complete');
+  const { ready } = await readiness(snapshot);
+  assert.deepEqual(ready, [], 'and a circle ends');
+});
+
+test('it asks when GitHub did not say what blocks a blocker', async t => {
+  answer(t, {
+    'me/app/issues': [issue(1, blocked)],
+    'me/app/issues/1/dependencies/blocked_by': [issue(9, { issue_dependencies_summary: undefined, sub_issues_summary: undefined }, 'other/lib')],
+    'other/lib/issues/9/dependencies/blocked_by': [issue(10, {}, 'other/lib')],
+    'other/lib/issues/9/sub_issues': [],
+  });
+  const { ready } = await readiness(await read(checkout(t)));
+  assert.deepEqual(ready, ['other/lib/#10']);
+});
+
+test('a long chain is cut short, and what is past it is not offered', async t => {
+  /** @type {Record<string, object[]>} */
+  const answers = { 'me/app/issues': [issue(1, blocked)] };
+  for (let number = 1; number < 30; number++) {
+    answers[`${number === 1 ? 'me/app' : 'other/lib'}/issues/${number}/dependencies/blocked_by`] = [issue(number + 1, blocked, 'other/lib')];
+  }
+  const calls = answer(t, answers);
+  const snapshot = await read(checkout(t));
+  assert.equal(calls.length, 12, 'the list, its own issue, and ten more');
+  assert.deepEqual(snapshot.coverage.map(({ state, ...rest }) => [state, 'reason' in rest && rest.reason]), [
+    ['partial', 'what blocks 1 of the issues found as blockers or sub-issues was not read'],
+  ]);
+  assert.deepEqual(await readiness(snapshot), { ready: [], needsAttention: ['other/lib/#12'] });
+});
+
+test('an open sub-issue that you may not see holds its parent back', async t => {
+  for (const [parts, children, expected] of /** @type {const} */ ([
+    [{ total: 2, completed: 1 }, [issue(7, { state: 'closed' })], []],
+    // Everything is there, whatever GitHub counts as completed.
+    [{ total: 1, completed: 0 }, [issue(7, { state: 'closed', state_reason: 'not_planned' })], ['me/app/#1']],
+    // The one that is missing is done.
+    [{ total: 2, completed: 1 }, [issue(3)], ['me/app/#3']],
+  ])) {
+    t.mock.restoreAll();
+    answer(t, { 'me/app/issues': [issue(1, { sub_issues_summary: parts })], 'me/app/issues/1/sub_issues': [...children] });
+    const { ready } = await readiness(await read(checkout(t)));
+    assert.deepEqual(ready, expected);
   }
 });
