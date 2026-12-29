@@ -33,8 +33,12 @@ Protocol 1 has a discriminated `Fact` union:
 * `relation` has an explicit semantic. `depends-on` and `contains` affect validated
   graph readiness; `links-to` is navigation only.
 
-Every fact carries a source span. Use the `line` unit where you can: Diarie links to the
-line of a `line` span, and only to the file for a `utf8` or `utf16` offset. A provider must preserve conflicting assertions and
+Every fact carries a location: a source span, or just `{ file }` when no more is known. Never
+invent a line. Use the `line` unit where you can: Diarie links to the line of a `line` span,
+counted from 1, and only to the file otherwise. A `nativeId` is unique within one snapshot, and
+promises nothing beyond it. An observation `about` a key that nothing declares is an error.
+
+A provider must preserve conflicting assertions and
 their locations; later source order is never a conflict-resolution policy. Diarie reports a
 second, different parent for the same child. Do not derive
 a durable key from a title, heading, file/line location, or provider-local observation ID.
@@ -52,15 +56,42 @@ Coverage is a discriminated union of `complete`, `partial`, and `unknown`; the l
 two require a reason. Reading every page of a capped view is not complete coverage of the
 underlying source, and an empty capped view is still incomplete.
 
-`ready` and `stats` repeat error diagnostics, and warnings whose code ends in `_NORMALIZED`
-or `_SKIPPED`. Use those suffixes when input was changed or left out. Other warnings and all
-notices belong to `validate`.
+A snapshot carries at least one coverage entry. A source that cannot tell says `unknown`.
 
-A contributor's output may carry `coverage` in the same form. Partial coverage is shown and
-makes `ready --strict` refuse.
+`ready` and `stats` repeat error diagnostics, and warnings with an `effect`: `changed` when input
+was altered, `omitted` when it was left out. Other warnings and all notices belong to `validate`.
 
-The runtime exports `parseSnapshot()`, `assertSnapshot()`, and `isSnapshot()`. They reject
-unknown protocol versions and unknown fields instead of silently dropping provider input.
+Diarie checks the combined graph for duplicates, dangling references and cycles. A source that
+reports its own sets `metadata.validatesGraph`, so that Diarie does not repeat them.
+
+The runtime exports `parseSnapshot()`, `assertSnapshot()`, `isSnapshot()` and
+`parseContribution()`. They reject unknown protocol versions and unknown fields instead of silently dropping provider input.
+
+## Contributors
+
+Sources state, contributors relate, core computes. A `ContributorPlugin` has a `contribute()`
+method. It receives a frozen copy of the tasks, items and facts that the sources stated, and
+returns any of:
+
+* `messages`, plain text shown beside the answer;
+* `due`, reminders with a file and line;
+* `coverage`, in the same form as a source. Partial coverage is shown and makes `ready --strict`
+  refuse.
+
+Nothing it returns can change what is ready. Optional `how()` and `lintTasks()` methods explain
+the extension and add to `validate`.
+
+## Failures and time
+
+Every method receives an `AbortSignal` in its context and has 30 seconds, or the `timeout` that a
+library caller sets. Close connections and child processes when the signal aborts.
+
+* A selected **source** that fails ends the run. An unreadable source is not an empty one. Throw
+  an error with the code `ENOSOURCE` when there is nothing to read; anything else is `EREAD`. An
+  answer of the wrong shape is `ECONFIG`.
+* A failing **contributor** is reported beside the answer, and exits 1. Its error may carry a
+  `code` of its own, in capitals and starting with `E`. Without one it is `EEXTENSION`. When its
+  `lintTasks()` fails, validation is incomplete rather than passed.
 
 ## Package boundary
 
@@ -80,4 +111,4 @@ external-package example.
 
 Protocol 1 replaces the former `readSource() -> graph/checklist` shape. Project-level
 `tasks`, `items`, `computeReady()`, and `computeStats()` remain projections over the
-combined snapshots. Contributor extensions retain their separate contribution contract.
+combined snapshots. Contributor extensions have the separate contract above.

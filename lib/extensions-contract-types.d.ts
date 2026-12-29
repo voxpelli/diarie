@@ -11,6 +11,13 @@ export interface SourceSpan {
   unit: SourceSpanUnit
 }
 
+/** A file, where no more than that is known. Never invent a line. */
+export interface SourceFile {
+  file: string
+}
+
+export type SourceLocation = SourceSpan | SourceFile;
+
 declare const providerIdBrand: unique symbol;
 declare const namespaceBrand: unique symbol;
 declare const nativeIdBrand: unique symbol;
@@ -35,7 +42,7 @@ export interface TaskDeclaration {
   entity: 'task'
   key: FactKey
   payload: TaskPayload
-  at: SourceSpan
+  at: SourceLocation
 }
 
 export interface EpicDeclaration {
@@ -43,7 +50,7 @@ export interface EpicDeclaration {
   entity: 'epic'
   key: FactKey
   payload: TaskPayload
-  at: SourceSpan
+  at: SourceLocation
 }
 
 export type DeclarationFact = TaskDeclaration | EpicDeclaration;
@@ -59,10 +66,11 @@ export interface ChecklistObservationPayload {
 export interface ChecklistObservation {
   kind: 'observation'
   role: 'checklist'
+  /** Unique within one snapshot. Nothing else is promised, so it is no lasting identity. */
   nativeId: NativeId
   about?: FactKey
   payload: ChecklistObservationPayload
-  at: SourceSpan
+  at: SourceLocation
 }
 
 export type ObservationFact = ChecklistObservation;
@@ -72,7 +80,7 @@ export interface DependencyRelation {
   relation: 'depends-on'
   from: FactKey
   to: FactKey
-  at: SourceSpan
+  at: SourceLocation
 }
 
 export interface ContainmentRelation {
@@ -80,7 +88,7 @@ export interface ContainmentRelation {
   relation: 'contains'
   from: FactKey
   to: FactKey
-  at: SourceSpan
+  at: SourceLocation
 }
 
 export interface NavigationRelation {
@@ -88,7 +96,7 @@ export interface NavigationRelation {
   relation: 'links-to'
   fromScope: string
   toScope: string
-  at: SourceSpan
+  at: SourceLocation
 }
 
 export type RelationFact =
@@ -124,12 +132,16 @@ export interface SnapshotDiagnostic {
   severity: 'error' | 'warning' | 'notice'
   code: string
   message: string
-  at?: SourceSpan
+  at?: SourceLocation
+  /** The input was changed or left out, so the answer differs from the source. `ready` and `stats` say so. */
+  effect?: 'changed' | 'omitted'
 }
 
 export interface SnapshotMetadata {
   fileCount?: number
   kind?: 'graph' | 'checklist'
+  /** The source reports its own duplicates, dangling references and cycles, so Diarie does not repeat them. */
+  validatesGraph?: boolean
   [key: string]: unknown
 }
 
@@ -142,6 +154,7 @@ export interface Snapshot<
   scope: string
   facts: TFact[]
   diagnostics: SnapshotDiagnostic[]
+  /** At least one entry: a source that does not know what it covers says `unknown`. */
   coverage: Coverage[]
   metadata?: TMetadata | undefined
 }

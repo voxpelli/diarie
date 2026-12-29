@@ -237,7 +237,7 @@ test('a repeated link is one relation, at the line that wrote it', async t => {
   writeFileSync(join(root, 'nested', 'ROADMAP.md'), '- [ ] Item\n');
   const { facts } = await loadProject({ root, extensions: [] });
   const links = facts.filter(fact => fact.kind === 'relation');
-  assert.deepEqual(links.map(link => link.at.start), [3]);
+  assert.deepEqual(links.map(link => 'start' in link.at && link.at.start), [3]);
 });
 
 test('ready groups items by roadmap and heading path in both text views', t => {

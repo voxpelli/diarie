@@ -181,3 +181,79 @@ test('a source that throws is unreadable, and one that answers wrongly is miscon
     { code: 'ECONFIG', message: /"work" returned an invalid answer:\n.*Unrecognized key: "extra"/ }
   );
 });
+
+/**
+ * @param {string} nativeId
+ * @param {object} [overrides]
+ * @returns {object}
+ */
+const checkbox = (nativeId, overrides) => ({
+  kind: 'observation',
+  role: 'checklist',
+  nativeId,
+  payload: { title: nativeId, checked: false, headings: [], links: [], issueRefs: [] },
+  at,
+  ...overrides,
+});
+
+/**
+ * @param {Record<string, unknown>} overrides
+ * @returns {() => Snapshot}
+ */
+const read = overrides => () => snapshot('odd', overrides);
+
+test('a snapshot must say what it covers and where, without inventing it', () => {
+  assert.throws(read({ coverage: [] }), /Say what was read/);
+  assert.throws(read({ facts: [checkbox('1', { at: { ...at, start: 9, end: 2 } })] }), /must not end before it starts/);
+  assert.throws(read({ facts: [checkbox('1', { at: { ...at, start: 0, end: 0 } })] }), /counted from 1/);
+  assert.throws(read({ facts: [checkbox('1'), checkbox('1')] }), /Repeated nativeId/);
+  assert.doesNotThrow(read({ facts: [checkbox('1', { at: { file: 'work.yml' } })] }));
+});
+
+test('an item about a task that does not exist is an error', async () => {
+  const source = {
+    name: 'dangling',
+    readSnapshot: async () => snapshot('dangling', { facts: [checkbox('1', { about: { namespace: 'n', id: 'GONE' } })] }),
+  };
+  const project = await loadProject({ root, sources: [source], extensions: [] });
+  assert.match(project.validation.errors.join('\n'), /^work\.yml:1: observation references missing declaration/);
+  assert.equal(project.items[0]?.about, undefined);
+});
+
+test('one reported error does not hide the problems a source did not report', async () => {
+  const facts = [{
+    kind: 'declaration',
+    entity: 'task',
+    key: { namespace: 'n', id: 'A' },
+    payload: { status: 'pending', type: 'task' },
+    at,
+  }, {
+    kind: 'relation',
+    relation: 'depends-on',
+    from: { namespace: 'n', id: 'A' },
+    to: { namespace: 'n', id: 'GONE' },
+    at,
+  }];
+  const diagnostics = [{ severity: 'error', code: 'ODD', message: 'something about a cycle' }];
+  const errorsOf = async (/** @type {boolean} */ validatesGraph) => {
+    const source = {
+      name: 'odd',
+      readSnapshot: async () => snapshot('odd', { facts, diagnostics, metadata: { validatesGraph } }),
+    };
+    const { errors } = await lintProject({ root, sources: [source], extensions: [] });
+    return errors.length;
+  };
+  assert.equal(await errorsOf(false), 2);
+  assert.equal(await errorsOf(true), 1);
+});
+
+test('only a warning with an effect reaches the answer', async () => {
+  const warning = { severity: 'warning', code: 'ODD_SKIPPED', message: 'a row' };
+  const source = {
+    name: 'warns',
+    readSnapshot: async () => snapshot('warns', { diagnostics: [{ ...warning, effect: 'omitted' }, warning] }),
+  };
+  const project = await loadProject({ root, sources: [source], extensions: [] });
+  assert.equal(project.warnings.length, 1);
+  assert.equal(project.validation.warnings.length, 1);
+});
