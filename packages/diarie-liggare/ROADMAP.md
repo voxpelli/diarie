@@ -4,8 +4,10 @@
 
 * [ ] Surface posting coverage when [Liggare #8](https://github.com/voxpelli/liggare-mcp/pull/8)
   ships `capped` for `list_todos` too.
-* [ ] Read the code without a server or a ledger, once Liggare publishes its scanner as a
-  package of its own ([Liggare #39](https://github.com/voxpelli/liggare-mcp/issues/39)).
+* [ ] Use Liggare as a library, through a peer dependency, instead of starting `liggare-mcp`.
+  Waits for a published package with exports and types, preferably the scanner alone
+  ([Liggare #39](https://github.com/voxpelli/liggare-mcp/issues/39)). That needs no server and no
+  ledger, so FIXMEs are shown as the code is now. The server stays until then.
 * [ ] Evaluate [Liggare #32](https://github.com/voxpelli/liggare-mcp/issues/32)
   for a fresh stateless checklist while retaining the saved ledger for reminders.
 * [ ] Consider dogfooding the shared scanner fixtures from
