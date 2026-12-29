@@ -93,6 +93,20 @@ library caller sets. Close connections and child processes when the signal abort
   `code` of its own, in capitals and starting with `E`. Without one it is `EEXTENSION`. When its
   `lintTasks()` fails, validation is incomplete rather than passed.
 
+## Checking an extension
+
+`checkExtension(extension, { root })` from `diarie/extensions/testing` calls an extension against
+a project it can read and returns what is wrong with it, as a list that is empty when nothing is.
+It checks the shapes above, and that the extension:
+
+* answers the same way twice;
+* states the same facts in `lintSnapshot()` as in `readSnapshot()`;
+* does not claim to have read all of a project that does not exist;
+* stops when its signal is aborted.
+
+A contributor can be given `tasks`, `items` and `facts` to work with. The built-in extensions and
+`diarie-liggare` are held to this too.
+
 ## Package boundary
 
 An extension package is named `diarie-<name>`, or `@scope/diarie-<name>`, and is selected by that

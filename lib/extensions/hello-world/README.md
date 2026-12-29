@@ -13,12 +13,56 @@ With `--json`, the result includes a contribution like this one.
 { "name": "hello-world", "messages": ["Hello from Diarie!"] }
 ```
 
-The [extension contract](../../extensions.js) defines the context and result.
-Each built-in module exports an extension object as its default export. The
-object supplies a name and an async `contribute` method. The context
-contains the project root, Markdown items and YAML tasks. An extension can add
-messages or due reminders. It can optionally name registered dependencies to
-run before it. This example only supplies a message and has no dependencies.
+The [extension contract](../CONTRACT.md) defines the context and the result. The context
+holds the project root and a frozen copy of the checklist items and tasks. An extension can
+add messages, due reminders and coverage, and can never change what is ready. It can name
+other extensions in `dependencies` to run before it.
+
+## Make your own
+
+Create a package named `diarie-<name>`, with the extension as its default export.
+
+```json
+{
+  "name": "diarie-example",
+  "version": "1.0.0",
+  "type": "module",
+  "exports": "./index.js",
+  "peerDependencies": { "diarie": ">=0.3.0" }
+}
+```
+
+```js
+/** @import { ContributorPlugin } from 'diarie/extensions' */
+
+/** @type {ContributorPlugin} */
+const example = {
+  name: 'example',
+  async contribute ({ items }) {
+    return { messages: [`Read ${items.length} checkboxes.`] };
+  },
+};
+
+export default example;
+```
+
+Install it in a project and run `diarie ready --extension example`. Then hold it to the
+contract in its own tests.
+
+```js
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { checkExtension } from 'diarie/extensions/testing';
+
+import example from './index.js';
+
+test('keeps to the extension contract', async () => {
+  assert.deepEqual(await checkExtension(example, { root: import.meta.dirname }), []);
+});
+```
+
+## From the library
 
 Library callers can write an object that uses the same contract.
 

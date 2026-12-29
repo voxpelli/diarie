@@ -285,3 +285,15 @@ test('ready groups items by roadmap and heading path in both text views', t => {
     '  [x] Finished — ROADMAP.md:7',
   ]);
 });
+
+test('a native ID says where an item was in one read, and is no lasting identity', async t => {
+  const root = mkdtempSync(join(tmpdir(), 'diarie-native-id-'));
+  t.after(() => rmSync(root, { force: true, recursive: true }));
+  const idsOf = async (/** @type {string} */ markdown) => {
+    writeFileSync(join(root, 'ROADMAP.md'), markdown);
+    const { facts } = await loadProject({ root, extensions: [] });
+    return facts.flatMap(fact => fact.kind === 'observation' ? [fact.nativeId] : []);
+  };
+  assert.deepEqual(await idsOf('- [ ] Item\n'), ['ROADMAP.md:1']);
+  assert.deepEqual(await idsOf('# Plan\n\n- [ ] Item\n'), ['ROADMAP.md:3']);
+});

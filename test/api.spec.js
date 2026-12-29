@@ -25,6 +25,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import * as extensionApi from 'diarie/extensions';
+import * as extensionTestingApi from 'diarie/extensions/testing';
 import * as schema from 'diarie/schema';
 import * as api from '../lib/index.js';
 
@@ -102,6 +103,10 @@ describe('the published surface is an allowlist, not an accident', () => {
 
   it('`diarie/extensions` exports exactly the approved protocol runtime', () => {
     assert.deepEqual(Object.keys(extensionApi).toSorted(), [...PUBLIC_EXTENSION_API].toSorted());
+  });
+
+  it('`diarie/extensions/testing` exports only the check', () => {
+    assert.deepEqual(Object.keys(extensionTestingApi), ['checkExtension']);
   });
 
   it('every schema name is reachable from the main entry point too', () => {

@@ -30,7 +30,8 @@ export declare function readDueResult (
 declare const liggare: SourcePlugin & {
   contribute(context: {
     root: string
-    version?: string
+    version?: string | undefined
+    signal?: AbortSignal | undefined
   }): Promise<{ due: Reminder[], coverage: Coverage[] }>
 };
 

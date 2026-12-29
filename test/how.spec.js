@@ -75,6 +75,6 @@ test('how describes configured contributors without running them and allows miss
     cli, 'how', '--root', root, '--source', 'liggare', '--no-extensions',
   ], options);
   assert.equal(selected.status, 0, selected.stderr || selected.stdout);
-  assert.match(selected.stdout, /Source liggare \(liggare\)/);
+  assert.match(selected.stdout, /^Source liggare$/m);
   assert.match(selected.stdout, /due, unresolved code TODOs/);
 });

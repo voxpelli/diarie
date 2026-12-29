@@ -30,11 +30,12 @@ diarie stats --source ROADMAP.md --source liggare
 
 This package is the external-package conformance sample for the `diarie/extensions`
 contract. It has no repository-relative imports into Diarie, declares its runtime
-dependencies explicitly, and Diarie loads it by its package name. Diarie registers that
-name itself; other packages are passed to the library as objects.
+dependencies explicitly, and Diarie loads it by its package name, as it would any other
+`diarie-*` package. The short `--source liggare` is the only thing it has for itself.
 
 A missing ledger is `ENOSOURCE`; an unreadable, invalid, or incomplete existing ledger
-is `EREAD`, and so is a missing `liggare-mcp`. A capped result is shown as partial. A failed reminder contribution is reported as `ELIGGARE` while the core
-project result remains available.
+is `EREAD`, and so is a missing `liggare-mcp`. A capped result is shown as partial. A failed
+reminder contribution is reported as `ELIGGARE` while the core project result remains
+available. A server that has not answered when Diarie's time limit is reached is stopped.
 
 See the [extension roadmap](./ROADMAP.md) for upstream coverage follow-ups.

@@ -41,6 +41,10 @@
       "types": "./lib/extensions-contract-types.d.ts",
       "default": "./lib/extensions-contract.js"
     },
+    "./extensions/testing": {
+      "types": "./lib/extensions-testing.d.ts",
+      "default": "./lib/extensions-testing.js"
+    },
     "./schema": {
       "types": "./lib/schema.d.ts",
       "default": "./lib/schema.js"

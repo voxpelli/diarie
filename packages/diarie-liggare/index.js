@@ -7,7 +7,7 @@ import { isErrorWithCode } from '@voxpelli/typed-utils';
 import { nativeId, providerId } from 'diarie/extensions';
 import { z } from 'zod';
 
-/** @import { Coverage, Snapshot, SourcePlugin } from 'diarie/extensions' */
+/** @import { ContributorPlugin, Coverage, Snapshot, SourcePlugin } from 'diarie/extensions' */
 
 /** @typedef {{id:number,title:string,term:string,condition:string|null,source:{file:string,line:number}}} Reminder */
 
@@ -98,11 +98,14 @@ function ledgerPath (root) {
 }
 
 /**
- * @param {string} root
- * @param {string} version
+ * @typedef {{root:string,signal?:AbortSignal|undefined,version?:string|undefined}} ReadContext
+ */
+
+/**
+ * @param {ReadContext} context
  * @returns {Promise<{reminders:Reminder[],coverage:'complete'|'partial'}>}
  */
-async function readLiggare (root, version) {
+async function readLiggare ({ root, signal, version = 'unknown' }) {
   const ledger = ledgerPath(root);
   const info = await stat(ledger);
   if (!info.isFile() || !info.size) throw new Error(`Expected an existing ledger at ${ledger}`);
@@ -114,10 +117,16 @@ async function readLiggare (root, version) {
     env: { LIGGARE_LEDGER: ledger, LIGGARE_ENABLE_SCAN: '0', LIGGARE_EXPERIMENTAL_WRITES: '0' },
     stderr: 'ignore',
   });
+  // `client.close()` waits for the server to end by itself, and Diarie will not wait for that. The
+  // server only reads, so stopping it at once loses nothing.
+  const stop = () => { if (transport.pid) process.kill(transport.pid, 'SIGKILL'); };
+  signal?.throwIfAborted();
+  signal?.addEventListener('abort', stop, { once: true });
   try {
     await client.connect(transport);
     return await readDueResult(client);
   } finally {
+    signal?.removeEventListener('abort', stop);
     await client.close();
   }
 }
@@ -136,12 +145,12 @@ function coverageOf (state, root) {
 }
 
 /**
- * @param {string} root
- * @param {string} version
+ * @param {ReadContext} context
  * @returns {Promise<Snapshot>}
  */
-async function readSnapshot (root, version) {
-  const result = await readLiggare(root, version).catch(cause => {
+async function readSnapshot (context) {
+  const { root } = context;
+  const result = await readLiggare(context).catch(cause => {
     // Only a missing LEDGER is a missing source. A missing `liggare-mcp` also raises ENOENT, from spawn.
     const code = isErrorWithCode(cause) && cause.code === 'ENOENT' && 'syscall' in cause && cause.syscall === 'stat'
       ? 'ENOSOURCE'
@@ -174,7 +183,7 @@ async function readSnapshot (root, version) {
   };
 }
 
-/** @satisfies {SourcePlugin & {contribute: Function}} */
+/** @satisfies {SourcePlugin & ContributorPlugin} */
 const liggare = {
   name: 'liggare',
   how ({ root }) {
@@ -186,17 +195,17 @@ const liggare = {
       ],
     };
   },
-  readSnapshot: ({ root, version = 'unknown' }) => readSnapshot(root, version),
-  lintSnapshot: ({ root, version = 'unknown' }) => readSnapshot(root, version),
+  readSnapshot,
+  lintSnapshot: readSnapshot,
   /**
-   * @param {{root:string,version?:string}} context
+   * @param {ReadContext} context
    * @returns {Promise<{due: Reminder[], coverage: Coverage[]}>}
    */
-  async contribute ({ root, version = 'unknown' }) {
-    const result = await readLiggare(root, version).catch(cause => {
+  async contribute (context) {
+    const result = await readLiggare(context).catch(cause => {
       throw Object.assign(new Error(cause instanceof Error ? cause.message : String(cause), { cause }), { code: 'ELIGGARE' });
     });
-    return { due: result.reminders, coverage: coverageOf(result.coverage, root) };
+    return { due: result.reminders, coverage: coverageOf(result.coverage, context.root) };
   },
 };
 
