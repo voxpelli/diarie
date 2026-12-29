@@ -58,16 +58,16 @@ test('a name stands for one package, and never for a path', () => {
   assert.equal(extensionPackage('foo'), 'diarie-foo');
   assert.equal(extensionPackage('diarie-foo'), 'diarie-foo');
   assert.equal(extensionPackage('@me'), '@me/diarie');
-  for (const name of ['@me/diarie', '@me/diarie-foo']) assert.equal(extensionPackage(name), name, 'a full name is itself');
+  for (const name of ['@me/diarie', '@me/diarie-foo', '@me/foo']) assert.equal(extensionPackage(name), name, 'a full name is itself');
   for (const name of [
     '', '.', '..', './foo', '../foo', '/foo', 'foo/bar', 'diarie-../../evil', 'diarie-x/../evil', String.raw`diarie-x\..\evil`,
-    '@me/foo', '@me/diariefoo', '@me/diarie/foo', '@me/diarie-../evil', '@../diarie-foo', 'FOO', ' foo', 'foo ', 'foo\n', 'file:///foo', 'node:fs', 'foo?x', '%2e%2e',
+    '@me/', '@me/..', '@me/../evil', '@me/.foo', '@me/diarie/foo', '@me/diarie-../evil', '@../diarie-foo', 'FOO', ' foo', 'foo ', 'foo\n', 'file:///foo', 'node:fs', 'foo?x', '%2e%2e',
   ]) assert.equal(extensionPackage(name), undefined, JSON.stringify(name));
 });
 
 test('only a full package name or a scope is a package source, so files keep their names', () => {
-  for (const source of ['diarie-foo', '@me', '@me/diarie', '@me/diarie-foo']) assert.equal(isPackageSource(source), true, source);
-  for (const source of ['foo', 'ROADMAP.md', 'diarie-notes.md', './diarie-foo', 'docs/diarie-foo', './@me', '@', '@me/foo', '@me.md']) {
+  for (const source of ['diarie-foo', '@me', '@me/diarie', '@me/diarie-foo', '@me/foo']) assert.equal(isPackageSource(source), true, source);
+  for (const source of ['foo', 'ROADMAP.md', 'diarie-notes.md', './diarie-foo', 'docs/diarie-foo', './@me', '@', '@me/foo.md', '@me/foo/bar', '@me.md']) {
     assert.equal(isPackageSource(source), false, source);
   }
 });
@@ -79,6 +79,8 @@ test('the CLI loads an extension that Diarie has never heard of', t => {
   assert.deepEqual(ready(root, '--extension', 'foo').messages, ['from diarie-foo']);
   assert.deepEqual(ready(root, '--extension', 'foo', '--extension', 'diarie-foo').messages, ['from diarie-foo']);
   assert.deepEqual(ready(root, '--extension', '@acme', '--extension', '@acme/diarie').messages, ['from @acme/diarie']);
+  install(root, '@acme/other');
+  assert.deepEqual(ready(root, '--extension', '@acme/other').messages, ['from @acme/other']);
   writeFileSync(join(root, 'diarie.config.json'), '{"extensions":["foo","@acme"]}');
   assert.deepEqual(ready(root).messages, ['from diarie-foo', 'from @acme/diarie']);
   assert.deepEqual(ready(root, '--no-extensions').messages, []);

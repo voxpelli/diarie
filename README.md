@@ -122,11 +122,11 @@ Explicit `--extension` flags replace configured names. `--no-extensions` skips
 configuration.
 
 An extension is named by what follows `diarie-`, or by the scope it is published in.
-So `foo` is the package `diarie-foo`, and `@me` is `@me/diarie`. The full package name works too.
+So `foo` is the package `diarie-foo`, and `@me` is `@me/diarie`. A full package name works too.
 Diarie looks in the project, then up to the root of its repository, then beside its own install.
 
 **A committed config can run code.** It names packages, never paths or commands, and only
-packages named after Diarie that are already installed. Those do run, and `liggare` also starts
+packages that are already installed. Those do run, and `liggare` also starts
 the `liggare-mcp` found on your PATH. Use `--no-extensions` in a checkout you do not trust. Try `hello-world` for a
 [working example](lib/extensions/hello-world/README.md).
 
