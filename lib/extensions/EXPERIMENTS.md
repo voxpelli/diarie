@@ -32,6 +32,28 @@ against JavaScript and Rust scanners. Fixtures should cover Unicode and CRLF spa
 condition evidence, metadata absence, duplicate native IDs, and source diagnostics while
 keeping scanner records distinct from Diarie facts.
 
+## Evidence from Git
+
+[`diarie-git`](../../packages/diarie-git/README.md) finds commits that say they complete a task
+that is still open. It exists to test the contract with something that does not fit it: a commit
+has no file or line, evidence is nothing but `about`, and a contributor had never stated facts.
+
+What it changed in protocol 1:
+
+* the `evidence` role and the `revision` location;
+* contributors get the sources' `facts`, since IDs are only unique as structured keys;
+* partial evidence does not make `ready --strict` refuse, or every shallow CI clone would.
+
+It has no entry in core and loads as any other package. On this repository's own history
+(2026-12-29, 197 commits of a shallow clone) it matched five claims, all real. One of those tasks
+is still open, `diarie-rdr`, and is not shown since it was updated after the commit.
+
+What it did not do is find the two tasks that prompted it. `diarie-mig` and `diarie-gig` were
+finished without any commit saying so. It can only be as good as the habit of writing "Closes".
+
+Delete it, and the role with it, if it comes to need an exception in core, if most of what it
+shows turns out to be wrong, or if no second extension has a use for evidence.
+
 ## Reopening criteria
 
 Reopen a protocol addition only with a real fixture that shows a current workflow cannot

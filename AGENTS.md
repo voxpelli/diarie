@@ -55,7 +55,11 @@ contribution workflow and [ROADMAP.md](./ROADMAP.md) for current plans.
 * `lib/project.js` resolves source selection and composition. The Markdown
   provider reads checkboxes and follows links to local nested roadmaps. Source
   and contribution extensions share the contract in `lib/extensions.js`,
-  including optional `how()` and lint guidance.
+  including optional `how()` and lint guidance. Sources state, contributors
+  relate, core computes: nothing a contributor returns may change readiness.
+* `lib/extensions-packages.js` is the only place that turns a name into a
+  package. Check names there before `plugin-importer` sees them, and give no
+  package its own exception in core. Hold every extension to `checkExtension()`.
 * Core `lib/schema.js`, `lib/ids.js`, `lib/ready.js`, and `lib/validate.js`
   own source-neutral task meaning, IDs, readiness, statistics, and semantic
   validation. `lib/project-compute.js` adds mixed-source presentation without

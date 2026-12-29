@@ -51,6 +51,9 @@ These examples support keeping open candidates distinct from verified readiness.
 * Try the [extension contract experiments](./lib/extensions/EXPERIMENTS.md) on real mixed-source fixtures.
 * [x] Keep protocol `FactKey` identity structured while preserving `namespace/id`
   display, and report display collisions instead of merging distinct keys.
+* [x] Load any installed `diarie-*` package as an extension, and check, freeze and time-limit
+  what it does.
+* [ ] Find out whether [evidence from Git](./packages/diarie-git/README.md) earns its place.
 * [ ] Decide whether init and migrate still need a separate YAML store.
 * [ ] Test whether related notes from md-wiki-vec help explain work.
 * [x] Explain the active setup and cite Markdown coverage gaps with `diarie how`.

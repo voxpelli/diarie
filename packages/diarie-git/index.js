@@ -1,0 +1,227 @@
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+
+import { nativeId } from 'diarie/extensions';
+
+/** @import { ContributorPlugin, Coverage, DeclarationFact, EvidenceObservation, Fact } from 'diarie/extensions' */
+
+const run = promisify(execFile);
+
+const MAX_COMMITS = 5000;
+
+const ID = String.raw`\x60?\w[\w./-]*\x60?`;
+const CLAIM = new RegExp(String.raw`\b(?:closes|fixes|completes):?\s+(${ID}(?:(?:\s*,\s*(?:and\s+)?|\s+and\s+|\s*&\s*)${ID})*)`, 'gi');
+const REVERTS = /\bThis reverts commit ([\da-f]{40,64})\b/g;
+
+/**
+ * An environment that points Git at this project alone, and keeps it from fetching anything.
+ *
+ * @returns {NodeJS.ProcessEnv}
+ */
+function gitEnvironment () {
+  // A Git hook sets GIT_DIR and others, and they would win over the directory it is run in.
+  const inherited = Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_'));
+  return {
+    ...Object.fromEntries(inherited),
+    GIT_ALLOW_PROTOCOL: 'none',
+    GIT_NO_LAZY_FETCH: '1',
+    GIT_OPTIONAL_LOCKS: '0',
+    GIT_TERMINAL_PROMPT: '0',
+    LC_ALL: 'C',
+  };
+}
+
+/**
+ * @param {string} root
+ * @param {AbortSignal} signal
+ * @param {string[]} args
+ * @returns {Promise<string>}
+ */
+async function git (root, signal, ...args) {
+  try {
+    const { stdout } = await run('git', ['--no-pager', '--no-replace-objects', ...args], {
+      cwd: root, env: gitEnvironment(), maxBuffer: 256 * 1024 * 1024, signal,
+    });
+    return stdout;
+  } catch (cause) {
+    const stderr = cause instanceof Error && 'stderr' in cause ? String(cause.stderr).trim() : '';
+    const message = stderr || (cause instanceof Error ? cause.message : String(cause));
+    throw Object.assign(new Error(`Cannot read the Git history: ${message}`, { cause }), { code: 'EGIT' });
+  }
+}
+
+/**
+ * A new repository's HEAD names a branch that has no commits, and `git log` calls that fatal. Anything
+ * else wrong with HEAD is left for `git log` to report: unreadable is not empty.
+ *
+ * @param {string} root
+ * @param {AbortSignal} signal
+ * @returns {Promise<boolean>}
+ */
+async function isUnborn (root, signal) {
+  /** @type {string|undefined} */
+  let branch;
+  try {
+    const answer = await git(root, signal, 'symbolic-ref', '--quiet', 'HEAD');
+    branch = answer.trim();
+    await git(root, signal, 'show-ref', '--verify', '--quiet', branch);
+    return false;
+  } catch (err) {
+    // Without a branch it is a detached HEAD, which always names a commit.
+    if (isQuietNo(err)) return branch !== undefined;
+    throw err;
+  }
+}
+
+/**
+ * Git's way of answering no, as opposed to failing: status 1 and nothing to say.
+ *
+ * @param {unknown} err
+ * @returns {boolean}
+ */
+function isQuietNo (err) {
+  const cause = err instanceof Error ? err.cause : undefined;
+  return cause instanceof Error && 'code' in cause && cause.code === 1 && 'stderr' in cause && !cause.stderr;
+}
+
+/**
+ * @typedef Commit
+ * @property {string} hash
+ * @property {string} date
+ * @property {string} subject
+ * @property {string} message
+ */
+
+/**
+ * @param {string} root
+ * @param {AbortSignal} signal
+ * @returns {Promise<{commits:Commit[],missing:string|undefined}>}
+ */
+async function readHistory (root, signal) {
+  const shallow = await git(root, signal, 'rev-parse', '--is-shallow-repository');
+  if (await isUnborn(root, signal)) return { commits: [], missing: undefined };
+
+  const log = await git(
+    root, signal, 'log', '-z', `--max-count=${MAX_COMMITS + 1}`, '--no-show-signature', '--no-notes', '--no-color', '--no-patch',
+    '--encoding=UTF-8', '--format=%H%n%cs%n%B', 'HEAD', '--'
+  );
+  const commits = log.split('\0').filter(Boolean).map(record => {
+    const [hash = '', date = '', ...lines] = record.split('\n');
+    return { hash, date, subject: lines[0] ?? '', message: lines.join('\n') };
+  });
+  if (commits.length > MAX_COMMITS) {
+    return { commits: commits.slice(0, MAX_COMMITS), missing: `only the latest ${MAX_COMMITS} commits were read` };
+  }
+  return { commits, missing: shallow.trim() === 'true' ? 'this is a shallow clone' : undefined };
+}
+
+/**
+ * @param {string} message
+ * @returns {Set<string>} What it says it completes. Whether that is a task is for the caller to find out.
+ */
+function claimedIds (message) {
+  /** @type {Set<string>} */
+  const ids = new Set();
+  for (const [, list = ''] of message.matchAll(CLAIM)) {
+    for (const word of list.split(/\s*[&,]\s*|\s+/)) {
+      const id = word.replaceAll('`', '').replace(/[./-]+$/, '');
+      if (id && id.toLowerCase() !== 'and') ids.add(id);
+    }
+  }
+  return ids;
+}
+
+/**
+ * Commits that still stand, newest first, so a revert is met before what it reverts. A revert says
+ * nothing itself: its subject quotes the one it undoes. Undoing a revert leaves the first one standing.
+ *
+ * @param {Commit[]} commits
+ * @returns {Commit[]}
+ */
+function standing (commits) {
+  /** @type {Set<string>} */
+  const reverted = new Set();
+  return commits.filter(({ hash, message, subject }) => {
+    if (reverted.has(hash)) return false;
+    const undone = [...message.matchAll(REVERTS)].flatMap(([, target]) => target ?? []);
+    for (const target of undone) reverted.add(target);
+    return undone.length === 0 && !/^(?:Revert|Reapply) "/.test(subject);
+  });
+}
+
+/**
+ * @param {readonly Fact[]} facts
+ * @returns {Map<string, DeclarationFact['key'][]>} Tasks by full ID, and by the short ID alone.
+ */
+function tasksByName (facts) {
+  /** @type {Map<string, DeclarationFact['key'][]>} */
+  const names = new Map();
+  for (const fact of facts) {
+    if (fact.kind !== 'declaration') continue;
+    const { id, namespace } = fact.key;
+    for (const name of [`${namespace}/${id}`, id]) {
+      const keys = names.get(name) ?? [];
+      if (!keys.some(key => key.id === id && key.namespace === namespace)) names.set(name, [...keys, fact.key]);
+    }
+  }
+  return names;
+}
+
+/** @type {ContributorPlugin} */
+const extension = {
+  name: 'git',
+  how () {
+    return {
+      covers: [
+        'Finds commits, reachable from HEAD, that say they close, fix or complete a task that is still open.',
+        'Reads "Closes <id>", "Fixes <id>" and "Completes <id>" anywhere in a commit message.',
+      ],
+      limitations: [
+        { description: 'whether the work is done. A commit message is a claim, so look before you close a task.' },
+        { description: 'abbreviated IDs, such as "-b" in "Closes task-a, -b".' },
+        { description: `history beyond the latest ${MAX_COMMITS} commits, or outside a shallow clone.` },
+      ],
+    };
+  },
+  async contribute ({ facts, root, signal }) {
+    const names = tasksByName(facts);
+    const { commits, missing } = await readHistory(root, signal);
+    /** @type {EvidenceObservation[]} */
+    const observations = [];
+    /** @type {string[]} */
+    const messages = [];
+    for (const { date, hash, message, subject } of standing(commits)) {
+      /** @type {Set<string>} */
+      const seen = new Set();
+      for (const name of claimedIds(message)) {
+        const [about, ...others] = names.get(name) ?? [];
+        if (!about) continue;
+        if (others.length) {
+          const choices = [about, ...others].map(key => `${key.namespace}/${key.id}`).join(' or ');
+          messages.push(`Commit ${hash.slice(0, 10)} says it completes ${name}, which could be ${choices}`);
+          continue;
+        }
+        const id = nativeId(`${hash}:${about.namespace}/${about.id}`);
+        if (seen.has(id)) continue;
+        seen.add(id);
+        observations.push({
+          kind: 'observation',
+          role: 'evidence',
+          nativeId: id,
+          about,
+          payload: { claim: 'completes', title: subject, date },
+          at: { revision: hash },
+        });
+      }
+    }
+    /** @type {Coverage} */
+    const coverage = {
+      scope: 'the Git history of HEAD',
+      claim: 'commits that say they complete a task',
+      ...(missing === undefined ? { state: 'complete' } : { state: 'partial', reason: missing }),
+    };
+    return { observations, coverage: [coverage], ...(messages.length && { messages }) };
+  },
+};
+
+export default extension;

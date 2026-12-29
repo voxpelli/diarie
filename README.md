@@ -130,6 +130,11 @@ repository, then beside its own install.
 [working example](lib/extensions/hello-world/README.md).
 
 See the [Liggare extension README](packages/diarie-liggare/README.md) for setup and usage.
+To write one, start from the [hello-world example](lib/extensions/hello-world/README.md) and
+hold it to the contract with `checkExtension()` from `diarie/extensions/testing`.
+
+An extension can bring evidence that an open task is already done. `ready` lists it under
+"Worth checking", and as `worthChecking` in JSON. It never changes what is ready.
 
 The adapter calls `due_todos` over stdio with scanning and experimental writes
 disabled. Results reflect the existing ledger in `.liggare/ledger.sqlite` or the

@@ -1,0 +1,38 @@
+# Diarie Git extension
+
+An experiment, not published. Finds commits that say they complete a task that is still open.
+
+```sh
+diarie ready --extension git
+```
+
+```text
+Worth checking (1)
+  backlog/diarie-xyz is pending, but git c2d9e7721a says it is done: fix(store): report dropped fields
+```
+
+It reads "Closes", "Fixes" and "Completes" followed by one or more task IDs, anywhere in a commit
+message. An ID is the short one or `namespace/id`. A short ID that two sources share is
+reported, not guessed.
+
+A commit message is a claim, so this is only ever a hint. It never changes what is ready, what
+`--strict` refuses, or the exit code of a run that worked. A task that was updated after the day
+of the commit is left out, since someone has looked at it since. So is a reverted commit.
+
+## Limits
+
+* Abbreviated IDs are not understood: "Closes task-a, -b" finds only `task-a`.
+* It reads the latest 5,000 commits. That, or a shallow clone, is reported as partial.
+* Work that no commit mentions stays unseen.
+* `EGIT` is reported when there is no repository, no `git`, or a history that cannot be read.
+
+## Untrusted repositories
+
+This runs `git log`, and Git obeys the `.git/config` of the repository it is in. The extension
+turns off signature checks, lazy fetching, replaced objects, optional locks and the pager, and
+drops inherited `GIT_*` variables. Git's own advice still holds: do not run Git commands in a
+`.git` directory that someone else made. Cloning is safe, since a clone gets its own config.
+Unpacking an archive that contains a `.git` is not.
+
+See the [extension experiments](../../lib/extensions/EXPERIMENTS.md) for what it is meant to
+prove and when to delete it.

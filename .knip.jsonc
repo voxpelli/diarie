@@ -19,8 +19,8 @@
   // - `@voxpelli/ast-grep-rules` — referenced as a FILESYSTEM PATH in sgconfig.yml's `ruleDirs`
   //   (`node_modules/@voxpelli/ast-grep-rules/rules`). knip has no ast-grep plugin, so nothing
   //   parses that file. Permanent unless knip gains one.
-  // - `diarie-liggare` — the workspace package, imported by the tests through the workspace link.
-  //   Listing it, even under devDependencies, makes a cycle with its peer on `diarie`, and
+  // - `diarie-liggare` — a workspace package, imported by the tests through the workspace link.
+  //   (`diarie-git` is only ever named on a command line, so knip never sees it.) Listing it, even under devDependencies, makes a cycle with its peer on `diarie`, and
   //   release-please then refuses to release either package. PERMANENT while both live here.
   "ignoreDependencies": [
     "@voxpelli/generate-favicon",

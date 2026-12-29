@@ -76,10 +76,22 @@ returns any of:
 * `messages`, plain text shown beside the answer;
 * `due`, reminders with a file and line;
 * `coverage`, in the same form as a source. Partial coverage is shown and makes `ready --strict`
-  refuse.
+  refuse, unless all the extension brings is evidence;
+* `observations`, evidence that a task is further along than its status says.
 
 Nothing it returns can change what is ready. Optional `how()` and `lintTasks()` methods explain
 the extension and add to `validate`.
+
+### Evidence
+
+An observation with the role `evidence` is `about` the key of a declared task, and claims that
+something `completes` it. Its location is a file, or a `revision` for what the project's history
+says. Its `date` is the day it was said.
+
+The extension says what it found and does not judge. Diarie compares it with the task, and shows
+it under "Worth checking" when the task is still open and has not been updated after that day. A
+checked checklist item `about` an open task is shown the same way. Evidence about a task that no
+source declares is an error in the extension. The keys to use are in the `facts` it is given.
 
 ## Failures and time
 

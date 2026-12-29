@@ -75,6 +75,30 @@ export interface ChecklistObservation {
 
 export type ObservationFact = ChecklistObservation;
 
+/** A state of the project's history, for what has no place in its files. */
+export interface RevisionLocation {
+  revision: string
+}
+
+export interface EvidencePayload {
+  /** What is said about the task. It is a claim, and Diarie only shows it. */
+  claim: 'completes'
+  title: string
+  /** The day it was said, as `YYYY-MM-DD`. A task updated after it has been looked at since. */
+  date?: string | undefined
+}
+
+/** Something a contributor found that says a declared task is further along than its status. */
+export interface EvidenceObservation {
+  kind: 'observation'
+  role: 'evidence'
+  /** Unique within one answer. */
+  nativeId: NativeId
+  about: FactKey
+  payload: EvidencePayload
+  at: SourceLocation | RevisionLocation
+}
+
 export interface DependencyRelation {
   kind: 'relation'
   relation: 'depends-on'
@@ -207,6 +231,8 @@ export interface ContributorOutput {
   coverage?: Coverage[] | undefined
   /** Plain text to show alongside the readiness result. */
   messages?: string[] | undefined
+  /** Evidence about declared tasks. Shown as worth checking, and never changes what is ready. */
+  observations?: EvidenceObservation[] | undefined
 }
 
 /** A frozen copy of what the sources stated. */

@@ -1,0 +1,206 @@
+/**
+ * Against real repositories, made for each test.
+ */
+
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { pathToFileURL } from 'node:url';
+import {
+  mkdirSync, mkdtempSync, rmSync, writeFileSync,
+} from 'node:fs';
+
+import extension from 'diarie-git';
+import { factNamespace } from 'diarie/extensions';
+import { checkExtension } from 'diarie/extensions/testing';
+
+/** @import { TestContext } from 'node:test' */
+/** @import { ContributorOutput, Fact } from 'diarie/extensions' */
+
+const IDENTITY = ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', '-c', 'init.defaultBranch=main'];
+
+/**
+ * @param {TestContext} t
+ * @returns {string}
+ */
+function directory (t) {
+  const root = mkdtempSync(join(tmpdir(), 'diarie-git-'));
+  t.after(() => rmSync(root, { force: true, recursive: true }));
+  return root;
+}
+
+/**
+ * @param {string} cwd
+ * @param {string[]} args
+ * @returns {string}
+ */
+function git (cwd, ...args) {
+  return execFileSync('git', [...IDENTITY, ...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+}
+
+/**
+ * @param {string} root
+ * @param {string} message
+ * @returns {string}
+ */
+function commit (root, message) {
+  // Through stdin, since the longest messages here are too long for an argument.
+  execFileSync('git', [...IDENTITY, 'commit', '--quiet', '--allow-empty', '--cleanup=verbatim', '-F', '-'], { cwd: root, input: message });
+  return git(root, 'rev-parse', 'HEAD');
+}
+
+/**
+ * @param {TestContext} t
+ * @param {string[]} messages
+ * @returns {{root:string,hashes:string[]}}
+ */
+function repository (t, ...messages) {
+  const root = directory(t);
+  git(root, 'init', '--quiet');
+  return { root, hashes: messages.map(message => commit(root, message)) };
+}
+
+/**
+ * @param {string[]} ids As `namespace/id`.
+ * @returns {Fact[]}
+ */
+function tasks (...ids) {
+  return ids.map(full => {
+    const [namespace = '', id = ''] = full.split('/');
+    return {
+      kind: 'declaration',
+      entity: 'task',
+      key: { namespace: factNamespace(namespace), id },
+      payload: { status: 'pending', type: 'task' },
+      at: { file: 'tasks.yml' },
+    };
+  });
+}
+
+/**
+ * @param {string} root
+ * @param {Fact[]} [facts]
+ * @returns {Promise<ContributorOutput>}
+ */
+function contribute (root, facts = tasks('a/T-1', 'a/T-2', 'b/T-3')) {
+  return extension.contribute({
+    root, facts, items: [], sources: [], tasks: [], signal: new AbortController().signal,
+  });
+}
+
+/**
+ * @param {string} root
+ * @param {Fact[]} [facts]
+ * @returns {Promise<string[]>}
+ */
+async function claimed (root, facts) {
+  const { observations = [] } = await contribute(root, facts);
+  return observations.map(({ about }) => `${about.namespace}/${about.id}`);
+}
+
+test('keeps to the extension contract', async t => {
+  const { root } = repository(t, 'Closes T-1');
+  assert.deepEqual(await checkExtension(extension, { root, facts: tasks('a/T-1') }), []);
+});
+
+test('finds what a commit says it completes, and where it says so', async t => {
+  const { hashes: [hash], root } = repository(t, 'feat: a thing\n\nWork.\n\nCloses T-1');
+  const { coverage, observations = [] } = await contribute(root);
+  assert.equal(coverage?.[0]?.state, 'complete');
+  assert.deepEqual(observations.map(({ at }) => at), [{ revision: hash }]);
+  assert.equal(observations[0]?.payload.title, 'feat: a thing');
+  assert.match(observations[0]?.payload.date ?? '', /^\d{4}-\d\d-\d\d$/);
+});
+
+test('reads every form it promises, and nothing else', async t => {
+  for (const [message, expected] of /** @type {const} */ ([
+    ['Closes T-1', ['a/T-1']],
+    ['fixes: `T-1`.', ['a/T-1']],
+    ['Completes a/T-1, T-2 and b/T-3', ['a/T-1', 'a/T-2', 'b/T-3']],
+    ['Closes T-1,\nT-2, and T-3.', ['a/T-1', 'a/T-2', 'b/T-3']],
+    ['x\n\nFixes: T-1\nCloses: T-1', ['a/T-1']],
+    ['Closes T-1 & T-2', ['a/T-1', 'a/T-2']],
+    ['Closes T-9', []],
+    ['Closes t-1', []],
+    ['Closes a/T-3', []],
+    ['Closes #1', []],
+    ['See T-1. Encloses T-1. Closes the gap in T-1', []],
+    ['Closes', []],
+    ['', []],
+  ])) {
+    const { root } = repository(t);
+    git(root, 'commit', '--allow-empty', '--allow-empty-message', '--cleanup=verbatim', '-m', message);
+    assert.deepEqual(await claimed(root), expected, JSON.stringify(message));
+  }
+});
+
+test('a short ID that two sources share is reported, not guessed', async t => {
+  const { root } = repository(t, 'Closes T-1', 'Closes b/T-1');
+  const facts = tasks('a/T-1', 'b/T-1');
+  assert.deepEqual(await claimed(root, facts), ['b/T-1']);
+  const { messages = [] } = await contribute(root, facts);
+  assert.match(messages.join('\n'), /completes T-1, which could be a\/T-1 or b\/T-1/);
+});
+
+test('a reverted commit says nothing, until the revert is undone', async t => {
+  const { hashes: [first = ''], root } = repository(t, 'Closes T-1');
+  const revert = commit(root, `Revert "Closes T-1"\n\nThis reverts commit ${first}.`);
+  assert.deepEqual(await claimed(root), []);
+  commit(root, `Reapply "Closes T-1"\n\nThis reverts commit ${revert}.`);
+  const { observations = [] } = await contribute(root);
+  assert.deepEqual(observations.map(({ at }) => at), [{ revision: first }]);
+});
+
+test('a hostile message is only text', async t => {
+  const { root } = repository(
+    t,
+    '--output=/tmp/x $(touch pwned) `id`; Closes T-1\u001B[2J\n\nCloses ../../etc/passwd, __proto__, constructor, toString',
+    `Closes ${'a'.repeat(200_000)}`,
+    `Closes ${'a, '.repeat(50_000)}!`
+  );
+  const start = performance.now();
+  assert.deepEqual(await claimed(root), ['a/T-1']);
+  assert.ok(performance.now() - start < 5000, 'a long message must not stall it');
+});
+
+test('says when it could not see all of the history', async t => {
+  const { root } = repository(t, 'Closes T-1', 'Closes T-2');
+  const clone = join(directory(t), 'clone');
+  git(root, 'clone', '--quiet', '--depth=1', pathToFileURL(root).href, clone);
+  const { coverage, observations } = await contribute(clone);
+  assert.deepEqual([coverage?.[0]?.state, observations?.length], ['partial', 1]);
+});
+
+test('a repository without commits is empty, but one that cannot be read is an error', async t => {
+  const { root } = repository(t);
+  const { coverage, observations } = await contribute(root);
+  assert.deepEqual([coverage?.[0]?.state, observations], ['complete', []]);
+
+  await assert.rejects(contribute(directory(t)), { code: 'EGIT', message: /not a git repository/ });
+
+  for (const [file, content] of /** @type {const} */ ([
+    ['HEAD', `${'1'.repeat(40)}\n`], ['refs/heads/main', `${'1'.repeat(40)}\n`], ['refs/heads/main', 'garbage\n'],
+  ])) {
+    const broken = repository(t, 'Closes T-1').root;
+    writeFileSync(join(broken, '.git', file), content);
+    await assert.rejects(contribute(broken), { code: 'EGIT' }, `${file}: ${content}`);
+  }
+
+  const { PATH } = process.env;
+  t.after(() => { process.env['PATH'] = PATH; });
+  process.env['PATH'] = root;
+  await assert.rejects(contribute(root), { code: 'EGIT', message: /git/ });
+});
+
+test('works in a worktree, a subfolder and on a detached HEAD, whatever GIT_DIR says', async t => {
+  const { root } = repository(t, 'Closes T-1');
+  const worktree = join(directory(t), 'tree');
+  git(root, 'worktree', 'add', '--quiet', '--detach', worktree);
+  mkdirSync(join(root, 'sub'));
+  const other = repository(t, 'Closes T-2').root;
+  t.after(() => { delete process.env['GIT_DIR']; });
+  process.env['GIT_DIR'] = join(other, '.git');
+  for (const dir of [root, worktree, join(root, 'sub')]) assert.deepEqual(await claimed(dir), ['a/T-1'], dir);
+});

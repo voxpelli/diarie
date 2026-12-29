@@ -1,4 +1,4 @@
-import type { Coverage, SourcePlugin } from 'diarie/extensions';
+import type { Coverage, HowDescription, SourcePlugin } from 'diarie/extensions';
 
 export type DueRequest = {
   name: 'due_todos'
@@ -27,7 +27,9 @@ export declare function readDueResult (
   client: { callTool: (request: DueRequest) => Promise<unknown> },
 ): Promise<{ reminders: Reminder[], coverage: 'complete' | 'partial' }>;
 
-declare const liggare: SourcePlugin & {
+/** Both a source and a contributor, so its methods ask only for what both are given. */
+declare const liggare: Omit<SourcePlugin, 'how'> & {
+  how(context: { root: string }): HowDescription
   contribute(context: {
     root: string
     version?: string | undefined

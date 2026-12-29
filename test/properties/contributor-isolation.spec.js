@@ -33,7 +33,9 @@ test('whatever a contributor answers, the same work is ready', async () => {
   await fc.assert(fc.asyncProperty(
     fc.oneof(
       fc.anything(),
-      fc.record({ due: fc.anything(), coverage: fc.anything(), messages: fc.anything(), error: fc.anything() }, { requiredKeys: [] })
+      fc.record({
+        due: fc.anything(), coverage: fc.anything(), messages: fc.anything(), observations: fc.anything(), error: fc.anything(),
+      }, { requiredKeys: [] })
     ),
     async output => {
       const extension = { name: 'any', contribute: async () => ({}) };
