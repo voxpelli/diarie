@@ -12,7 +12,7 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
-  mkdirSync, mkdtempSync, rmSync, writeFileSync,
+  mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync,
 } from 'node:fs';
 
 import { lintProject, loadProject } from 'diarie';
@@ -161,6 +161,17 @@ const relate = (relation, from, to) => ({
   kind: 'relation', relation, from: { namespace: 'n', id: from }, to: { namespace: 'n', id: to }, at,
 });
 
+/**
+ * @param {string} unit
+ * @returns {unknown}
+ */
+const observe = unit => ({
+  kind: 'observation',
+  role: 'checklist',
+  nativeId: unit,
+  payload: { title: unit, checked: false, headings: [], links: [], issueRefs: [] },
+  at: { file: 'a.md', start: 500, end: 501, unit },
+});
 test('validate sees what only shows once sources are combined', async () => {
   const cases = /** @type {const} */ ([
     [/duplicate declaration/, [source('one', [declare('A')]), source('two', [declare('A')])]],
@@ -179,6 +190,65 @@ test('validate sees what only shows once sources are combined', async () => {
     assert.match(project.validation.errors.join('\n'), expected);
     const report = await lintProject(options);
     assert.match(report.errors.join('\n'), expected);
+  }
+});
+
+test('a cycle inside one custom source is reported', async () => {
+  const cyclic = source('one', [
+    declare('A'), declare('B'), declare('C'),
+    relate('depends-on', 'A', 'B'), relate('depends-on', 'B', 'A'), relate('depends-on', 'C', 'A'),
+  ]);
+  const options = { root: tmpdir(), sources: [cyclic], extensions: [] };
+  const project = await loadProject(options);
+  assert.match(project.validation.errors.join('\n'), /graph cycle involving declaration "n\/[AB]"/);
+  const report = await lintProject(options);
+  assert.match(report.errors.join('\n'), /graph cycle/);
+});
+
+test('a cycle Diarium already reported is not reported twice, and does not hide another', async t => {
+  const root = store(t, {
+    'tasks/tasks-a.yml': 'tasks:\n' +
+      '  - {id: A, title: A, status: pending, type: task, deps: [B]}\n' +
+      '  - {id: B, title: B, status: pending, type: task, deps: [A]}\n',
+  });
+  const alone = await lintProject({ root, extensions: [] });
+  assert.equal(alone.errors.filter(error => /cycle/.test(error)).length, 1);
+  const other = source('one', [declare('X'), declare('Y'), relate('depends-on', 'X', 'Y'), relate('depends-on', 'Y', 'X')]);
+  const both = await lintProject({ root, sources: ['diarium', other], extensions: [] });
+  assert.equal(both.errors.filter(error => /cycle/.test(error)).length, 2);
+});
+
+test('a long dependency chain is not a cycle and does not exhaust the stack', async () => {
+  const ids = Array.from({ length: 20_000 }, (_, i) => `T${i}`);
+  const chain = source('one', [
+    ...ids.map(id => declare(id)),
+    ...ids.slice(1).map((id, i) => relate('depends-on', ids[i] ?? '', id)),
+  ]);
+  const report = await lintProject({ root: tmpdir(), sources: [chain], extensions: [] });
+  assert.deepEqual(report.errors, []);
+});
+
+test('an offset span gives no line, rather than a wrong one', async () => {
+  const project = await loadProject({
+    root: tmpdir(), sources: [source('one', ['utf8', 'utf16', 'line'].map(unit => observe(unit)))], extensions: [],
+  });
+  assert.deepEqual(project.items.map(item => item.source), [{ file: 'a.md' }, { file: 'a.md' }, { file: 'a.md', line: 500 }]);
+  const { checklistLines } = await import('../lib/source-links.js');
+  assert.match(checklistLines(tmpdir(), project.items).join('\n'), /utf8 \u2014 a\.md\n/);
+});
+
+test('a path that cannot be inspected is EREAD with a JSON answer', t => {
+  const root = store(t, {});
+  const loop = join(root, 'loop');
+  try {
+    symlinkSync('loop', loop);
+  } catch {
+    return t.skip('no symlinks here');
+  }
+  for (const command of ['ready', 'stats', 'validate', 'how']) {
+    const result = run(loop, command, '--json');
+    assert.equal(result.status, 1, command);
+    assert.equal(JSON.parse(result.stdout).code, 'EREAD', command);
   }
 });
 

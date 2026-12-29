@@ -33,7 +33,8 @@ Protocol 1 has a discriminated `Fact` union:
 * `relation` has an explicit semantic. `depends-on` and `contains` affect validated
   graph readiness; `links-to` is navigation only.
 
-Every fact carries a source span. A provider must preserve conflicting assertions and
+Every fact carries a source span. Use the `line` unit where you can: Diarie links to the
+line of a `line` span, and only to the file for a `utf8` or `utf16` offset. A provider must preserve conflicting assertions and
 their locations; later source order is never a conflict-resolution policy. Diarie reports a
 second, different parent for the same child. Do not derive
 a durable key from a title, heading, file/line location, or provider-local observation ID.
