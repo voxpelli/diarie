@@ -231,7 +231,7 @@ async function check (source, ref, url) {
 // contain" (parse for that — see the top of this file) but "does this exact
 // sentence still hold". The match is guarded, so a reworded footer fails loudly
 // rather than skipping the check.
-const CLAIM = /one HTML file and one stylesheet — (\d+) KiB together/;
+const CLAIM = /one HTML file, one stylesheet and one external script — (\d+) KiB together/;
 
 async function checkStatedSize () {
   const page = await readFile(new URL('index.html', DIST), 'utf8');
@@ -242,7 +242,7 @@ async function checkStatedSize () {
     return;
   }
 
-  const sizes = await Promise.all(['index.html', 'tokens.css'].map(async name => {
+  const sizes = await Promise.all(['index.html', 'tokens.css', 'scroll-code.js'].map(async name => {
     const info = await stat(new URL(name, DIST));
     return info.size;
   }));
@@ -251,7 +251,7 @@ async function checkStatedSize () {
   const actual = Math.round(bytes / 1024);
   const stated = Number(claim[1]);
   if (stated !== actual) {
-    problems.push(`index.html claims ${stated} KiB; index.html + tokens.css measure ${actual} KiB ` +
+    problems.push(`index.html claims ${stated} KiB; index.html + tokens.css + scroll-code.js measure ${actual} KiB ` +
       `(${bytes} B). The footer offers this number as checkable — so it has to be checked.`);
   }
 }

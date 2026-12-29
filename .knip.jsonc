@@ -2,9 +2,9 @@
   "$schema": "https://unpkg.com/knip@5/schema.json",
 
   "workspaces": {
-    // The built-in modules are imported at runtime by plugin-importer.
+    // The built-in modules are imported at runtime by plugin-importer. HTML loads scroll-code.js.
     ".": {
-      "entry": ["lib/extensions/*/index.js"],
+      "entry": ["lib/extensions/*/index.js", "brand/scroll-code.js"],
       "project": ["lib/**/*.js", "brand/*.js"]
     },
     "packages/*": {}

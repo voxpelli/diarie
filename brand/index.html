@@ -210,7 +210,7 @@ h1{
 .code p{font-size:.95rem;color:var(--lavendel)}
 .term{
   background:var(--yta-2);border:var(--hallinje) solid var(--kant);border-radius:6px;
-  padding:1.1rem 1.25rem;font-size:.875rem;line-height:1.7;overflow-x:auto;letter-spacing:0;
+  padding:1.1rem 1.25rem;font-size:.875rem;line-height:1.7;letter-spacing:0;
 }
 p+.term,p+.codes{margin-top:1.5rem}
 /* the inverse relationship, previously three inline margins */
@@ -378,6 +378,10 @@ footer .fine a{padding:.45rem .1rem}
 @media (forced-colors: active){
   body::after,.env{display:none}
 }
+.term pre{overflow-x:auto}
+.term figcaption{font-size:.875rem;line-height:1.45;margin-bottom:.65rem;color:var(--lavendel)}
+.term pre:focus-visible{outline:2px solid var(--fosfor);outline-offset:3px}
+.sheet pre:focus-visible{outline:2px solid var(--hektograf-mork);outline-offset:3px}
 @media print{
   :root{--korn:0}
   body{background:var(--print-ground);color:#171126;padding:0}
@@ -387,7 +391,7 @@ footer .fine a{padding:.45rem .1rem}
   h1,h2,.tagline{color:#171126}
   .muted,.dim,.facts p,.qa p,.aud p,.code p,.type p,.cmds dt,.cmds dd{color:#3a3060}
   .term{background:#f2ecdd;color:#171126;border:var(--hallinje) solid var(--print-rule)}
-  .term .c,.term .g,.term .k,.term .a,.term .r{color:#171126}
+  .term figcaption,.term .c,.term .g,.term .k,.term .a,.term .r{color:#171126}
   .code,.type,.aud>div{border:var(--hallinje) solid var(--print-rule);background:var(--print-ground)}
   a{color:#171126}
   .lineage a::after,footer a::after{content:" (" attr(href) ")";font-size:.75em;color:var(--print-muted)}
@@ -427,6 +431,7 @@ footer .fine a{padding:.45rem .1rem}
   }catch(e){}
 })();
 </script>
+<script defer src="scroll-code.js"></script>
 </head>
 <body>
 
@@ -526,8 +531,9 @@ footer .fine a{padding:.45rem .1rem}
             become the thing you cannot leave.</p>
           </div>
         </div>
-        <div class="term wrapped" role="img" tabindex="0" aria-label="Terminal: diarie ready lists two workable tasks, each with its file, id and priority; diarie stats reports 7 tasks — 2 ready, 3 blocked, 1 stale claim — then breaks the store down by status, priority and type">
-<pre><span class="c">$</span> <span class="g">diarie ready</span>
+        <figure class="term wrapped">
+<figcaption id="example-graph">Ready tasks and graph totals</figcaption>
+<pre role="region" aria-labelledby="example-graph" tabindex="0"><span class="c">$</span> <span class="g">diarie ready</span>
   <span class="g">backlog/proj-auth</span>  <span class="c">[high]</span> <span class="k">Add session auth</span>
   <span class="g">backlog/proj-parser</span>  <span class="c">[medium]</span> <span class="k">Harden YAML reader</span>
 
@@ -536,7 +542,7 @@ footer .fine a{padding:.45rem .1rem}
 <span class="c">status: pending=5 in_progress=1 completed=1</span>
 <span class="c">priority: high=3 medium=2 low=2</span>
 <span class="c">type: task=7</span></pre>
-        </div>
+</figure>
       </div>
     </div>
   </section>
@@ -558,8 +564,9 @@ footer .fine a{padding:.45rem .1rem}
           <p class="muted"><code>diarie how</code> shows what a checklist leaves
           out, such as prose and tables, with examples by file and line.</p>
         </div>
-        <div class="term wrapped" role="img" tabindex="0" aria-label="Terminal: diarie ready lists three unchecked boxes from ROADMAP.md, grouped by heading, each with its line; diarie stats counts 4 items — 3 open candidates, 1 checked">
-<pre><span class="c">$</span> <span class="g">diarie ready</span>
+        <figure class="term wrapped">
+<figcaption id="example-roadmap">Open candidates by roadmap section</figcaption>
+<pre role="region" aria-labelledby="example-roadmap" tabindex="0"><span class="c">$</span> <span class="g">diarie ready</span>
 <span class="k">Open candidates (3)</span>
 
 <span class="k">ROADMAP.md — Roadmap / Next</span>
@@ -573,7 +580,7 @@ footer .fine a{padding:.45rem .1rem}
 <span class="c">total 4</span>  <span class="g">open candidates 3</span>  <span class="c">checked 1</span>
   <span class="g">2 open</span>  <span class="c">1 checked  ROADMAP.md:6 — Roadmap / Next</span>
   <span class="g">1 open</span>  <span class="c">0 checked  ROADMAP.md:11 — Roadmap / Later</span></pre>
-        </div>
+</figure>
       </div>
     </div>
   </section>
@@ -636,8 +643,8 @@ footer .fine a{padding:.45rem .1rem}
           look ready. Diarie names the ignored field and
           <code>diarie ready --strict</code> exits 2.</p>
         </div>
-        <div class="sheet">
-<pre><span class="y-k">tasks:</span>
+        <figure class="sheet">
+<pre role="region" aria-labelledby="example-task" tabindex="0"><span class="y-k">tasks:</span>
   - <span class="y-k">id:</span> proj-auth
     <span class="y-k">title:</span> Add session auth
     <span class="y-hl"><span class="y-k">status:</span> in_progress</span>   <span class="y-c"># ← the claim</span>
@@ -645,14 +652,14 @@ footer .fine a{padding:.45rem .1rem}
     <span class="y-k">type:</span> task
     <span class="y-k">priority:</span> high
     <span class="y-k">deps:</span> [proj-session]  <span class="y-c"># blocked until done</span></pre>
-          <div class="sheet-label">
+          <figcaption class="sheet-label" id="example-task">
             <div class="cat">
               <span>specimen · tasks-backlog.yml</span>
               <span>coll. your repo, det. your editor</span>
             </div>
             <svg class="granskad" aria-hidden="true" width="97" height="36" viewBox="-7 -6 97 36" overflow="visible"><g transform="rotate(-7 42 12)"><rect x="0" y="0" width="83" height="24" rx="3" fill="none" stroke="var(--st-line)" stroke-width="1.5" stroke-dasharray="4.5 3.5"/><path fill="var(--st-text)" transform="translate(9,16.5)" d="M3.4 2.5Q2.4 2.5 1.7 2.1Q1.1 1.6 0.9 0.7H1.9Q2.2 1.7 3.4 1.7Q4.3 1.7 4.7 1.2Q5.1 0.7 5.1 -0.5V-0.9Q4.9 -0.3 4.4 -0.1Q3.9 0.2 3.3 0.2Q2.4 0.2 1.9 -0.2Q1.3 -0.6 1.0 -1.4Q0.7 -2.1 0.7 -3.0Q0.7 -3.9 1.0 -4.6Q1.3 -5.4 1.9 -5.8Q2.4 -6.2 3.3 -6.2Q4.5 -6.2 5.2 -5.3V-6.0H6.1V-1.0Q6.1 0.3 5.9 0.9Q5.6 1.7 5.0 2.1Q4.4 2.5 3.4 2.5ZM3.5 -0.7Q4.1 -0.7 4.5 -1.0Q4.8 -1.4 5.0 -1.9Q5.2 -2.4 5.2 -3.0Q5.2 -3.6 5.0 -4.1Q4.8 -4.6 4.4 -5.0Q4.1 -5.3 3.5 -5.3Q2.9 -5.3 2.5 -5.0Q2.1 -4.7 1.9 -4.2Q1.7 -3.7 1.7 -3.0Q1.7 -2.4 1.9 -1.9Q2.1 -1.3 2.5 -1.0Q2.9 -0.7 3.5 -0.7Z M9.7 0.0V-6.0H10.6V-4.7Q10.9 -5.4 11.4 -5.8Q12.0 -6.2 12.7 -6.2Q13.8 -6.2 14.3 -5.7Q14.9 -5.1 14.9 -4.2H14.0Q13.9 -4.8 13.6 -5.1Q13.2 -5.4 12.6 -5.4Q12.0 -5.4 11.6 -5.0Q11.1 -4.7 10.9 -4.2Q10.6 -3.6 10.6 -2.9V0.0Z M23.1 -0.6V0.1Q22.7 0.2 22.5 0.2Q21.5 0.2 21.4 -0.7Q20.9 -0.2 20.4 -0.0Q19.9 0.2 19.4 0.2Q18.5 0.2 17.9 -0.3Q17.4 -0.7 17.4 -1.6Q17.4 -2.2 17.7 -2.6Q17.9 -2.9 18.3 -3.1Q18.7 -3.3 19.0 -3.4Q19.2 -3.4 19.5 -3.4Q19.9 -3.5 20.4 -3.6Q21.0 -3.6 21.2 -3.8Q21.4 -3.9 21.4 -4.2V-4.4Q21.4 -5.3 20.0 -5.3Q19.4 -5.3 19.0 -5.1Q18.7 -4.8 18.6 -4.2H17.7Q17.7 -5.3 18.3 -5.7Q19.0 -6.2 20.1 -6.2Q21.2 -6.2 21.8 -5.8Q22.3 -5.4 22.3 -4.6V-1.1Q22.3 -0.6 22.9 -0.6Q22.9 -0.6 23.1 -0.6ZM21.4 -2.1V-3.0Q21.1 -2.9 20.7 -2.8Q20.2 -2.7 19.8 -2.7Q19.2 -2.6 18.8 -2.4Q18.4 -2.2 18.4 -1.6Q18.4 -1.1 18.7 -0.9Q19.0 -0.6 19.6 -0.6Q20.0 -0.6 20.4 -0.8Q20.8 -1.0 21.1 -1.3Q21.4 -1.7 21.4 -2.1Z M25.9 0.0V-6.0H26.8V-5.0Q27.2 -5.6 27.6 -5.9Q28.1 -6.2 28.8 -6.2Q29.3 -6.2 29.8 -6.0Q30.2 -5.8 30.5 -5.5Q30.7 -5.1 30.7 -4.6V0.0H29.8V-4.2Q29.8 -4.8 29.4 -5.1Q29.0 -5.4 28.5 -5.4Q28.0 -5.4 27.6 -5.1Q27.3 -4.8 27.1 -4.4Q26.9 -3.9 26.9 -3.4V0.0Z M38.8 -4.4H37.8Q37.8 -4.8 37.4 -5.1Q37.1 -5.4 36.6 -5.4Q36.0 -5.4 35.6 -5.1Q35.3 -4.9 35.3 -4.5Q35.3 -4.2 35.5 -4.0Q35.7 -3.8 36.1 -3.6L37.5 -3.3Q38.3 -3.1 38.6 -2.7Q39.0 -2.3 39.0 -1.7Q39.0 -0.8 38.4 -0.3Q37.7 0.2 36.6 0.2Q34.2 0.2 34.1 -1.8H35.2Q35.2 -1.2 35.6 -0.9Q36.0 -0.6 36.6 -0.6Q37.3 -0.6 37.7 -0.9Q38.1 -1.1 38.1 -1.5Q38.1 -1.9 37.8 -2.1Q37.6 -2.3 37.1 -2.4L35.9 -2.8Q35.1 -3.0 34.7 -3.4Q34.3 -3.7 34.3 -4.4Q34.3 -5.2 34.9 -5.7Q35.5 -6.2 36.6 -6.2Q37.7 -6.2 38.2 -5.7Q38.8 -5.2 38.8 -4.4Z M43.8 0.0H42.9V-8.4H43.8V-3.5L46.4 -6.0H47.6L45.4 -3.9L48.0 0.0H46.8L44.7 -3.2L43.8 -2.3Z M56.1 -0.6V0.1Q55.7 0.2 55.5 0.2Q54.5 0.2 54.4 -0.7Q53.9 -0.2 53.5 -0.0Q53.0 0.2 52.4 0.2Q51.5 0.2 51.0 -0.3Q50.4 -0.7 50.4 -1.6Q50.4 -2.2 50.7 -2.6Q51.0 -2.9 51.3 -3.1Q51.7 -3.3 52.1 -3.4Q52.2 -3.4 52.6 -3.4Q52.9 -3.5 53.4 -3.6Q54.0 -3.6 54.2 -3.8Q54.4 -3.9 54.4 -4.2V-4.4Q54.4 -5.3 53.0 -5.3Q52.4 -5.3 52.0 -5.1Q51.7 -4.8 51.6 -4.2H50.7Q50.7 -5.3 51.4 -5.7Q52.0 -6.2 53.1 -6.2Q54.2 -6.2 54.8 -5.8Q55.4 -5.4 55.4 -4.6V-1.1Q55.4 -0.6 55.9 -0.6Q56.0 -0.6 56.1 -0.6ZM54.4 -2.1V-3.0Q54.1 -2.9 53.7 -2.8Q53.2 -2.7 52.9 -2.7Q52.2 -2.6 51.8 -2.4Q51.4 -2.2 51.4 -1.6Q51.4 -1.1 51.7 -0.9Q52.1 -0.6 52.6 -0.6Q53.1 -0.6 53.5 -0.8Q53.9 -1.0 54.2 -1.3Q54.4 -1.7 54.4 -2.1Z M63.0 -8.4H63.9V0.0H63.1V-0.9Q62.3 0.2 61.1 0.2Q60.2 0.2 59.7 -0.2Q59.1 -0.7 58.8 -1.4Q58.5 -2.2 58.5 -3.1Q58.5 -3.9 58.8 -4.7Q59.1 -5.4 59.7 -5.8Q60.2 -6.2 61.1 -6.2Q62.3 -6.2 63.0 -5.3ZM61.3 -5.3Q60.7 -5.3 60.3 -5.0Q59.9 -4.7 59.7 -4.2Q59.5 -3.7 59.5 -3.0Q59.5 -2.4 59.7 -1.9Q59.9 -1.3 60.3 -1.0Q60.7 -0.7 61.3 -0.7Q61.9 -0.7 62.2 -1.0Q62.6 -1.4 62.8 -1.9Q63.0 -2.4 63.0 -3.0Q63.0 -3.6 62.8 -4.1Q62.6 -4.6 62.2 -5.0Q61.9 -5.3 61.3 -5.3Z"/></g></svg>
-          </div>
-        </div>
+          </figcaption>
+        </figure>
       </div>
     </div>
   </section>
@@ -668,12 +675,13 @@ footer .fine a{padding:.45rem .1rem}
       posture. Which one exists on disk <em>is</em> the choice:
       no config key, no environment variable, nothing to resolve before the store can be
       found.</p>
-      <div class="term wrapped" role="img" tabindex="0" aria-label="Terminal: diarie init writes a visible store, --dotted writes the quiet one, and git mv flips between them at any time">
-<pre><span class="c">$</span> <span class="g">diarie init</span>              <span class="c"># diarium/   — on the shelf</span>
+      <figure class="term wrapped">
+<figcaption id="example-init">Create or rename a task store</figcaption>
+<pre role="region" aria-labelledby="example-init" tabindex="0"><span class="c">$</span> <span class="g">diarie init</span>              <span class="c"># diarium/   — on the shelf</span>
 <span class="c">$</span> <span class="g">diarie init --dotted</span>     <span class="c"># .diarium/  — in the reading room</span>
 
 <span class="c">$</span> <span class="g">git mv diarium .diarium</span>  <span class="c"># change your mind, any day</span></pre>
-      </div>
+</figure>
       <p class="muted measure">Exactly two forms, ever. Both at once is
       a hard error (<code>ETWOSTORES</code>) rather than a precedence rule — pick a winner
       silently and the loser becomes a file nobody reads and everybody keeps editing. A
@@ -695,8 +703,9 @@ footer .fine a{padding:.45rem .1rem}
       brings.</p>
       <p class="measure">Diarie points to the source and suggests edits for
       Diarium tasks. You decide what to change.</p>
-      <div class="term wrapped" role="img" tabindex="0" aria-label="Terminal: diarie reconcile finds one completed task that depends on an unfinished one, and prints the two edits that could settle it">
-<pre><span class="c">$</span> <span class="g">diarie reconcile</span>
+      <figure class="term wrapped">
+<figcaption id="example-reconcile">A completed task with an unfinished dependency</figcaption>
+<pre role="region" aria-labelledby="example-reconcile" tabindex="0"><span class="c">$</span> <span class="g">diarie reconcile</span>
 <span class="a">Disagrees (1)</span>
   <span class="g">backlog/proj-auth</span> <span class="k">is completed</span>
     <span class="k">but depends on backlog/proj-session, which is in_progress</span>
@@ -704,7 +713,7 @@ footer .fine a{padding:.45rem .1rem}
     <span class="c">If it did not need them:  diarium/tasks/tasks-backlog.yml, proj-auth, deps: remove backlog/proj-session</span>
 
 <span class="c">No additional evidence was compared. Select a source with --extension &lt;name&gt;.</span></pre>
-      </div>
+</figure>
       <p class="muted measure">If a task is rightly still open, say why in its
       <code>answered</code> field. That evidence is then settled. New evidence is raised
       again.</p>
@@ -716,12 +725,13 @@ footer .fine a{padding:.45rem .1rem}
       <h2>Some work is recorded elsewhere</h2>
       <p class="measure">In code comments. In another tracker. In the commits. An extension
       is an npm package that brings it in — as tasks, as information about them, or both.</p>
-      <div class="term wrapped" role="img" tabindex="0" aria-label="Terminal: --extension adds an extension, --only reads just one, --no-extensions ignores the config, and naming a file reads only that file">
-<pre><span class="c">$</span> <span class="g">diarie ready --extension foo</span>   <span class="c"># the package diarie-foo, as well</span>
+      <figure class="term wrapped">
+<figcaption id="example-selection">Select files and extensions</figcaption>
+<pre role="region" aria-labelledby="example-selection" tabindex="0"><span class="c">$</span> <span class="g">diarie ready --extension foo</span>   <span class="c"># the package diarie-foo, as well</span>
 <span class="c">$</span> <span class="g">diarie ready --only roadmap</span>    <span class="c"># this one and nothing else</span>
 <span class="c">$</span> <span class="g">diarie ready docs/plan.md</span>      <span class="c"># only this file</span>
 <span class="c">$</span> <span class="g">diarie ready --no-extensions</span>   <span class="c"># whatever the config says</span></pre>
-      </div>
+</figure>
       <div class="qa">
         <div>
           <h3>What can an extension change?</h3>
@@ -828,14 +838,15 @@ footer .fine a{padding:.45rem .1rem}
       <h2>A library with a bin</h2>
       <p class="measure">The pure functions are exported and fully typed — the same
       reader the CLI uses, importable wherever an agent or a script needs it.</p>
-      <div class="term" role="img" tabindex="0" aria-label="JavaScript: loading a mixed Diarie project">
-<pre><span class="k">import</span> { computeReady, loadProject } <span class="k">from</span> <span class="g">'diarie'</span>
+      <figure class="term">
+<figcaption id="example-library">Load a mixed project in JavaScript</figcaption>
+<pre role="region" aria-labelledby="example-library" tabindex="0"><span class="k">import</span> { computeReady, loadProject } <span class="k">from</span> <span class="g">'diarie'</span>
 
 <span class="k">const</span> project = <span class="k">await</span> loadProject({
   root: <span class="g">'/path/to/project'</span>,
 })
 <span class="k">const</span> { ready, blocked, needsAttention, candidates } = computeReady(project)</pre>
-      </div>
+</figure>
       <p class="muted measure">Check <code>project.validation.errors</code>
       and <code>project.warnings</code> before acting. A missing dependency
       puts a task in <code>needsAttention</code>. A row with no usable ID
@@ -872,15 +883,16 @@ footer .fine a{padding:.45rem .1rem}
       <p class="muted measure">One case gives you an answer and exit code 1: when an extension fails to add its
       information, the answer is on stdout with the error beside it. In JSON the error has the code <code>EEXTENSION</code>, or one of the extension's
       own, such as <code>ELIGGARE</code>.</p>
-      <div class="term wrapped" role="img" tabindex="0" aria-label="Terminal: a missing store returns an ENOSTORE JSON error naming the fix, and exit code 1">
-<pre><span class="c">$</span> <span class="g">diarie ready --json --root /tmp/not-a-project</span>
+      <figure class="term wrapped">
+<figcaption id="example-missing">Missing store error and exit code</figcaption>
+<pre role="region" aria-labelledby="example-missing" tabindex="0"><span class="c">$</span> <span class="g">diarie ready --json --root /tmp/not-a-project</span>
 {
   <span class="k">"error"</span>: <span class="r">"no diarium/ (dotted or not) or ROADMAP.md in /tmp/not-a-project — run `diarie init` there, or point --root somewhere else"</span>,
   <span class="k">"code"</span>: <span class="r">"ENOSTORE"</span>
 }
 <span class="c">$</span> <span class="g">echo $?</span>
 <span class="r">1</span></pre>
-      </div>
+</figure>
       <p class="muted measure">A missing store is an
       <strong>error</strong>, not an empty backlog — so a script can tell
       <em>“tracks its work elsewhere”</em> from <em>“has no work left.”</em>
@@ -945,7 +957,7 @@ footer .fine a{padding:.45rem .1rem}
   <div class="wrap">
     <div class="fine">
       MIT © <a href="https://kodfabrik.se/">Pelle Wessman</a> · human-directed, AI-built<br>
-      This page is one HTML file and one stylesheet — 68 KiB together — plus
+      This page is one HTML file, one stylesheet and one external script — 80 KiB together — plus
       three self-hosted fonts, cached once. No request leaves diarie.dev.
       View source.<br>
       <a href="https://tangled.org/voxpelli.com/diarie">tangled</a> ·

@@ -1,14 +1,8 @@
 /**
  * brand.spec.js — the gate for the transcripts on diarie.dev.
  *
- * `brand/index.html` is the marketing page, and it quotes the CLI: three terminal
- * blocks and one YAML specimen, all presented to a reader as *what diarie actually
- * prints*. Nothing verified them. AGENTS.md names the hole outright — "no gate can
- * catch a false claim in `brand/`" — and the hole had already been paid for: the page
- * once carried a PARAPHRASED `ENOSTORE` sentence that contradicted the one
- * the Diarium store error module emits, on the single error this whole tool exists to make
- * unmissable. A page that misquotes the founding defect's error message is worse than
- * a page that omits it.
+ * The page once paraphrased the ENOSTORE error. Readers need the exact
+ * output, including the message that tells them how to fix the problem.
  *
  * So this file closes it the only way that stays true: it does not compare the page
  * against a string a human typed here. It builds a throwaway store, spawns the real
@@ -39,6 +33,9 @@ import {
   existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
 } from 'node:fs';
 
+import { fromHtml } from 'hast-util-from-html';
+import { visit } from 'unist-util-visit';
+
 import { TRACKER_DIRS } from '../lib/extensions/diarium/schema.js';
 
 /** @import { TestContext } from 'node:test' */
@@ -57,7 +54,7 @@ const PKG = fileURLToPath(new URL('..', import.meta.url));
 /** The real CLI, invoked exactly as a reader of the page would invoke it. */
 const CLI = join(PKG, 'cli.js');
 /** diarie.dev. */
-const PAGE = join(PKG, 'brand', 'index.html');
+const pages = ['index.html', 'brand-book.html', 'foundations.html'];
 
 /**
  * The store behind the page's `ready` + `stats` transcript.
@@ -176,25 +173,56 @@ function run (argv, root) {
 }
 
 /** The page, read once. A missing page is a failure, never a skip. */
-const html = readFileSync(PAGE, 'utf8');
+const html = readFileSync(join(PKG, 'brand', 'index.html'), 'utf8');
 
 /**
- * Every `<pre>` block on the page, as the plain text a reader sees.
+ * Parse markup once, so attributes, nested highlighting, comments and HTML
+ * entities have the same meaning as on the page.
  *
- * The blocks are syntax-coloured with nested `<span>`s and the shell/JSON quoting is
- * entity-escaped, so both have to come off before anything can be compared. `&amp;`
- * is decoded LAST — decoding it first would turn a literal `&amp;lt;` into `<`.
- *
+ * @param {string} source
  * @returns {string[]}
  */
-function preBlocks () {
-  return [...html.matchAll(/<pre>([\s\S]*?)<\/pre>/g)].map(m => (m[1] ?? '')
-    .replaceAll(/<[^>]+>/g, '')
-    .replaceAll('&lt;', '<')
-    .replaceAll('&gt;', '>')
-    .replaceAll('&quot;', '"')
-    .replaceAll('&amp;', '&')
-    .trim());
+function preBlocks (source) {
+  /** @type {string[]} */
+  const blocks = [];
+  visit(fromHtml(source), 'element', node => {
+    if (node.tagName !== 'pre') return;
+    let text = '';
+    visit(node, 'text', child => { text += child.value; });
+    blocks.push(text.trim());
+  });
+  return blocks;
+}
+
+const transcripts = preBlocks(html);
+
+it('reads attributed blocks and text nodes, ignoring examples in comments', () => {
+  const sample = '<!-- <pre>ignore</pre> --><pre tabindex="0"><span>&amp;lt;</span> &lt;x&gt; &#x26; &#39;</pre>';
+  assert.deepEqual(preBlocks(sample), ["&lt; <x> & '"]);
+});
+
+for (const name of pages) {
+  it(`${name} exposes the text of each code sample to assistive technology`, () => {
+    const tree = fromHtml(readFileSync(join(PKG, 'brand', name), 'utf8'));
+    let blocks = 0;
+    visit(tree, 'element', (node, _, parent) => {
+      if (node.tagName === 'pre') {
+        blocks++;
+        assert.ok(parent?.type === 'element' && parent.tagName === 'figure');
+        const caption = parent.children.find(child => child.type === 'element' && child.tagName === 'figcaption');
+        assert.ok(caption?.type === 'element' && caption.properties['id']);
+        assert.deepEqual(node.properties['ariaLabelledBy'], [caption.properties['id']]);
+        assert.equal(node.properties['role'], 'region');
+        assert.equal(node.properties['tabIndex'], 0);
+        assert.equal(parent.properties['tabIndex'], undefined);
+      }
+      if (node.properties['role'] !== 'img') return;
+      visit(node, 'element', child => {
+        assert.ok(!['pre', 'code'].includes(child.tagName), `role="img" hides ${child.tagName} at line ${child.position?.start.line}`);
+      });
+    });
+    assert.ok(blocks, `no code samples in ${name}`);
+  });
 }
 
 /**
@@ -206,7 +234,7 @@ function preBlocks () {
  * @param {string} needle
  * @returns {string | undefined}
  */
-const blockQuoting = (needle) => preBlocks().find(b => b.includes(needle));
+const blockQuoting = (needle) => transcripts.find(b => b.includes(needle));
 
 /**
  * Seed the transcript fixture and run both commands the page quotes against it.

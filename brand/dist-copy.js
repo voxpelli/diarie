@@ -34,6 +34,7 @@ const DIST = new URL('../brand-dist/', import.meta.url); // repo-root sibling
 // tokens.json and the three SVGs — because it links them as siblings.
 const ASSETS = [
   'index.html',
+  'scroll-code.js',
   'extensions.html',
   'brand-book.html',
   'foundations.css',

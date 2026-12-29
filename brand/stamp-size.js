@@ -32,10 +32,10 @@ const DIST = new URL('../brand-dist/', import.meta.url);
 const PAGE = new URL('index.html', DIST);
 
 /** The sentence, with its number captured. Guarded: no match is an error. */
-const CLAIM = /(one HTML file and one stylesheet — )(\d+)( KiB together)/;
+const CLAIM = /(one HTML file, one stylesheet and one external script — )(\d+)( KiB together)/;
 
 /** Files the claim covers — what a reader actually downloads, fonts excluded. */
-const COUNTED = ['index.html', 'tokens.css'];
+const COUNTED = ['index.html', 'tokens.css', 'scroll-code.js'];
 
 /**
  * Total bytes of the counted files, given a candidate page text.

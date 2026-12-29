@@ -162,7 +162,7 @@ td code{font-size:.82rem}
 .curve figcaption{font-family:var(--stil-lasare);font-size:.74rem;color:var(--lavendel);margin-top:.7rem;text-align:center}
 
 /* applications + refusals */
-.term{background:var(--yta-2);border-radius:6px;padding:1rem 1.2rem;font-size:.85rem;line-height:1.7;color:var(--papper);overflow-x:auto;margin:1rem 0}
+.term{background:var(--yta-2);border-radius:6px;padding:1rem 1.2rem;font-size:.85rem;line-height:1.7;color:var(--papper);margin:1rem 0}
 .term .c{color:var(--hektograf-ljus)}.term .g{color:var(--fosfor)}.term .a{color:var(--barnsten)}.term .r{color:var(--stampel-ljus)}.term .k{color:var(--lavendel)}
 .stamps{display:flex;flex-wrap:wrap;gap:.9rem;margin:1.4rem 0}
 .stamp{font-family:var(--stil-lasare);font-size:.86rem;letter-spacing:.05em;color:var(--stampel-mork);border:1.5px dashed var(--stampel-mork);border-radius:6px;padding:.5rem .9rem;transform:rotate(var(--r,0deg))}
@@ -185,7 +185,11 @@ footer .fine{font-family:var(--stil-lasare);font-size:.8rem;color:var(--text-3);
   .sw .chip{width:48px;height:28px;grid-row:span 2}
   .motion-grid{grid-template-columns:1fr}
 }
+.term pre{overflow-x:auto}
+.term figcaption{font-size:.875rem;line-height:1.45;margin-bottom:.65rem;color:var(--lavendel)}
+.term pre:focus-visible{outline:2px solid var(--fosfor);outline-offset:3px}
 </style>
+<script defer src="scroll-code.js"></script>
 </head>
 <body>
 
@@ -503,12 +507,13 @@ footer .fine{font-family:var(--stil-lasare);font-size:.8rem;color:var(--text-3);
     <p>Terminal output uses the semantic tokens — and <code>NO_COLOR</code>
     and non-TTY output are respected without information loss: color is
     annotation, never the message.</p>
-    <div class="term" role="img" aria-label="Terminal output showing ready tasks in green, a stale claim in amber, and a validate error in red">
-<pre><span class="c">$</span> <span class="g">diarie stats --stale</span>
+    <figure class="term">
+<figcaption id="example-status">Terminal colours for results and errors</figcaption>
+<pre role="region" aria-labelledby="example-status" tabindex="0"><span class="c">$</span> <span class="g">diarie stats --stale</span>
 <span class="k">14 tasks</span> · <span class="g">2 ready</span> · <span class="k">3 blocked</span> · <span class="a">1 stale claim (proj-auth, 12 days)</span>
 <span class="c">$</span> <span class="g">diarie validate</span>
 <span class="r">✗ proj-login: dep "proj-authh" does not exist — did you mean "proj-auth"?</span></pre>
-    </div>
+</figure>
     <h3>The stamp</h3>
     <p>Releases carry the diarienummer device: a rectangular date stamp,
     stamp-red, reading <code>INKOM &lt;date&gt;</code> over <code>dnr &lt;version&gt;</code> —

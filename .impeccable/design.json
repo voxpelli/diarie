@@ -456,9 +456,9 @@
       "name": "Terminal Block",
       "kind": "custom",
       "refersTo": "term",
-      "description": "Machine voice. Five ink classes carry the exit-code contract; role=img with a summarising label.",
-      "html": "<div class=\"ds-term\" role=\"img\" tabindex=\"0\" aria-label=\"Terminal: two ready tasks, then totals with one stale claim\"><pre><span class=\"c\">$</span> <span class=\"g\">diarie stats</span>\n<span class=\"c\">total 7</span>  <span class=\"g\">ready 2</span>  <span class=\"k\">blocked 3</span>  <span class=\"a\">stale 1</span></pre></div>",
-      "css": ".ds-term{background:var(--yta-2, #2A1F45);border:.5px solid var(--kant, rgba(239,230,210,.16));border-radius:6px;padding:1.1rem 1.25rem;font-size:.88rem;line-height:1.7;overflow-x:auto;color:var(--papper, #EFE6D2)}.ds-term pre{margin:0;font-family:\"Fragment Mono\",ui-monospace,monospace}.ds-term .c{color:var(--hektograf-ljus, #9C90C4)}.ds-term .g{color:var(--fosfor, #5CE49A)}.ds-term .k{color:var(--lavendel, #B7ABDD)}.ds-term .a{color:var(--barnsten, #E8A13C)}.ds-term .r{color:var(--stampel-ljus, #E8756B)}.ds-term:focus-visible{outline:2px solid var(--fosfor, #5CE49A);outline-offset:3px}"
+      "description": "The reader voice. A figure caption names the transcript. The preformatted text stays readable and receives keyboard focus when it overflows.",
+      "html": "<figure class=\"ds-term\"><figcaption id=\"example-stats\">Task totals and stale claims</figcaption><pre role=\"region\" aria-labelledby=\"example-stats\" tabindex=\"0\"><span class=\"c\">$</span> <span class=\"g\">diarie stats</span>\n<span class=\"c\">total 7</span>  <span class=\"g\">ready 2</span>  <span class=\"k\">blocked 3</span>  <span class=\"a\">stale 1</span></pre></figure>",
+      "css": ".ds-term{background:var(--yta-2, #2A1F45);border:.5px solid var(--kant, rgba(239,230,210,.16));border-radius:6px;padding:1.1rem 1.25rem;font-size:.88rem;line-height:1.7;margin:0;color:var(--papper, #EFE6D2)}.ds-term figcaption{font-size:.875rem;line-height:1.45;margin-bottom:.65rem;color:var(--lavendel, #B7ABDD)}.ds-term pre{margin:0;overflow-x:auto;font-family:\"Fragment Mono\",ui-monospace,monospace}.ds-term .c{color:var(--hektograf-ljus, #9C90C4)}.ds-term .g{color:var(--fosfor, #5CE49A)}.ds-term .k{color:var(--lavendel, #B7ABDD)}.ds-term .a{color:var(--barnsten, #E8A13C)}.ds-term .r{color:var(--stampel-ljus, #E8756B)}.ds-term pre:focus-visible{outline:2px solid var(--fosfor, #5CE49A);outline-offset:3px}"
     },
     {
       "name": "Specimen Sheet",
