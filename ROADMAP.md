@@ -17,15 +17,15 @@ dependency graph. A project with a ROADMAP.md should need no setup.
 
 ## Markdown controls
 
-Read these existing roadmaps without editing them. The counts cover GitHub
-task-list checkboxes, with checked and unchecked items kept separate.
+Each link pins the revision checked on 2026-12-29. Counts cover GitHub task-list
+checkboxes in that file alone. Following links into other roadmaps can add more items.
 
 | Roadmap                     | Total | Open | Checked |
 | --------------------------- | ----: | ---: | ------: |
 | [pi-extensions][pi]         |   114 |   81 |      33 |
 | [pi-scratchpad][scratchpad] |   188 |   92 |      96 |
-| [ai-tickvm][tickvm]         |   152 |  152 |       0 |
-| [Pocket Relay][relay]       |   207 |  207 |       0 |
+| [ai-tickvm][tickvm]         |   163 |  162 |       1 |
+| [Pocket Relay][relay]       |   220 |  220 |       0 |
 | [md-wiki-vec][wiki]         |    23 |    2 |      21 |
 
 The pi-extensions roster and next steps also use prose and tables. ai-tickvm
@@ -35,15 +35,15 @@ Its two open checkboxes are a Mac/APFS verification and a guard for a possible
 future API. Both need their heading and source context to be understood.
 These examples support keeping open candidates distinct from verified readiness.
 
-[pi]: https://github.com/voxpelli/pi-extensions/blob/main/ROADMAP.md
+[pi]: https://github.com/voxpelli/pi-extensions/blob/30e7e6b2a1fac3991636b8b4e3a3a2435c5e288f/ROADMAP.md
 
-[scratchpad]: https://github.com/voxpelli/pi-extensions/blob/main/extensions/pi-scratchpad/ROADMAP.md
+[scratchpad]: https://github.com/voxpelli/pi-extensions/blob/30e7e6b2a1fac3991636b8b4e3a3a2435c5e288f/extensions/pi-scratchpad/ROADMAP.md
 
-[tickvm]: https://github.com/voxpelli/ai-tickvm/blob/main/ROADMAP.md
+[tickvm]: https://github.com/voxpelli/ai-tickvm/blob/df6e25d18ebaf63d388053cad267338be8da7eb5/ROADMAP.md
 
-[relay]: https://github.com/voxpelli/ai-tickvm/blob/main/games/pocket-relay/ROADMAP.md
+[relay]: https://github.com/voxpelli/ai-tickvm/blob/df6e25d18ebaf63d388053cad267338be8da7eb5/games/pocket-relay/ROADMAP.md
 
-[wiki]: https://github.com/voxpelli/md-wiki-vec/blob/main/ROADMAP.md
+[wiki]: https://github.com/voxpelli/md-wiki-vec/blob/8119a4ef889afbb23037f4559e23bb92121dbd4b/ROADMAP.md
 
 ## Next — decisions to make from use
 
