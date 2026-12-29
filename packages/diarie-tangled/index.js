@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { dirname, resolve } from 'node:path';
 import { promisify } from 'node:util';
 
 import { factNamespace, providerId } from 'diarie/extensions';
@@ -54,7 +55,7 @@ function noSource (message, cause) {
 async function projectOf (root, signal) {
   // A Git hook sets GIT_DIR and others, and they would win over the directory it is run in.
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')));
-  const { stdout } = await run('git', ['remote', '-v'], { cwd: root, env, ...(signal && { signal }) })
+  const { stdout } = await run('git', ['-C', resolve(root), 'remote', '-v'], { cwd: dirname(process.execPath), env, ...(signal && { signal }) })
     .catch(cause => { throw noSource(`Cannot find the Git remotes of ${root}`, cause); });
   const remotes = new Map([...stdout.matchAll(REMOTE)].map(([, remote = '', project = '']) => [remote, project]));
   const [first, ...others] = new Set(remotes.values());

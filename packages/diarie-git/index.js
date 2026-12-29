@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { dirname, resolve } from 'node:path';
 import { promisify } from 'node:util';
 
 import { nativeId } from 'diarie/extensions';
@@ -47,8 +48,8 @@ function gitEnvironment () {
  */
 async function git (root, signal, ...args) {
   try {
-    const { stdout } = await run('git', ['--no-pager', '--no-replace-objects', ...args], {
-      cwd: root, env: gitEnvironment(), maxBuffer: 256 * 1024 * 1024, signal,
+    const { stdout } = await run('git', ['-C', resolve(root), '--no-pager', '--no-replace-objects', ...args], {
+      cwd: dirname(process.execPath), env: gitEnvironment(), maxBuffer: 256 * 1024 * 1024, signal,
     });
     return stdout;
   } catch (cause) {

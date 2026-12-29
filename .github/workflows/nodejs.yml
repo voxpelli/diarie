@@ -19,3 +19,17 @@ jobs:
     with:
       node-versions: '22,24'
       os: 'ubuntu-latest'
+
+  # Windows looks for a program in the working directory before PATH, which only shows there.
+  windows_programs:
+    name: Planted programs on Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --ignore-scripts --no-fund --no-audit
+      - run: node --test test/extensions/planted.spec.js

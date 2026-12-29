@@ -1,5 +1,5 @@
 import { stat } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
@@ -113,7 +113,7 @@ async function readLiggare ({ root, signal, version = 'unknown' }) {
   const client = new Client({ name: 'diarie-liggare', version });
   const transport = new StdioClientTransport({
     command: 'liggare-mcp',
-    cwd: resolve(root),
+    cwd: dirname(process.execPath),
     env: { LIGGARE_LEDGER: ledger, LIGGARE_ENABLE_SCAN: '0', LIGGARE_EXPERIMENTAL_WRITES: '0' },
     stderr: 'ignore',
   });
