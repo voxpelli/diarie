@@ -58,7 +58,8 @@ contribution workflow and [ROADMAP.md](./ROADMAP.md) for current plans.
   including optional `how()` and lint guidance. Sources state, contributors
   relate, core computes: nothing a contributor returns may change readiness.
 * `lib/extensions-packages.js` is the only place that turns a name into a
-  package. Check names there before `plugin-importer` sees them, and give no
+  package. A project's config may only load code from the project when Diarie is installed in
+  it; a name in a flag is consent. Check names there before `plugin-importer` sees them, and give no
   package its own exception in core. Hold every extension to `checkExtension()`.
 * Core `lib/schema.js`, `lib/ids.js`, `lib/ready.js`, and `lib/validate.js`
   own source-neutral task meaning, IDs, readiness, statistics, and semantic

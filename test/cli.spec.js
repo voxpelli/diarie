@@ -1597,6 +1597,16 @@ describe('every error code, through the real CLI boundary', () => {
       },
     },
     {
+      code: 'EUNTRUSTED',
+      why: 'a config that names what only the project could supply',
+      run: t => {
+        const dir = tmpDir(t, 'untrusted-config-');
+        writeFileSync(join(dir, 'diarie.config.json'), '{"extensions":["not-beside-diarie"]}');
+        writeFileSync(join(dir, 'ROADMAP.md'), '# Empty');
+        return run(READY, ['--root', dir, '--json'], '');
+      },
+    },
+    {
       code: 'ELOSSY',
       why: 'migrate refusing to discard what it cannot carry',
       run: (t) => {
@@ -1889,6 +1899,16 @@ describe('every store and CLI error code, through the real CLI boundary', () => 
       run: t => {
         const dir = tmpDir(t, 'bad-config-');
         writeFileSync(join(dir, 'diarie.config.json'), '{');
+        writeFileSync(join(dir, 'ROADMAP.md'), '# Empty');
+        return run(READY, ['--root', dir, '--json'], '');
+      },
+    },
+    {
+      code: 'EUNTRUSTED',
+      why: 'a config that names what only the project could supply',
+      run: t => {
+        const dir = tmpDir(t, 'untrusted-config-');
+        writeFileSync(join(dir, 'diarie.config.json'), '{"extensions":["not-beside-diarie"]}');
         writeFileSync(join(dir, 'ROADMAP.md'), '# Empty');
         return run(READY, ['--root', dir, '--json'], '');
       },

@@ -125,9 +125,16 @@ An extension is named by what follows `diarie-`, or by the scope it is published
 So `foo` is the package `diarie-foo`, and `@me` is `@me/diarie`. A full package name works too.
 Diarie looks in the project, then up to the root of its repository, then beside its own install.
 
-**A committed config can run code.** It names packages, never paths or commands, and only
-packages that are already installed. Those do run, and `liggare` also starts
-the `liggare-mcp` found on your PATH. Use `--no-extensions` in a checkout you do not trust. Try `hello-world` for a
+**An extension is code that runs as you.** A clone can bring both a `diarie.config.json` and the
+package it names, so the config alone is not enough to run code from a project:
+
+* When Diarie is installed in the project, its config is followed. You run the project's code already.
+* Any other Diarie, such as a global one or `npx`, only follows it to extensions installed beside
+  Diarie itself. Otherwise it stops with `EUNTRUSTED`.
+* An extension or source that you name in a flag always loads.
+
+With `npm link`, Diarie is not in the project, so name the extensions in flags. `liggare` also starts
+the `liggare-mcp` found on your PATH. `--no-extensions` turns them all off. Try `hello-world` for a
 [working example](lib/extensions/hello-world/README.md).
 
 See the [Liggare extension README](packages/diarie-liggare/README.md) for setup and usage.
@@ -270,7 +277,7 @@ So:
 | exit  | meaning                                                                                                                                                                                  |
 | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **0** | The answer is on stdout. An **empty but present** store is a legitimate answer. A bare `diarie`, or `--help`/`--version`, also exits 0 — with the help on stdout.                        |
-| **1** | Input or operational failure. A machine-readable `code` says how: `ENOSTORE`, `EUSAGE`, `EEXIST`, `ETWOSTORES`, `ELEGACY`, `ELOSSY`, `EPLUGINSTORE`, `ECONFIG`, `ENOSOURCE`, or `EREAD`. |
+| **1** | Input or operational failure. A machine-readable `code` says how: `ENOSTORE`, `EUSAGE`, `EEXIST`, `ETWOSTORES`, `ELEGACY`, `ELOSSY`, `EPLUGINSTORE`, `ECONFIG`, `EUNTRUSTED`, `ENOSOURCE`, or `EREAD`. |
 | **2** | It ran, and the answer is **no**: the store is unsound (`validate` found errors, or `ready --strict` on a store with dropped rows or dropped files).                                     |
 
 With `--json`, an error is a JSON object on **stdout**, not a message on stderr:
@@ -300,6 +307,7 @@ The codes are part of the machine contract:
 | `ELOSSY`       | Migration found live export data it cannot carry and refuses before writing.                                      |
 | `EPLUGINSTORE` | Upward discovery landed inside `CLAUDE_PLUGIN_ROOT`; use an explicit project root.                                |
 | `ECONFIG`      | Extension/project configuration, dependency ordering, or extension loading failed.                                |
+| `EUNTRUSTED`   | `diarie.config.json` names an extension that only a project without its own Diarie could supply.                  |
 | `ENOSOURCE`    | An explicitly selected source is missing.                                                                         |
 | `EREAD`        | A selected source exists but could not be read.                                                                   |
 

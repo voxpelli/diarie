@@ -81,9 +81,17 @@ test('the CLI loads an extension that Diarie has never heard of', t => {
   assert.deepEqual(ready(root, '--extension', '@acme', '--extension', '@acme/diarie').messages, ['from @acme/diarie']);
   install(root, '@acme/other');
   assert.deepEqual(ready(root, '--extension', '@acme/other').messages, ['from @acme/other']);
-  writeFileSync(join(root, 'diarie.config.json'), '{"extensions":["foo","@acme"]}');
-  assert.deepEqual(ready(root).messages, ['from diarie-foo', 'from @acme/diarie']);
-  assert.deepEqual(ready(root, '--no-extensions').messages, []);
+});
+
+test('two names for one source are a repeat', t => {
+  const root = project(t);
+  for (const names of [['@me', '@me/diarie'], ['liggare', 'diarie-liggare'], ['diarie-foo', 'diarie-foo']]) {
+    const { code, error } = ready(root, ...names.flatMap(name => ['--source', name]));
+    assert.deepEqual([code, error], ['EUSAGE', 'Repeated source'], names.join(','));
+  }
+  for (const names of [['@me', '@me/foo'], ['@me', './@me']]) {
+    assert.notEqual(ready(root, ...names.flatMap(name => ['--source', name])).error, 'Repeated source', names.join(','));
+  }
 });
 
 test('a package can be a source', t => {
