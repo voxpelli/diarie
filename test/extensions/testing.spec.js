@@ -129,3 +129,19 @@ test('the conformance check stops waiting for stalled hooks, including setup and
     assert.ok(signals.length > 0 && signals.every(signal => signal.aborted), hook);
   }
 });
+
+test('built-in readers stop on abort without returning a partial snapshot or a missing-file warning', async () => {
+  const controller = new AbortController();
+  const context = { root, signal: controller.signal };
+  const reads = [
+    roadmap.parseSettings({ files: ['ROADMAP.md'] }, context),
+    roadmap.readSnapshot(context),
+    roadmap.lintSnapshot(context),
+    roadmap.how(context),
+    diarium.readSnapshot(context),
+    diarium.lintSnapshot(context),
+  ];
+  const reason = new Error('stop reading');
+  controller.abort(reason);
+  await Promise.all(reads.map(async read => assert.rejects(read, err => err === reason)));
+});

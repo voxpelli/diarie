@@ -131,7 +131,10 @@ adds the edit to make. The keys to use are in the `facts` it is given.
 ## Failures and time
 
 Every method receives an `AbortSignal` in its context and has 30 seconds, or the `timeout` that a
-library caller sets. Close connections and child processes when the signal aborts.
+library caller sets. This deadline depends on the event loop. Synchronous work such as parsing
+a large Markdown file can delay the timer. Pass the signal to file and network reads, check
+`signal.throwIfAborted()` between files, and close connections and child processes on abort.
+Propagate cancellation so a stopped read cannot look like a missing file or an empty result.
 
 * A failing or timed-out **`parseSettings()`** stops selection with `ECONFIG`.
 * A failing **`readSnapshot()`** ends the run. Unreadable is not empty. Throw
