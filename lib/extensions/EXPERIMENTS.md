@@ -20,8 +20,9 @@ protocol-1 observation role.
 
 ## Section rollups
 
-`stats --sections` groups observations by file and heading path. The
-[roadmap controls](../../ROADMAP.md#markdown-controls) check the counts and links.
+`stats --sections` groups observations by file and heading path. Check that the
+counts add up to the checklist totals and each link points to the first open
+item in its group, or the first checked item if all are checked.
 No heading declares a task. Parent totals and completion percentages would need a way
 to express excluded prose, repeated headings and missing linked files.
 

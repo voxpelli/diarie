@@ -16,7 +16,7 @@ from YAML. Edit either in your editor and review it in Git.
 
 > Please [report issues and propose changes on Tangled](https://tangled.org/voxpelli.com/diarie).
 > The [GitHub mirror](https://github.com/voxpelli/diarie) runs release automation.
-> See [CONTRIBUTING.md](./CONTRIBUTING.md).
+> See [CONTRIBUTING.md](https://github.com/voxpelli/diarie/blob/main/CONTRIBUTING.md).
 
 ## Why
 

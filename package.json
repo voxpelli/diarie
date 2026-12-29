@@ -58,7 +58,9 @@
     "lib/**/*-types.d.ts",
     "lib/extensions/*.md",
     "lib/extensions/*/README.md",
-    "lib/extensions/*/ROADMAP.md"
+    "lib/extensions/*/ROADMAP.md",
+    "packages/diarie-*/README.md",
+    "packages/diarie-*/ROADMAP.md"
   ],
   "scripts": {
     "brand": "run-s brand:*",
