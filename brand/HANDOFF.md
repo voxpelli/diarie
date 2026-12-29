@@ -177,5 +177,9 @@ icon or font fails the build instead of 404-ing on the live site. One-time setup
 enable Pages (Settings → Pages → Source: GitHub Actions) and confirm the
 diarie.dev custom domain (the `CNAME` in the artifact keeps it pinned).
 
+`extensions.html` holds the extension docs. It is written by hand, except for the contract and
+"Write one", which `render-docs.js` fills in from the Markdown in `lib/extensions/`. Edit those
+there.
+
 `brand-book.html` is deployed too, but unlisted: it has `noindex`, and nothing on
 diarie.dev links to it. It also works from `file://` (keep `fonts/` beside it).

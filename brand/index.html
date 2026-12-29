@@ -279,6 +279,9 @@ p+.term,p+.codes{margin-top:1.5rem}
 .type>code{font-size:1.15rem;background:none;box-shadow:none;padding:0}
 .type.quiet code{color:var(--lavendel)}
 .type p{font-size:.95rem;color:var(--lavendel);margin-top:.5rem}
+.proto{font-variation-settings:"opsz" 40,"wght" 500,"SOFT" 40,"WONK" 0;font-weight:500;font-size:1.3rem;line-height:1.25;margin-top:2.6rem}
+.proto+.types{margin-top:1.1rem}
+.types+p{margin-top:1.2rem}
 .type .where{display:block;font-family:var(--stil-lasare);font-size:.72rem;color:var(--hektograf-ljus);margin-top:.7rem}
 
 /* ---- the commands: a register, one entry per line ---- */
@@ -450,6 +453,7 @@ footer .fine a{padding:.45rem .1rem}
       diarie
     </a>
     <nav aria-label="Site">
+      <a href="extensions.html">extensions</a>
       <a href="https://tangled.org/voxpelli.com/diarie">tangled</a>
       <a href="https://www.npmjs.com/package/diarie">npm</a>
     </nav>
@@ -733,6 +737,23 @@ footer .fine a{padding:.45rem .1rem}
           <code>EUNTRUSTED</code>, until you name the extension yourself.</p>
         </div>
       </div>
+      <h3 class="proto">Four we are prototyping</h3>
+      <div class="types">
+        <div class="type"><code>liggare</code>
+          <p>FIXMEs and due TODOs in your code, beside the rest of the work.</p>
+          <span class="where">next to be published</span></div>
+        <div class="type quiet"><code>git</code>
+          <p>The commit that says a task is done, while the task is still open.</p>
+          <span class="where">experiment</span></div>
+        <div class="type quiet"><code>github</code>
+          <p>Open GitHub issues, held back by the ones that block them.</p>
+          <span class="where">experiment</span></div>
+        <div class="type quiet"><code>tangled</code>
+          <p>Open Tangled issues, from the server that hosts the project.</p>
+          <span class="where">experiment</span></div>
+      </div>
+      <p class="muted measure">None is on npm yet. The <a href="extensions.html">extension docs</a>
+      say how to try them, and how to write your own.</p>
     </div>
   </section>
 

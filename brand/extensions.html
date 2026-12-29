@@ -1,0 +1,213 @@
+<!doctype html>
+<!--
+  diarie.dev/extensions.html — how to use and write extensions.
+
+  Written by hand, except for the two `data-doc` parts: brand/render-docs.js fills
+  those from the Markdown in the repo, so the contract here is the contract there.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Extensions — diarie</title>
+<meta name="description" content="Use diarie extensions, write your own, and see which ones are being prototyped.">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#171126">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Extensions — diarie">
+<meta property="og:description" content="Use diarie extensions, write your own, and see which ones are being prototyped.">
+<meta property="og:url" content="https://diarie.dev/extensions.html">
+<meta property="og:image" content="https://diarie.dev/og.png">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiByb2xlPSJpbWciPgogIDx0aXRsZT5kaWFyaWU8L3RpdGxlPgogIDxkZXNjPkZhdmljb24gY3V0IG9mIHRoZSBkaWFyaWUgbWFyazogdGhlIHN0ZXBwZWQgaGFsbyBhbmQgdGhlIHR3byBub2RkaW5nIGJlbGxzLCBzaW1wbGlmaWVkIGZvciAxNiBwaXhlbHMuPC9kZXNjPgogIDwhLS0gZGlhcmllIGZhdmljb24gY3V0IC0gdjAuMS4xCiAgICAgICBTaW1wbGlmaWVkIGZyb20gZGlhcmllLW1hcmsuc3ZnIGZvciAxNi0zMiBweDogbGVhdmVzIGFuZCBicmFjdHMKICAgICAgIGRyb3BwZWQsIHN0cm9rZXMgdGhpY2tlbmVkLCBiZWxscyBlbmxhcmdlZC4gVXNlIHRoZSBmdWxsIG1hcmsgYXQKICAgICAgIDI0IHB4IGFuZCBhYm92ZTsgdXNlIHRoaXMgY3V0IGZvciBmYXZpY29ucyBhbmQgcGl4ZWwtc21hbGwgY2hyb21lLiAtLT4KICA8c3R5bGU+c3Zney0tbDE6IzIyMTk0MDstLWwyOiMyRTIyNTc7LS1sMzojM0MyRDZFOy0tbDQ6IzRCM0E4NzstLXA6I0VGRTZEMn08L3N0eWxlPgogIDxjaXJjbGUgY3g9IjEyOCIgY3k9IjEyMiIgcj0iMTEyIiBmaWxsPSJ2YXIoLS1sMSkiLz4KICA8Y2lyY2xlIGN4PSIxMjgiIGN5PSIxMjIiIHI9Ijg2IiAgZmlsbD0idmFyKC0tbDIpIi8+CiAgPGNpcmNsZSBjeD0iMTI4IiBjeT0iMTIyIiByPSI2MiIgIGZpbGw9InZhcigtLWwzKSIvPgogIDxjaXJjbGUgY3g9IjEyOCIgY3k9IjEyMiIgcj0iNDIiICBmaWxsPSJ2YXIoLS1sNCkiLz4KICA8ZyBmaWxsPSJub25lIiBzdHJva2U9InZhcigtLXApIiBzdHJva2UtbGluZWNhcD0icm91bmQiPgogICAgPHBhdGggZD0iTTEyOCwyMTAgQzEyNiwxODggMTI5LDE2NiAxMjYsMTQ0IiBzdHJva2Utd2lkdGg9IjExIi8+CiAgICA8cGF0aCBkPSJNMTI2LDE0NCBDMTExLDEyNiA5OSwxMTQgOTQsMTAwIiAgc3Ryb2tlLXdpZHRoPSIxMCIvPgogICAgPHBhdGggZD0iTTEyNiwxNDQgQzEzOSwxMjIgMTU0LDEwNiAxNjQsODgiIHN0cm9rZS13aWR0aD0iMTAiLz4KICA8L2c+CiAgPGcgZmlsbD0idmFyKC0tcCkiPgogICAgPHBhdGggdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOTQsMTAwKSByb3RhdGUoLTE4KSBzY2FsZSgxLjUpIiBkPSJNMCwwIEMtNywxLjUgLTkuNSw4IC05LDE1IEwtMTEuNSwyMyBMLTUuNSwyMCBMMCwyNS41IEw1LjUsMjAgTDExLjUsMjMgTDksMTUgQzkuNSw4IDcsMS41IDAsMCBaIi8+CiAgICA8cGF0aCB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxNjQsODgpIHJvdGF0ZSgyMCkgc2NhbGUoMS40MikiIGQ9Ik0wLDAgQy03LDEuNSAtOS41LDggLTksMTUgTC0xMS41LDIzIEwtNS41LDIwIEwwLDI1LjUgTDUuNSwyMCBMMTEuNSwyMyBMOSwxNSBDOS41LDggNywxLjUgMCwwIFoiLz4KICA8L2c+Cjwvc3ZnPg==">
+<link rel="stylesheet" href="foundations.css">
+<style>
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;text-size-adjust:100%;scrollbar-color:var(--lysning-4) var(--arkiv);scroll-padding-top:1rem}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+strong{font-variation-settings:"opsz" 15,"wght" 560,"SOFT" 20,"WONK" 0;font-weight:560}
+.wrap{max-width:66rem;margin:0 auto;padding:0 1.4rem}
+section{padding:3.2rem 0}
+.muted{color:var(--lavendel)}
+header{padding:1.1rem 0}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:.6rem;color:var(--papper);text-decoration:none;font-variation-settings:"opsz" 40,"wght" 500,"SOFT" 60,"WONK" 1;font-size:1.15rem;line-height:1}
+.brand svg{width:30px;height:30px}
+nav{display:flex;flex-wrap:wrap;gap:.4rem 1.4rem;font-family:var(--stil-lasare);font-size:.875rem}
+nav a{color:var(--lavendel);text-decoration:none;padding:.5rem .15rem;margin:-.5rem 0}
+nav a:hover,nav a[aria-current]{color:var(--fosfor)}
+.top{padding:3.2rem 0 1rem}
+.top nav{margin-top:2rem}
+.top nav a{margin:0;padding:.3rem 0;color:var(--fosfor);text-decoration:underline;text-decoration-thickness:.06em;text-underline-offset:.3em}
+h1{font-variation-settings:"opsz" 144,"wght" 520,"SOFT" 60,"WONK" 1;font-weight:520;font-size:clamp(2.6rem,6vw,3.8rem);line-height:1.05;letter-spacing:-.012em;margin-bottom:1.2rem}
+h2{font-size:clamp(1.7rem,3.4vw,2.3rem);font-weight:480;letter-spacing:-.006em;margin-bottom:1.1rem}
+h3,h4{font-variation-settings:"opsz" 40,"wght" 500,"SOFT" 40,"WONK" 0;font-weight:500;line-height:1.25}
+h3{font-size:1.3rem;margin:2.4rem 0 .6rem}
+h4{font-size:1.1rem;margin:1.6rem 0 .5rem}
+/* No ligatures: the reader copies this, and the font draws >= and => as one sign. */
+code,pre{font-variant-ligatures:none}
+code{overflow-wrap:break-word}
+pre{background:var(--yta-2);border:var(--hallinje) solid var(--kant);border-radius:6px;padding:1.1rem 1.25rem;margin:1.2rem 0;font-size:.875rem;line-height:1.7;overflow-x:auto}
+.sh{white-space:pre-wrap}
+pre .c{color:var(--hektograf-ljus)}pre .g{color:var(--fosfor)}
+/* The same three colours as the library example on the front page. */
+.hljs-keyword,.hljs-literal,.hljs-attr{color:var(--lavendel)}
+.hljs-string,.hljs-subst .hljs-string{color:var(--fosfor)}
+.hljs-subst{color:var(--papper)}
+.hljs-comment,.hljs-comment *{color:var(--hektograf-ljus)}
+.reg{margin:2rem 0 1.6rem;border-top:var(--hallinje) solid var(--kant)}
+.reg>div{display:grid;grid-template-columns:13rem minmax(0,34rem);gap:.35rem 2rem;padding:1.1rem 0;border-bottom:var(--hallinje) solid var(--kant)}
+.reg dt{font-family:var(--stil-lasare);font-size:.95rem;color:var(--fosfor)}
+.reg dd{font-size:.95rem;color:var(--lavendel)}
+.reg .state{display:block;font-family:var(--stil-arkiv);color:var(--papper);font-size:.95rem}
+.doc>p,.doc>ul{max-width:34rem}
+.doc ul{padding-left:1.2rem;margin:.9rem 0}
+.doc li{margin:.4rem 0}
+.doc li::marker{color:var(--hektograf-ljus)}
+.doc ul+p,.doc pre+p{margin-top:.9rem}
+.leafrule{max-width:66rem;margin:1.4rem auto;padding:0 1.4rem;position:relative;height:26px}
+.leafrule::before{content:"";position:absolute;left:1.4rem;right:1.4rem;top:50%;border-top:var(--hallinje) solid var(--kant)}
+.leafrule svg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--arkiv);padding:0 14px;box-sizing:content-box}
+footer{border-top:var(--hallinje) solid var(--kant);padding:2.4rem 0 3rem;font-family:var(--stil-lasare);font-size:.8rem;color:var(--hektograf-ljus);line-height:2}
+@media (max-width:840px){.reg>div{grid-template-columns:1fr}}
+@media (max-width:540px){pre{font-size:.8rem}}
+@media (prefers-contrast:more){.muted,.reg dd{color:var(--papper)}}
+@media print{
+  body{background:var(--print-ground);color:#171126}
+  nav,.leafrule{display:none}
+  h1,h2,h3,h4,a,.reg dt,.reg dd,.reg .state,.muted{color:#171126}
+  code,pre,pre span{background:#f2ecdd;color:#171126}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="index.html" aria-label="diarie — home">
+      <svg viewBox="0 0 256 256" aria-hidden="true"><circle cx="128" cy="120" r="106" fill="#221940"/><circle cx="128" cy="120" r="82" fill="#2E2257"/><circle cx="128" cy="120" r="60" fill="#3C2D6E"/><circle cx="128" cy="120" r="41" fill="#4B3A87"/><g fill="none" stroke="#EFE6D2" stroke-linecap="round">
+  <path d="M128,208 C125,190 129,168 126,150" stroke-width="7"/>
+  <path d="M126,150 C112,133 101,121 98,108" stroke-width="6"/>
+  <path d="M126,150 C138,130 153,110 163,92" stroke-width="6"/>
+</g>
+<g fill="#EFE6D2">
+  <path transform="translate(98,108) rotate(-18)" d="M0,0 C-7,1.5 -9.5,8 -9,15 L-11.5,23 L-5.5,20 L0,25.5 L5.5,20 L11.5,23 L9,15 C9.5,8 7,1.5 0,0 Z"/>
+  <path transform="translate(163,92) rotate(20) scale(0.94)" d="M0,0 C-7,1.5 -9.5,8 -9,15 L-11.5,23 L-5.5,20 L0,25.5 L5.5,20 L11.5,23 L9,15 C9.5,8 7,1.5 0,0 Z"/>
+  <ellipse cx="120" cy="148" rx="5" ry="2.6" transform="rotate(-52 120 148)"/>
+  <ellipse cx="132" cy="146" rx="5" ry="2.6" transform="rotate(48 132 146)"/>
+  <ellipse cx="114" cy="176" rx="12" ry="7"  transform="rotate(-38 114 176)"/>
+  <ellipse cx="140" cy="176" rx="12" ry="7"  transform="rotate(38 140 176)"/>
+  <ellipse cx="106" cy="197" rx="20" ry="11" transform="rotate(-34 106 197)"/>
+  <ellipse cx="150" cy="197" rx="20" ry="11" transform="rotate(34 150 197)"/>
+</g></svg>
+      diarie
+    </a>
+    <nav aria-label="Site">
+      <a href="extensions.html" aria-current="page">extensions</a>
+      <a href="https://tangled.org/voxpelli.com/diarie">tangled</a>
+      <a href="https://www.npmjs.com/package/diarie">npm</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="top">
+    <div class="wrap">
+      <h1>Extensions</h1>
+      <p class="measure">An extension brings in work that is recorded somewhere other than your
+      roadmap or task files. It can state tasks, add information about them, or both. It
+      never changes your files, and information about a task never changes whether it is ready.</p>
+      <nav aria-label="On this page">
+        <a href="#use">Use one</a>
+        <a href="#prototypes">Prototypes</a>
+        <a href="#write">Write one</a>
+        <a href="#contract">The contract</a>
+      </nav>
+    </div>
+  </div>
+
+  <section id="use">
+    <div class="wrap">
+      <h2>Use one</h2>
+      <p class="measure">Install the package beside diarie, and name it by what follows
+      <code>diarie-</code>. A package called <code>@me/diarie</code> is <code>@me</code>, and a
+      full package name always works.</p>
+<pre class="sh" tabindex="0"><span class="c">$</span> <span class="g">diarie ready --extension foo</span>   <span class="c"># the package diarie-foo, as well</span>
+<span class="c">$</span> <span class="g">diarie ready --only foo</span>        <span class="c"># this one and nothing else</span>
+<span class="c">$</span> <span class="g">diarie how --extension foo</span>     <span class="c"># what it reads, and what it leaves out</span></pre>
+      <p class="measure">To use it every time, name it in <code>diarie.config.json</code> in the root
+      of the project. Settings go beside the name.</p>
+<pre class="sh" tabindex="0">{ <span class="hljs-attr">"extensions"</span>: [<span class="hljs-string">"foo"</span>, [<span class="hljs-string">"roadmap"</span>, { <span class="hljs-attr">"files"</span>: [<span class="hljs-string">"ROADMAP.md"</span>, <span class="hljs-string">"docs/plan.md"</span>] }]] }</pre>
+      <p class="measure"><strong>An extension is code that runs as you.</strong> A clone can bring
+      both a config and the package it names, so a config only runs code from the project where
+      diarie itself is installed. Any other diarie, such as a global one, stops with
+      <code>EUNTRUSTED</code>. An extension that you name in a flag always loads, and
+      <code>--no-extensions</code> leaves out what the config adds.</p>
+    </div>
+  </section>
+
+  <section id="prototypes">
+    <div class="wrap">
+      <h2>Prototypes we are working on</h2>
+      <p class="measure">Four packages live in the diarie repository. None is on npm yet. They are
+      there to find out what an extension has to be able to do, and whether each one is worth
+      keeping.</p>
+      <dl class="reg">
+        <div><dt><a href="https://tangled.org/voxpelli.com/diarie/blob/main/packages/diarie-liggare/README.md">diarie-liggare</a></dt>
+          <dd><span class="state">Next to be published, once Liggare itself is</span>
+          FIXME comments and TODOs that are due, as open candidates. Other TODOs are shown as
+          reminders. Liggare keeps a ledger of the comments in your code, and this reads it.</dd></div>
+        <div><dt><a href="https://tangled.org/voxpelli.com/diarie/blob/main/packages/diarie-git/README.md">diarie-git</a></dt>
+          <dd><span class="state">Experiment</span>
+          Commits that say an open task is done, such as “Closes proj-auth”. <code>ready</code> lists
+          the task as worth checking, and <code>reconcile</code> shows what to edit.</dd></div>
+        <div><dt><a href="https://tangled.org/voxpelli.com/diarie/blob/main/packages/diarie-github/README.md">diarie-github</a></dt>
+          <dd><span class="state">Experiment</span>
+          Open GitHub issues as tasks, held back by the issues that block them and by open
+          sub-issues. Public repositories need no key.</dd></div>
+        <div><dt><a href="https://tangled.org/voxpelli.com/diarie/blob/main/packages/diarie-tangled/README.md">diarie-tangled</a></dt>
+          <dd><span class="state">Experiment</span>
+          Open Tangled issues as tasks, asked for from the server that hosts the project. It needs
+          no key.</dd></div>
+      </dl>
+      <p class="measure">To try one, clone the repository and point it at a project of yours:</p>
+<pre class="sh" tabindex="0"><span class="c">$</span> <span class="g">git clone https://tangled.org/voxpelli.com/diarie</span>
+<span class="c">$</span> <span class="g">cd diarie &amp;&amp; npm install</span>
+<span class="c">$</span> <span class="g">node cli.js ready --extension git --root ../your-project</span></pre>
+      <p class="muted measure">An experiment can end. The
+      <a href="https://tangled.org/voxpelli.com/diarie/blob/main/lib/extensions/EXPERIMENTS.md">notes
+      on each one</a> say what it is meant to prove, and when to delete it.</p>
+    </div>
+  </section>
+
+  <section id="write">
+    <div class="wrap">
+      <h2>Write one</h2>
+      <div class="doc" data-doc="lib/extensions/hello-world/README.md" data-prefix="write" data-section="Make your own">
+        <p>See <a href="https://tangled.org/voxpelli.com/diarie/blob/main/lib/extensions/hello-world/README.md">the example in the repository</a>.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="leafrule" aria-hidden="true"><svg width="42" height="18" viewBox="0 0 42 18"><ellipse cx="14" cy="9" rx="9" ry="4.5" transform="rotate(-24 14 9)" fill="#9C90C4"/><ellipse cx="28" cy="9" rx="9" ry="4.5" transform="rotate(24 28 9)" fill="#9C90C4"/></svg></div>
+
+  <section id="contract">
+    <div class="wrap">
+      <h2>The contract, protocol 1</h2>
+      <div class="doc" data-doc="lib/extensions/CONTRACT.md" data-prefix="contract">
+        <p>See <a href="https://tangled.org/voxpelli.com/diarie/blob/main/lib/extensions/CONTRACT.md">the contract in the repository</a>.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a href="index.html">diarie</a> ·
+    <a href="https://tangled.org/voxpelli.com/diarie">tangled</a> ·
+    <a href="https://www.npmjs.com/package/diarie">npm</a><br>
+    The last two parts of this page are made from the Markdown files in the repository.
+  </div>
+</footer>
+
+</body>
+</html>

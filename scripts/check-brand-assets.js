@@ -33,7 +33,7 @@ import { isObject, typesafeIsArray } from '@voxpelli/typed-utils';
 import { fromHtml } from 'hast-util-from-html';
 
 const DIST = new URL('../brand-dist/', import.meta.url);
-const PAGES = ['index.html', 'brand-book.html'];
+const PAGES = ['index.html', 'extensions.html', 'brand-book.html'];
 
 /** Attributes whose value is a single URL. hast camel-cases these. */
 const URL_PROPERTIES = ['href', 'src', 'poster', 'xLinkHref', 'data'];
@@ -66,11 +66,13 @@ function isLocalAssetRef (ref) {
 function cssRefs (css) {
   /** @type {string[]} */
   const refs = [];
-  for (const match of css.matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^'")\s]+))\s*\)/gi)) {
+  // A comment may quote a ref that no browser requests, as the one in foundations.css does.
+  const code = css.replaceAll(/\/\*[\s\S]*?\*\//g, '');
+  for (const match of code.matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^'")\s]+))\s*\)/gi)) {
     const value = match[1] ?? match[2] ?? match[3];
     if (value) refs.push(value);
   }
-  for (const match of css.matchAll(/@import\s+(?:url\(\s*)?["']([^"']+)["']/gi)) {
+  for (const match of code.matchAll(/@import\s+(?:url\(\s*)?["']([^"']+)["']/gi)) {
     if (match[1]) refs.push(match[1]);
   }
   return refs;

@@ -15,6 +15,9 @@ on:
     paths:
       - 'brand/**'
       - 'scripts/check-brand-assets.js'
+      # Rendered into extensions.html.
+      - 'lib/extensions/CONTRACT.md'
+      - 'lib/extensions/hello-world/README.md'
       - 'package.json'
       - '.github/workflows/pages.yml'
   workflow_dispatch:

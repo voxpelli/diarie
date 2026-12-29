@@ -26,12 +26,17 @@ const DIST = new URL('../brand-dist/', import.meta.url); // repo-root sibling
 // ships an unstyled page. This is the one entry whose absence is catastrophic
 // rather than cosmetic, which is why brand-check asserts referenced assets exist.
 //
+// `foundations.css` is what extensions.html links, and brings tokens.css with it. What that page
+// shows from the repo's Markdown is filled in later, by render-docs.js.
+//
 // brand-book.html is published UNLISTED: it carries `noindex`, and nothing on
 // diarie.dev links to it. It drags in the canonical artifacts it displays —
 // tokens.json and the three SVGs — because it links them as siblings.
 const ASSETS = [
   'index.html',
+  'extensions.html',
   'brand-book.html',
+  'foundations.css',
   'tokens.css',
   'tokens.json',
   'diarie-mark.svg',

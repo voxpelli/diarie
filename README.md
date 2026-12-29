@@ -89,7 +89,8 @@ Information never changes what is ready. `validate` checks the tasks, and asks e
 with a `lintTasks()` hook for what else it finds, without collecting its information.
 Library callers can use `lintProject()` for the combined report.
 
-See the [extension contract](lib/extensions/CONTRACT.md) for the
+See [diarie.dev/extensions.html](https://diarie.dev/extensions.html) for a guide, and the
+[extension contract](lib/extensions/CONTRACT.md) for the
 discriminated unions, identity rules, and external-package requirements. The
 remaining [experiments](lib/extensions/EXPERIMENTS.md) are intentionally not
 part of protocol 1.
