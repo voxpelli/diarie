@@ -13,7 +13,8 @@ diarie ready --extension github --extension git
 
 With [`diarie-git`](../diarie-git/README.md), a commit that says "Fixes #12" is shown as worth
 checking while the issue is still open. GitHub closes an issue only when the commit reaches the
-default branch, so this shows what your branch has already solved.
+default branch. Run `diarie reconcile --only github --only git --all` to see
+claims still waiting for a merge.
 
 ## What it reads
 
@@ -22,7 +23,8 @@ default branch, so this shows what your branch has already solved.
 * Each open issue is a pending task. Pull requests are left out.
 * "Blocked by" and open sub-issues hold an issue back, also when they are in another repository.
   Those issues are listed too, with what blocks them in turn. A blocker or sub-issue that you do
-  not have access to still blocks.
+  not have access to still blocks. For issues in other repositories, commit
+  messages must include the repository, as in `Fixes other/lib#9`.
 * Diarie treats a task with the exact label `epic` as a container. When it has no open children,
   it needs attention. Other labels are kept as given. No label sets priority.
 

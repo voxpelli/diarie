@@ -120,6 +120,18 @@ test('provider metadata is copied as JSON data', () => {
   }
 });
 
+test('a provider can require qualified references without changing task identity', () => {
+  for (const entity of ['task', 'epic']) {
+    const declaration = { ...validSnapshotInput.facts[0], entity, qualifiedOnly: true };
+    const input = { ...validSnapshotInput, facts: [declaration] };
+    assert.deepEqual(parseSnapshot(input).facts, [declaration]);
+    assert.throws(() => parseSnapshot({
+      ...input,
+      facts: [{ ...declaration, qualifiedOnly: 'false' }],
+    }), /qualifiedOnly/);
+  }
+});
+
 test('every public task payload field round-trips and a URL belongs to the location', () => {
   // A new projected Task field must either be in the protocol or stay out of TaskPayload.
   /** @type {Required<TaskPayload>} */

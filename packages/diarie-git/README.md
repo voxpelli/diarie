@@ -22,6 +22,8 @@ When another extension has the issues, such as [`diarie-github`](../diarie-githu
 [`diarie-tangled`](../diarie-tangled/README.md), it also reads
 "Fixes #12", "Fixes owner/repo#12" and the address of an issue, with any of the words that GitHub
 understands: close, fix and resolve, in each of their forms.
+When GitHub includes a blocker from another repository, name that repository
+explicitly. A bare `#12` cannot refer to that blocker.
 
 A commit message is a claim, so this is only ever a hint. It never changes what is ready, what
 `ready --strict` refuses, or the exit code of a run that worked. Only `reconcile --strict` fails on it. A commit that the task

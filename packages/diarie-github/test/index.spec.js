@@ -9,9 +9,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 
-import { computeReady, howProject, loadProject } from 'diarie';
 import github from 'diarie-github';
 import { checkExtension } from 'diarie/extensions/testing';
+import {
+  computeReady, howProject, loadProject, reconcileProject,
+} from 'diarie';
 
 /** @import { TestContext } from 'node:test' */
 /** @import { Snapshot } from 'diarie/extensions' */
@@ -450,4 +452,27 @@ test('repeated issues cannot silently replace a row or hide a missing blocker du
     'me/app/issues/1/dependencies/blocked_by': [issue(2), issue(2)],
   });
   await assert.rejects(read(root), /me\/app#2.*more than once/);
+});
+
+test('a bare issue number in Git always refers to this repository, even when only a foreign blocker is open', async t => {
+  const root = checkout(t);
+  answer(t, {
+    'me/app/issues': [issue(1, { issue_dependencies_summary: { blocked_by: 2 } }), issue(2)],
+    'me/app/issues/1/dependencies/blocked_by': [issue(9, {}, 'other/lib'), issue(2, {}, 'other/lib')],
+  });
+  const commit = (/** @type {string} */ message) => {
+    execFileSync('git', ['-C', root, '-c', 'user.name=T', '-c', 'user.email=t@example.com', 'commit', '--quiet', '--allow-empty', '--no-gpg-sign', '-m', message]);
+    execFileSync('git', ['-C', root, 'update-ref', 'refs/remotes/origin/main', 'HEAD']);
+  };
+  const load = () => loadProject({ root, only: [github, 'git'] });
+  commit('Fixes #9');
+  const unmatched = await load();
+  const first = reconcileProject(unmatched);
+  assert.deepEqual(first.compared, ['git']);
+  assert.deepEqual(first.disagreements, []);
+  commit('Fixes #2, other/lib#9');
+  const matched = await load();
+  const second = reconcileProject(matched);
+  assert.deepEqual(second.disagreements.map(({ id }) => id).toSorted(), ['me/app/#2', 'other/lib/#9']);
+  assert.deepEqual(computeReady(matched), computeReady(unmatched));
 });

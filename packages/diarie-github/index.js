@@ -232,15 +232,18 @@ async function reopenedOn (entry, signal) {
 
 /**
  * @param {Issue} entry
+ * @param {string} localRepository
  * @param {string|undefined} reopened
  * @returns {Fact}
  */
-function declaration (entry, reopened) {
+function declaration (entry, localRepository, reopened) {
+  const key = keyOf(entry);
   const labels = entry.labels.flatMap(label => (typeof label === 'string' ? label : label.name) || []);
   return {
     kind: 'declaration',
     entity: 'task',
-    key: keyOf(entry),
+    key,
+    ...(key.namespace.toLowerCase() === localRepository ? {} : { qualifiedOnly: true }),
     payload: {
       title: entry.title,
       status: entry.state === 'open' ? 'pending' : 'completed',
@@ -305,6 +308,9 @@ async function readSnapshot ({ root, signal }) {
   const { found, more } = await listIssues(`repos/${repository}/issues?state=open`, signal);
   // GitHub lists pull requests as issues.
   const open = found.filter(entry => !entry.pull_request);
+  // A rename can leave the Git remote pointing at the old name. The list
+  // gives us GitHub's current spelling before we follow any outside links.
+  const localRepository = (open[0] ? keyOf(open[0]).namespace : repository).toLowerCase();
 
   /** @type {Map<string, Issue>} */
   const declared = new Map(open.map(entry => [entry.html_url, entry]));
@@ -402,7 +408,7 @@ async function readSnapshot ({ root, signal }) {
     protocol: 1,
     provider: providerId('github'),
     scope,
-    facts: [...[...declared.values()].map(entry => declaration(entry, reopened.get(entry))), ...relations],
+    facts: [...[...declared.values()].map(entry => declaration(entry, localRepository, reopened.get(entry))), ...relations],
     diagnostics: [],
     coverage: [coverage],
     metadata: { kind: 'graph' },

@@ -56,6 +56,13 @@ reports an ambiguous projection. For either a display collision or a duplicate d
 Diarie withholds evidence and suggested edits for that ID until it identifies a single task.
 Unrelated tasks can still be compared.
 
+A declaration may set `qualifiedOnly: true` when its short ID has no meaning in
+this project. For example, GitHub may include a blocker from another repository.
+A contributor matching commit text must then require `owner/repo#9` or the full
+issue URL for that blocker, even when it is the only issue 9 in the snapshot.
+This affects how contributors interpret references. The key, relations and
+readiness stay the same.
+
 ## Diagnostics and coverage
 
 Snapshots carry native diagnostics with `error`, `warning`, or `notice` severity.

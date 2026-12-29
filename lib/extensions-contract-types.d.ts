@@ -46,6 +46,8 @@ export interface TaskDeclaration {
   kind: 'declaration'
   entity: 'task'
   key: FactKey
+  /** In this project, references must include the namespace. */
+  qualifiedOnly?: boolean | undefined
   payload: TaskPayload
   at: SourceLocation | UrlLocation
 }
@@ -54,6 +56,8 @@ export interface EpicDeclaration {
   kind: 'declaration'
   entity: 'epic'
   key: FactKey
+  /** In this project, references must include the namespace. */
+  qualifiedOnly?: boolean | undefined
   payload: TaskPayload
   at: SourceLocation | UrlLocation
 }

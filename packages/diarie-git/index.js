@@ -223,7 +223,7 @@ function standing (commits) {
 
 /**
  * @param {readonly Fact[]} facts
- * @returns {Map<string, DeclarationFact['key'][]>} Tasks by full ID, and by the short ID alone.
+ * @returns {Map<string, DeclarationFact['key'][]>} Tasks by full ID and, where meaningful in this project, short ID.
  */
 function tasksByName (facts) {
   /** @type {Map<string, DeclarationFact['key'][]>} */
@@ -232,7 +232,8 @@ function tasksByName (facts) {
     if (fact.kind !== 'declaration') continue;
     const { id, namespace } = fact.key;
     const isIssue = id.startsWith('#');
-    for (const name of [`${isIssue ? namespace.toLowerCase() : namespace}/${id}`, id]) {
+    const full = `${isIssue ? namespace.toLowerCase() : namespace}/${id}`;
+    for (const name of fact.qualifiedOnly ? [full] : [full, id]) {
       const keys = names.get(name) ?? [];
       if (!keys.some(key => key.id === id && key.namespace === namespace)) names.set(name, [...keys, fact.key]);
     }
@@ -251,7 +252,7 @@ const extension = {
       covers: [
         'Finds commits, reachable from HEAD, that say they close, fix or complete a task that is still open.',
         'Reads "Closes <id>", "Fixes <id>" and "Completes <id>" anywhere in a commit message.',
-        'Reads "Fixes #1", "Fixes owner/repo#1" and GitHub\'s other words for it, when another extension has the issues.',
+        'Reads "Fixes #1" for local issues. Use "Fixes owner/repo#1" for GitHub issues in other repositories.',
       ],
       limitations: [
         { description: 'whether the work is done. A commit message is a claim, so look before you close a task.' },
