@@ -27,8 +27,11 @@ document frontmatter and reports unrecognised store entries.
 Use `init` or `migrate` to create the YAML store, or edit the store directly.
 `init` validates the root, store posture, and slug before writing. `migrate`
 refuses unknown/unplaceable live data by default; `--lossy` reports and proceeds.
-It also refuses an export that would not pass `validate`, before writing anything,
-and `--force` explicitly permits replacing an existing store.
+Before writing, it validates the proposed tasks and records. With `--force`
+that includes the files left in place. It names those files in the report
+so you can spot an old copy left under a different slug. Review the
+[Beads import notes](../../../README.md#migrate-a-beads-export-safely) for
+the difference between the live store and its archive.
 
 In a mixed view, `stats.total` counts graph tasks from all selected sources.
 `stats.checklist` counts open and checked items separately. Core checks the

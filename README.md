@@ -258,7 +258,10 @@ const snapshot = parseSnapshot({
 npx diarie init            # creates diarium/  (or --dotted for .diarium/)
 ```
 
-That gives you `diarium/tasks/tasks-<slug>.yml`:
+`init` adds an empty `diarium/tasks/tasks-backlog.yml` with a commented
+example. It leaves any existing `ROADMAP.md` in place. Keep your checklist
+there and add just the work that needs a graph to the YAML file. For example,
+replace the file contents with these two tasks.
 
 ```yaml
 meta:
@@ -279,9 +282,12 @@ tasks:
     type: task
     priority: medium
     deps: [proj-auth]        # blocked until proj-auth is completed
+    acceptance_criteria:
+      - a user can sign in through the form
 ```
 
-Then:
+The first task should appear in `ready` and the second in `ready --blocked`.
+Any open roadmap items stay in a separate list of candidates.
 
 ```bash
 diarie ready       # what can I start right now?
@@ -289,8 +295,9 @@ diarie stats       # counts, plus stale in-progress claims
 diarie validate    # the whole store: dangling deps, bad enums, cycles, records, stray files
 ```
 
-`diarie ready` walks the dependency graph and shows only work whose blockers are done. `deps` blocks;
-`parent` nests (an epic is a task with children, not a special type).
+Use `deps` to name prerequisites and `parent` to group child tasks.
+A pending task with open child tasks waits for them. The `epic` label
+keeps a container out of the ready list even after its children finish.
 
 Note there is **no `blocked` status**. Blocked is _computed_ from the graph, not stored on the row — so
 it cannot go stale, and you cannot forget to unset it when the blocker lands.
@@ -399,13 +406,25 @@ decision ids that differ only in letter case, or a result that `diarie validate`
 as a dependency cycle. An export whose issues are all closed is valid and gives an empty backlog.
 Other kinds of row, such as memories, stay in the archive and are counted in the report.
 
+The live graph carries status and priority. The archive keeps Beads ownership,
+assignment, creator and creation time. Even for an `in_progress` task, an assignee
+alone cannot tell Diarie who claimed it. Review those rows and add `agent`
+only where someone has an active claim.
+
 When `--epic` splits tasks over several files, dependencies between those files are written as
 `slug/id`. Bullets under `## Acceptance Criteria` become acceptance criteria, wrapped lines included.
 Any other text in that section stays in the description.
 
 `--force` only permits overwriting files the migration emits into the one current store. It is not
 a destructive mirror: unrelated files already in the store remain, and generated files absent from
-the new export are not implicitly deleted. It cannot choose between `diarium/` and `.diarium/`
+the new export are not implicitly deleted. The report lists any task files and
+records still read alongside the import. Check that list if you change `--epic`
+or `--default-slug`. An earlier copy under a different slug is a separate task.
+Before writing, Diarie validates the combined graph and records. If a surviving
+task depends on a task the redo would remove, the command refuses and leaves
+the previous archive intact.
+
+`--force` cannot choose between `diarium/` and `.diarium/`
 when both exist, cannot write beside legacy `.diarie/`, and cannot turn `--dotted` into a store
 conversion: move the directory with `git mv` to change posture. Dropped dependency edges, invalid
 labels, coerced priorities, ignored environment variables, and gitignore warnings are reported on

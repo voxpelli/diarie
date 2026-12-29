@@ -38,9 +38,6 @@ the files already there, before installing an extension or creating a task store
 * [ ] Find a dependency that people already maintain across files. Test moving
   and renaming both ends before proposing an ID syntax. Compare the cost of
   maintaining it with an explicit Diarium graph. See the [Markdown experiments](./lib/extensions/roadmap/ROADMAP.md).
-* [ ] Compare starting from Markdown with `init` and importing with `migrate`.
-  Document which authored fields and dependencies would be lost without the YAML
-  store before deciding whether both bootstrap paths still need it.
 * [ ] Choose how to record a superseded or reversed decision. Compare a
   `superseded_by` link with a mapped status using a real decision and its
   successor. Validation should catch a dangling link and a cycle.
@@ -134,11 +131,32 @@ These examples support keeping open candidates distinct from verified readiness.
 
 [wiki-product]: https://github.com/voxpelli/md-wiki-vec/blob/8119a4ef889afbb23037f4559e23bb92121dbd4b/docs/code-wiki-vec/ROADMAP.md
 
+## Starting with a checklist or a graph
+
+A two-item release checklist kept its open Mac check and completed Linux
+check after both bootstrap commands in separate copies. Neither touched
+the Markdown. `init` added an empty graph. Trying the example in that file
+gave one ready task and one waiting for it.
+
+Importing the [Beads fixture](./test/fixtures/bd-export.jsonl) with
+`--epic fx-epic=planning` gave 18 graph rows, 13 ready tasks and one
+separate decision. The child in `planning` waited for `backlog/fx-blkr`.
+A plain list of titles and checkboxes would lose that dependency, the parent
+relationship, priorities, deferred and in-progress states and acceptance
+criteria. The [archive](./README.md#migrate-a-beads-export-safely) preserved
+the original assignee, creator, timestamps and closed history.
+
+Keep both commands specific to Diarium. A roadmap already works on its own.
+Moving an item into the graph should be a choice a writer makes when they
+need an explicit relationship or state.
+
 ## Working today
 
 * [x] Prototype one agent skill that uses `how` for project details. Exercise the
   read, edit and verify steps in a plain and a mixed project.
-* [x] Preserve authored fields during Beads migration and report any loss.
+* [x] [Compare both bootstrap paths](#starting-with-a-checklist-or-a-graph)
+  with an existing roadmap. Check the example and the graph a redo leaves behind.
+* [x] Preserve the Beads export and report which fields and edges the live graph omits.
 * [x] Make input errors and store guards consistent for callers and commands.
 * [x] Catch [unknown task fields](./lib/extensions/diarium/README.md#task-fields)
   and reject a strict readiness check when a dependency field is misspelled.
