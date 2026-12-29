@@ -18,9 +18,11 @@ the files already there, before installing an extension or creating a task store
 
 ### Which signals deserve to change the answer?
 
-* [ ] Compare [Git evidence](./packages/diarie-git/README.md) with a human review
-  of completed and reopened work in a second project. Keep `reconcile` only if
-  it finds a real discrepancy or explains an edit that `ready` alone misses.
+* [ ] Find a real discrepancy that [Git evidence](./packages/diarie-git/README.md)
+  helps someone resolve. [Three more projects](./lib/extensions/EXPERIMENTS.md#reconcile)
+  yielded no outstanding claims. Before expanding `reconcile`, compare it with
+  `ready` on a reopened issue or a task left open after a merge. If it changes
+  no decision, consider dropping the command.
 * [ ] Decide where issues belong. On 2026-12-29 the [GitHub reader](./packages/diarie-github/README.md)
   offered [Renovate’s dashboard](https://github.com/voxpelli/diarie/issues/6) as
   Diarie’s only ready issue. The [Tangled reader](./packages/diarie-tangled/README.md)

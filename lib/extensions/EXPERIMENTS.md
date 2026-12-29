@@ -63,6 +63,17 @@ flagged one open task, `diarie-rdr`, for 63 commits, and rightly. Of ten tasks t
 none had been claimed done before that, so it would not have found the forgotten ones. Matching any
 mention of a task did worse, so only plain claims count.
 
+On 2026-12-29 we ran `diarie reconcile --only github --only git --json` on
+three full checkouts. All reported complete coverage and no disagreements.
+In [liggare-mcp](https://github.com/voxpelli/liggare-mcp/commit/0f94630a562d4c99e76066720668d7f8db06ea44)
+we found no issue-closing keywords in 177 commits. In [pi-extensions](https://github.com/voxpelli/pi-extensions/commit/c2b9ee85c8b1f05f331f2f5a12ddace000ff8d97)
+(832 commits) and [md-wiki-vec](https://github.com/voxpelli/md-wiki-vec/commit/648c869410d3806e282e211d5e873b23d0a0d80c)
+(1,534 commits), we checked explicit claims against [issue 9](https://github.com/voxpelli/pi-extensions/issues/9)
+and [issue 721](https://github.com/voxpelli/md-wiki-vec/issues/721). Both were
+already closed. No open issue in the three projects was marked reopened.
+An empty report cannot distinguish a team that closes issues promptly from a
+team whose commits never name an issue.
+
 One case proves little. Remove the command if `ready` turns out to have shown everything it did, or
 if answers turn out to be written only to silence it.
 The first version took any later update as an answer, which a typo fix or a comment could give. Reopened and reverted work needs a new
