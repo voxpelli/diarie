@@ -28,6 +28,19 @@ checkboxes in that file alone. Following links into other roadmaps can add more 
 | [Pocket Relay][relay]       |   220 |  220 |       0 |
 | [md-wiki-vec][wiki]         |    23 |    2 |      21 |
 
+Running `diarie stats --only roadmap` at each project root follows local links.
+At the same revisions, each linked file counted once and all links were readable.
+
+| Project             | Files | Total | Open | Checked |
+| ------------------- | ----: | ----: | ---: | ------: |
+| [pi-extensions][pi] |    17 |   648 |  350 |     298 |
+| [ai-tickvm][tickvm] |    26 |  1492 | 1486 |       6 |
+| [md-wiki-vec][wiki] |     3 |   199 |   38 |     161 |
+
+The md-wiki-vec [package roadmap][wiki-package] links to a [product roadmap][wiki-product].
+Omitting the latter leaves 113 checkboxes. Diarie reports partial coverage, cites the
+link on line 92 of the package roadmap and fails validation.
+
 The pi-extensions roster and next steps also use prose and tables. ai-tickvm
 links validation work to issues. md-wiki-vec uses milestone headings with
 status markers and issue-linked prose, plus checkboxes for specific handoffs.
@@ -44,6 +57,10 @@ These examples support keeping open candidates distinct from verified readiness.
 [relay]: https://github.com/voxpelli/ai-tickvm/blob/df6e25d18ebaf63d388053cad267338be8da7eb5/games/pocket-relay/ROADMAP.md
 
 [wiki]: https://github.com/voxpelli/md-wiki-vec/blob/8119a4ef889afbb23037f4559e23bb92121dbd4b/ROADMAP.md
+
+[wiki-package]: https://github.com/voxpelli/md-wiki-vec/blob/8119a4ef889afbb23037f4559e23bb92121dbd4b/packages/code-wiki-vec/ROADMAP.md#L92
+
+[wiki-product]: https://github.com/voxpelli/md-wiki-vec/blob/8119a4ef889afbb23037f4559e23bb92121dbd4b/docs/code-wiki-vec/ROADMAP.md
 
 ## Next — decisions to make from use
 
