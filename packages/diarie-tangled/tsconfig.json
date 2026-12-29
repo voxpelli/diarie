@@ -1,0 +1,28 @@
+{
+  "extends": "../../tsconfig.json",
+  "files": [
+    "index.js"
+  ],
+  "include": [
+    "test/**/*.js"
+  ],
+  "compilerOptions": {
+    "paths": {
+      "diarie/extensions": [
+        "../../lib/extensions-contract-types.d.ts"
+      ],
+      "diarie/extensions/testing": [
+        "../../lib/extensions-testing.js"
+      ]
+    },
+    "strict": true,
+    "noImplicitAny": true,
+    "lib": [
+      "ES2023",
+      "DOM"
+    ],
+    "types": [
+      "node"
+    ]
+  }
+}

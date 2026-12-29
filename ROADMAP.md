@@ -54,7 +54,8 @@ These examples support keeping open candidates distinct from verified readiness.
 * [x] Load any installed `diarie-*` package as an extension, and check, freeze and time-limit
   what it does.
 * [ ] Find out whether [evidence from Git](./packages/diarie-git/README.md) and
-  [issues from GitHub](./packages/diarie-github/README.md) earn their place.
+  issues from [GitHub](./packages/diarie-github/README.md) and
+  [Tangled](./packages/diarie-tangled/README.md) earn their place.
 * [ ] Decide whether init and migrate still need a separate YAML store.
 * [ ] Test whether related notes from md-wiki-vec help explain work.
 * [x] Explain the active setup and cite Markdown coverage gaps with `diarie how`.

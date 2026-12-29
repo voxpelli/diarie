@@ -54,7 +54,7 @@ finished without any commit saying so. It can only be as good as the habit of wr
 Delete it, and the role with it, if it comes to need an exception in core, if most of what it
 shows turns out to be wrong, or if no second extension has a use for evidence.
 
-## Issues from GitHub
+## Issues from GitHub and Tangled
 
 [`diarie-github`](../../packages/diarie-github/README.md) reads open issues as tasks. It is the
 first source on the network, and the second package without an entry in core.
@@ -68,7 +68,11 @@ reading by default would each cross that line.
 An open issue counts as ready when nothing blocks it, though nobody may have agreed to do it. Watch
 whether that makes `ready` worse, and if so, state issues as candidates instead.
 
-Delete it if it needs an exception in core, or if `gh issue list` turns out to be enough.
+[`diarie-tangled`](../../packages/diarie-tangled/README.md) does the same for Tangled, and turned
+out simpler: no key, and two requests. It needed no change to the protocol, which is the best sign
+so far that `url` locations and issue IDs fit more than GitHub.
+
+Delete either if it needs an exception in core, or if the site's own list turns out to be enough.
 
 ## Reopening criteria
 
