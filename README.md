@@ -118,9 +118,15 @@ ledger. To enable it by default, add `diarie.config.json` in the selected direct
 ```
 
 Explicit `--extension` flags replace configured names. `--no-extensions` skips
-configuration. Project config selects registered names, never paths or commands. A
-committed config that selects `liggare` does make `ready` start the `liggare-mcp` found on
-your PATH, so use `--no-extensions` in a checkout you do not trust. Try `hello-world` for a
+configuration.
+
+A name stands for a package: `foo` and `diarie-foo` are both `diarie-foo`, and
+`@me/diarie-foo` is itself. Diarie looks in the project, then up to the root of its
+repository, then beside its own install.
+
+**A committed config can run code.** It names packages, never paths or commands, and only
+`diarie-*` packages that are already installed. Those do run, and `liggare` also starts the
+`liggare-mcp` found on your PATH. Use `--no-extensions` in a checkout you do not trust. Try `hello-world` for a
 [working example](lib/extensions/hello-world/README.md).
 
 See the [Liggare extension README](packages/diarie-liggare/README.md) for setup and usage.
@@ -144,16 +150,16 @@ const stats = computeStats(project);
 const { contributions, coverage, snapshots, validation } = project
 ```
 
-Library callers can select built-ins by name or pass trusted contributor objects with `name`, an optional
-`dependencies` array of registered names, and an asynchronous `contribute` method.
-Diarie uses `plugin-importer` to resolve registered extension dependencies in topological
-order and Node ESM package exports to load their registered modules. A contribution
+Library callers can select extensions by name or pass trusted contributor objects with `name`, an optional
+`dependencies` array of extension names, and an asynchronous `contribute` method.
+Diarie uses `plugin-importer` to find extension packages and put them in the order of their
+dependencies. A contribution
 can provide a `due` array of reminders or a `messages` array of display text. The CLI handles formatting and exit codes.
 
 Trusted source objects implement the public `SourcePlugin` contract. External
-packages such as `diarie-liggare` use `diarie/extensions` and are loaded through
-the same package boundary as built-in named sources. Only registered names work with
-`--source` and `--extension`. Pass any other extension as an object from the library.
+packages such as `diarie-liggare` use `diarie/extensions`. Select one with
+`--source diarie-foo`. The full name is needed there, because any other word is a Markdown
+file. Each extension call has 30 seconds, or the `timeout` option in milliseconds.
 
 ```js
 import { parseSnapshot } from 'diarie/extensions'

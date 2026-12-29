@@ -11,7 +11,7 @@ import { lintProject, loadProject } from 'diarie';
 
 const cli = fileURLToPath(new URL('../../cli.js', import.meta.url));
 
-test('extension selection is rooted, explicit and limited to built-ins', t => {
+test('extension selection is rooted, explicit and limited to installed packages', t => {
   const root = mkdtempSync(join(tmpdir(), 'diarie-config-'));
   t.after(() => rmSync(root, { force: true, recursive: true }));
   const config = join(root, 'diarie.config.json');
@@ -33,7 +33,8 @@ test('extension selection is rooted, explicit and limited to built-ins', t => {
   const sourceFailure = run('--source', 'ROADMAP.md', '--source', 'liggare', '--no-extensions');
   assert.equal(sourceFailure.status, 1);
   assert.equal(JSON.parse(sourceFailure.stdout).code, 'ENOSOURCE');
-  assert.equal(JSON.parse(run('--extension', 'unknown').stdout).code, 'EUSAGE');
+  assert.equal(JSON.parse(run('--extension', 'unknown').stdout).code, 'ECONFIG');
+  assert.equal(JSON.parse(run('--extension', './unknown.js').stdout).code, 'EUSAGE');
   assert.equal(run('--extension', 'liggare', '--no-extensions').status, 1);
   writeFileSync(config, '{"extensions":["./anything.js"]}');
   assert.equal(JSON.parse(run().stdout).code, 'ECONFIG');

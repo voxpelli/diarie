@@ -95,9 +95,12 @@ library caller sets. Close connections and child processes when the signal abort
 
 ## Package boundary
 
-An extension package must:
+An extension package is named `diarie-<name>`, or `@scope/diarie-<name>`, and is selected by that
+name. It must:
 
 * import the public `diarie/extensions` contract and never import Diarie repository paths;
+* have a default export whose `name` is the name it is selected by;
+* be reachable through the `default` condition of its `exports`, since `import` alone is not found;
 * declare every runtime dependency in its own package;
 * keep routine reads read-only and put no write/sync action behind source loading;
 * provide its own package tests, declarations, README, and packed-package smoke test;
