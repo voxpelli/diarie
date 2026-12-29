@@ -871,13 +871,14 @@ tasks:
       - "`title: 42` currently PASSES `diarie validate` (validate.js checks only nil/empty, not type) yet renders empty everywhere via the loader's silent drop — the two paths disagree and neither reports; a required-field TYPE check belongs in validate too"
       - "an unrecognized/mistyped key (`descrption`, `titel`) is silent data loss — decide whether the loader/validator warns on unknown keys (schema.js:36-38 already anticipates the allowlist, incl. the `description` exemption)"
       - "add fixtures with a non-string title/agent/updated and a typo'd key; prove each now warns (mutation-verified)"
+      - "PARTLY DONE 2026-12-29: AC 1 and 2 are met: a non-string title/agent/updated/description is reported with its consequence by the loader, and `validate` exits 2 on it. WHAT IS LEFT is the mistyped key: `descrption: x` still passes `validate` with no word, which is diarie-unk's decision"
     description: >-
       A guard that rejects a value must also report it (CLAUDE.md `### Reader conventions`).
       lib/store/load-tasks.js does this for priority/type/labels/acceptance_criteria (reject()+warn) but NOT
       for title/agent/updated/description — they drop to undefined silently. Worst case: a
       required `title` that is a number passes validate and renders empty, with no diagnostic.
       Surfaced by a 2026-07-18 coverage audit (explorer fan-out).
-    updated: '2026-07-18'
+    updated: '2026-12-29'
   - id: diarie-lbl
     title: labels values are unvalidated — a typo'd `epic` re-arms the vp-beads-epc container bug
     status: pending
@@ -1576,7 +1577,7 @@ tasks:
     updated: '2026-07-29'
   - id: diarie-sgd
     title: .gitignore and CLAUDE.md still describe check:ast-grep as a bare scan with no path arguments
-    status: pending
+    status: completed
     type: task
     priority: low
     labels:
@@ -1585,11 +1586,12 @@ tasks:
       - "commit 6a62e24 changed check:ast-grep to `ast-grep scan --globs '!.design-sync/**' --globs '!.impeccable/**'` and touched only package.json and sgconfig.yml"
       - ".gitignore's header and CLAUDE.md both still say the scan takes no path arguments. .gitignore's whole argument is that every line in it is a lint-scope decision — a maintainer auditing coverage there now believes they have seen the whole picture and has not"
       - "sgconfig.yml documents the globs correctly; the fix is to point the other two at it"
+      - "DONE 2026-12-29: The .gitignore header now names the globs and points at sgconfig.yml. CLAUDE.md is only an import of AGENTS.md, which no longer describes the command"
     description: >-
       Filed 2026-07-29. Doc rot introduced by my own commit an hour earlier — CLAUDE.md's doc-grep rule
       (grep every surface while DRAFTING a change, not as verification after) not applied to the change
       that broke it. Found by a maintainer-lens reviewer reading the diff cold.
-    updated: '2026-07-29'
+    updated: '2026-12-29'
   - id: diarie-pre
     title: brand.spec.js extracts code blocks with a regex; parse them with the parser already installed
     status: pending
@@ -1628,6 +1630,7 @@ tasks:
       - "then decide the default for (a) alone, and what the relaxing flag is called (`--lenient`? `--no-strict`?). Note `--strict` would keep meaning `refuse on all three`, so it does not have to be removed"
       - "do NOT add a second exit code — 2 is reserved for ResultError and NOTHING ELSE MAY USE 2 (lib/utils/exit.js). This row must not become a vocabulary change"
       - "changing the default is BREAKING for real: plain `diarie ready` would go 0 -> 2 on stores that work today. Announce it, and check whether `stats` (which has no exit-code channel at all) should get the same treatment in the same release"
+      - "PARTLY DONE 2026-12-29: THE FUSION IS GONE: `--strict` no longer proxies cycles by starvation. Real validation errors, warnings, needsAttention and partial coverage refuse, while a queue that is empty because everything is claimed exits 0. diarie-cyc closed with it. WHAT IS LEFT is only the default: whether plain `ready` should refuse on (a), and what the relaxing flag is called"
     description: >-
       Filed 2026-08-05 while fixing the flag's own description, which named only two of the four
       causes it actually fires on. Companion to diarie-unk, which already records that `--strict` is
@@ -1649,10 +1652,10 @@ tasks:
       - "🔧 PREMISE CORRECTED: `git fsck --strict` is NOT the lenient-default precedent it was taken for. Git's ORDINARY READERS refuse hard — `git show`/`status`/`log --stat` exit 128 when they need a corrupt object; `--strict` only adds a pedantic legacy check. Git is a STRICT-BY-DEFAULT data point and the closest analogue to diarie. Also: `terraform validate` has no strict/relax axis and does not document its exit codes, so it is precedent for nothing"
       - "A LINE WORTH COPYING, from `npm ls`: it exits 1 on MISSING/INVALID but 0 on EXTRANEOUS-only. `the tree is wrong` refuses; `there is extra stuff` does not. Pairs with Allman's caveat that liberality is what allows EXTENSION — so tolerate keys we do not recognise (see diarie-ext) but refuse a known key with the wrong type. `title: 42` is not extension"
       - "TIMING IS THE STRONGEST PRACTICAL ARGUMENT FOR DOING IT NOW: we are at 0.2.2, pre-1.0. Every tool in the survey paid dearly for tightening AFTER mass adoption. The counter-cost is real too — `ready` is the interactive command you run all day, so one bad row would block every invocation; TS carved out loose/inferred files for exactly that. Mitigation: the relaxing flag must be named IN THE REFUSAL MESSAGE, not merely in --help"
-    updated: '2026-08-05'
+    updated: '2026-12-29'
   - id: diarie-cyc
     title: '`ready --strict` exits 0 on a cycle that still leaves other work ready — decide if that is right'
-    status: pending
+    status: completed
     type: task
     priority: medium
     labels:
@@ -1663,10 +1666,11 @@ tasks:
       - "THE CASE FOR LEAVING IT: `--strict` asks `is the answer I just gave trustworthy`, not `is the store well-formed`. A cycle in an unrelated corner does not make the ready list wrong, and `validate` already exits 2 on it. Deliberately NOT nested predicates — see the comparison table in the diarie-snd discussion"
       - "THE CASE FOR CHANGING IT: a consumer running only `ready --strict` in a hook never learns the graph is rotting, and the founding law says nothing important is whispered"
       - "whichever way it goes, say so in the flag description and in README, and add a test pinning the chosen behaviour — there is currently NO test for cycle-plus-ready-work"
+      - "DONE 2026-12-29: DECIDED FOR CHANGING IT, in f08be3c: `ready --strict` exits 2 on any validation error, a cycle beside ready work included. The flag description says `or validation fails`, README says a cycle in one corner is not hidden by a healthy one, and test/cli.spec.js pins it ('strict readiness rejects a cycle even when unrelated work is ready')"
     description: >-
       Filed 2026-08-05. Found while checking a README claim during the diarie-rdr fix; the README
       was corrected, the underlying question was not. See also diarie-unk and diarie-snd.
-    updated: '2026-08-05'
+    updated: '2026-12-29'
   - id: diarie-flt
     title: 'Is constraining `--filter` to the status vocabulary in the spirit of the tool?'
     status: pending
@@ -1705,7 +1709,7 @@ tasks:
     updated: '2026-08-05'
   - id: diarie-dup
     title: '`validate` may not catch a duplicate id ACROSS files — the `all` map silently overwrites'
-    status: pending
+    status: completed
     type: task
     priority: medium
     labels:
@@ -1714,15 +1718,16 @@ tasks:
       - "UNVERIFIED — filed as a lead, not a finding. Spotted by a code-architect pass reading lib/validate.js: the `all` Map is keyed by GlobalId, so a collision OVERWRITES rather than erroring, unlike the in-file dedup which does error (`duplicate id ... within file`)"
       - "FIRST STEP IS TO FALSIFY IT: ids are namespaced by slug via nsId, so two files with different slugs cannot collide by construction. Work out whether a collision is reachable AT ALL — e.g. two files that resolve to the same slug, or an id already containing a `/`. If it is not reachable, close this row with that reasoning recorded, which is worth as much as a fix"
       - "if reachable: error rather than warn, matching the in-file case, and add a fixture with two files"
+      - "DONE 2026-12-29: REACHABLE, and already an error. Different slugs cannot collide, as argued above, but `tasks-a.yml` beside `tasks-a.yaml` share one. `validate` exits 2 with `duplicate id \"a/A\" across files with the same slug`, and test/cli.spec.js pins it ('duplicate IDs across files sharing a slug never satisfy a dependency')"
     description: >-
       Filed 2026-08-05 from a code-architect side observation while extracting the graph code. Recorded
       with its own falsification step because an unverified structural claim that LOOKS right is exactly
       the kind this project has been bitten by — see the CLAUDE.md table on instruments answering a
       narrower question than the one asked.
-    updated: '2026-08-05'
+    updated: '2026-12-29'
   - id: diarie-gig
     title: "migrate's GITIGNORED hard stop throws after ~20 stdout writes, so its --json error is unparseable"
-    status: pending
+    status: completed
     type: task
     priority: high
     labels:
@@ -1733,13 +1738,14 @@ tasks:
       - "PRE-EXISTING, not a branch regression: verified against `git show main:lib/migrate/bootstrap.js` (stdout at :545, the GITIGNORED throw at :583). What IS new on the branch is the comment claiming stdout is safe because it is 'past every refusal' — corrected in the same commit that found this, since a false absolute there invites the next refusal to be placed below it"
       - "FIX (likely): `git check-ignore` takes PATH STRINGS and does not need the files to exist, so the check can move above the writes — the store paths are derivable from `grouped` and `decisions` before `write()` runs. That also makes the refusal leave NO TRACE, which the archive-ordering comment says is the standard for every other refusal in this function"
       - "check whether the same shape exists elsewhere: any InputError thrown after a stdout write is this bug. A test that runs each refusal under --json and asserts the stdout parses as JSON would be the mechanical version"
+      - "DONE 2026-12-29: The gitignore check runs before the first write and every report is buffered until all refusals have passed, so no InputError follows a stdout write. Re-run against the binary: `migrate --json` into a gitignored store exits 1 with one parseable EUSAGE object, no stderr, and no store left behind. test/migrate.spec.js pins it ('one parseable JSON error with no pre-error prose'), and its refusal tests assert the same shape for the others"
     description: >-
       Filed 2026-08-05 from U4 step 3. Same family as diarie-wsp (which channel carries a fact)
       but a distinct mechanism: not a fact on the wrong stream, a refusal made unreadable by the
       prose in front of it. Deliberately NOT fixed in step 3 — the fix is a reordering of
       `runMigration`, which is the same surgery U4 step 4 performs for the census refusal; doing
       both at once would make neither commit reviewable.
-    updated: '2026-08-05'
+    updated: '2026-12-29'
   - id: diarie-wsp
     title: 'THE INVARIANT: stderr may only ever DUPLICATE, never ORIGINATE — make it greppable'
     status: pending
@@ -1773,14 +1779,15 @@ tasks:
       - "the cause is not a whisper, it is a DISCARD: `computeStats` (lib/ready.js) calls `computeReady` and takes `ready.length`/`blocked.length` while dropping `needsAttention` on the floor. It is already computed. Nothing needs designing — surface it in the human render and append it to the pinned JSON shape"
       - "`warnings` DOES reach `stats --json` (including under `--stale` — verified), so the JSON channel is half-right already. Human stdout gets neither, which is diarie-rtx"
       - "SEPARATELY, and this one IS a design question: `stats` has no --strict and no ResultError path, so a caller who pipes nothing can learn nothing from `stats` except that the store was findable. Decide with diarie-snd, not before it"
+      - "PARTLY DONE 2026-12-29: HALF FIXED: `stats --json` now carries the validation errors, and text mode prints them on stderr. Text STDOUT is unchanged: the repro still answers `total 2  ready 0  blocked 0  stale 0` and nothing else. needsAttention is still not counted in either mode"
     description: >-
       From a silent-failure audit 2026-08-05. `stats` is what a dashboard or a session-start hook
       calls, which makes it the worst place for this. The needsAttention half needs no decision and
       should not wait on the strict/default thread.
-    updated: '2026-08-05'
+    updated: '2026-12-29'
   - id: diarie-did
     title: 'Duplicate ids collapse silently in the loader, and YAML line order then decides the answer'
-    status: pending
+    status: completed
     type: task
     priority: high
     labels:
@@ -1792,13 +1799,14 @@ tasks:
       - "FIX: `loadTasks` warns on a repeated GlobalId naming the consequence (`the later row wins, so dep resolution is decided by file order`). That routes it into `warnings` -> --json payload -> `unsound` -> `--strict` exit 2, reusing machinery that already exists"
       - "validate already errors on this WITHIN a file (lib/validate.js `duplicate id ... within file`). Check the ACROSS-file case too — see diarie-dup, which may prove it unreachable by construction"
       - "NARROWED 2026-08-05 by 6eb01ac, not closed. The TYPE-MISMATCHED variant (`id: 42` beside `id: '42'`) is gone: the loader now refuses a non-string id before `nsId` mints from it, so the two never meet in `byId` and the surviving row is the legitimate one. What remains — and what the reproduction above actually uses — is two rows claiming the SAME LITERAL id, which still collapses silently with the later winning. Do not re-verify with the numeric pair; it no longer reproduces"
+      - "DONE 2026-12-29: File order no longer decides anything. Every copy stays in the result and needs attention as `duplicate id`, and a row depending on one is withheld too. The repro above gives no ready tasks and `ready --strict` exits 2. Differs from the FIX line on purpose: no row wins, rather than the later one winning with a warning. Pinned in test/integrity.spec.js and test/cli.spec.js"
     description: >-
       From a silent-failure audit 2026-08-05, reproduced independently by me before filing. Sits in
       the same family as diarie-rdr: a reader that drops something and does not say so.
-    updated: '2026-08-05'
+    updated: '2026-12-29'
   - id: diarie-mig
     title: '`migrate` reports success having migrated nothing, then blocks the retry'
-    status: pending
+    status: completed
     type: task
     priority: high
     labels:
@@ -1808,11 +1816,12 @@ tasks:
       - "claimed repro: an export whose rows have `_type: task` rather than `_type: issue` produces `migrated 0 live issues (of 0 total)` on stdout at exit 0, writes an empty store, and the retry then fails EEXIST — so the operator cannot re-run without --force, and every reader afterwards reports an honest-looking empty backlog"
       - "`(of 0 total)` phrased as a success is the whole defect: `migrated 0 of 0` from a file WITH BYTES IN IT is never a success"
       - "FIX SHAPE: count the non-issue rows and report them; refuse when `records.length === 0` while the input was non-empty. Note this is the same class as the ELOSSY census — a parse boundary with no report is not a boundary (bd-map.js calls itself `THE PARSE BOUNDARY, and it has to be a real one`)"
+      - "DONE 2026-12-29: The claim was real and is fixed. The repro above (`_type: task` only) now exits 1 with EUSAGE, says `found only 1 \"task\" row(s)`, writes nothing, and the corrected retry succeeds. Non-issue rows beside real issues are counted in the report; rows with no `_type` are ELOSSY. An export whose issues are all closed still migrates, on purpose"
     description: >-
       Filed 2026-08-05 from a silent-failure audit. Recorded as UNVERIFIED-BY-ME deliberately: the
       claim is specific and plausible and the agent reproduced it, but this project's own rule is to
       verify a premise before spending fix cycles on it, and a migrate change is one-way.
-    updated: '2026-08-05'
+    updated: '2026-12-29'
   - id: diarie-unx
     title: 'A non-InputError under `--json` emits ZERO BYTES on stdout — the contract says it always emits JSON'
     status: pending
@@ -1826,10 +1835,11 @@ tasks:
       - "FIX SHAPE: emit `{error, code}`-shaped JSON on stdout when --json is set, keeping the stack trace on stderr. Needs a code — check whether an existing member of VALID_ERROR_CODES fits before adding one, since adding a code costs a README row, a boundary-table case, and FOUR brand surfaces that list the set verbatim and which no gate can check"
       - "note this is the generic door. Two specific instances were already closed individually (bootstrap.js and store/init.js both have comments about it), which is evidence the class is real and that closing it once is better than closing it a third time"
       - "2026-08-06 — a THIRD instance closed individually, exactly as AC 4 predicted: all four of `projectLive`'s refusals (no id, unusable id, unmapped status, unmapped issue_type) were `new Error`, so `migrate --json` on a foreign export answered exit 1 with ZERO BYTES on stdout. Promoted to InputError/EUSAGE. This row stays OPEN and its case is now stronger, not weaker — three hand-closed instances is the argument for the generic door, not a substitute for it"
+      - "PARTLY DONE 2026-12-29: The ENOTDIR repro above no longer reproduces: filesystem failures in the store are EREAD, with JSON on stdout. The generic door is still open, e.g. a `migrate` write that fails halfway"
     description: >-
       Filed 2026-08-05 from a silent-failure audit. Related to the founding thesis directly: exit 1
       with an empty stdout is exactly what an automated caller reads as "no store here".
-    updated: '2026-08-06'
+    updated: '2026-12-29'
   - id: diarie-doc
     title: 'If a `doctor` is ever added it must check the ENVIRONMENT, not the data — and the scope is small'
     status: pending
@@ -2056,6 +2066,7 @@ tasks:
       - "WHILE IN THERE: `what is a task file` has no single home. TASKS_FILE_RE is lib/store/list-task-files.js:10; a byte-identical inline copy sits at lib/migrate/bootstrap.js:112 (inside taskFilesIn at :110); slugOf (lib/store/utils.js:10) encodes the same rule in split form. Earlier notes called this `a third fork` — loose: there are two literal copies plus slugOf's split encoding. Consolidate into one home"
       - "LEAVE-NO-TRACE IS UNDECIDED and does NOT block the guard — (A) mkdtemp-beside + rename; (B) non-recursive rmdir unwind, original error always wins; (C) guard only, document the residue. Two facts for whoever decides: schema.js reserves write-then-rename for PER-FILE writes and this would rename a DIRECTORY (different granularity, so it does not spend the reserved answer), and nothing in lib/ does mkdtemp or rename today (0 hits — all mkdtempSync is in test/). 🚨 rename across filesystems throws EXDEV, so a rename design MUST mkdtemp in the STORE'S PARENT, never os.tmpdir(). (EXDEV is POSIX-documented but was not empirically re-verified here: /private/tmp and the repo report the same device id)"
       - "THE GUARD ALONE CAN LAND, leaving the residue question open. Zero working invocations break"
+      - "PARTLY DONE 2026-12-29: The bug itself is fixed: `init` refuses 'a/b', '../../x' and '' with EUSAGE before creating anything. NOTE it does so with migrate's charset rule, which this row had REJECTED, so `init --slug Roadmap` is now refused too; such files are still read. WHAT IS LEFT: confirm or relax that rule, and give `what is a task file` one home (list-task-files.js and an inline copy in migrate/bootstrap.js)"
     description: >-
       Deferred out of the diarium-pair branch, and filed because it is a live data-integrity bug
       rather than a tidy-up: the silent branch writes a file the reader will never see, at exit 0,
@@ -2063,7 +2074,7 @@ tasks:
       the tool's own write path.
       REVIVAL TRIGGER: any change to `init`, or the first report of a store with a file in tasks/
       that nothing reads.
-    updated: '2026-08-12'
+    updated: '2026-12-29'
   - id: diarie-frz
     title: 'Freeze the vocabularies for real — `Object.freeze` does not protect a Set, and the guard that says it does would not guard'
     status: pending

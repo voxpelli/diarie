@@ -1,9 +1,9 @@
 # diarie's own .gitignore. It had none — the repo root's covered it, and that file does not travel
 # with `git subtree split --prefix=diarie`.
 #
-# THIS IS LOAD-BEARING FOR THE LINT, not just for git. `check:ast-grep` is a bare `ast-grep scan`
-# with no path arguments, so it walks the whole package — and "the whole package" is bounded by
-# .gitignore, which ast-grep respects as ripgrep does. Without this file, a standalone scan walks
+# THIS IS LOAD-BEARING FOR THE LINT, not just for git. `check:ast-grep` scans the whole
+# package apart from the two tool folders its `--globs` exclude (sgconfig.yml says why), and "the
+# whole package" is bounded by .gitignore, which ast-grep respects as ripgrep does. Without this file, a standalone scan walks
 # node_modules and reports ~25,000 errors from other people's code.
 #
 # Inside the vp-beads workspace that is invisible: npm hoists dependencies to the repo root, so
