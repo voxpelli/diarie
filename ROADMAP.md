@@ -58,7 +58,7 @@ These examples support keeping open candidates distinct from verified readiness.
 
 ## Linked roadmaps
 
-* [Liggare extension roadmap](./packages/diare-liggare/ROADMAP.md)
+* [Liggare extension roadmap](./packages/diarie-liggare/ROADMAP.md)
 
 * [x] Follow links from the root roadmap to nested `ROADMAP.md` files. Visit
   each file once in link order, preserve file and line, and report missing

@@ -1,4 +1,4 @@
-import type { SourcePlugin } from 'diarie/extensions';
+import type { Coverage, SourcePlugin } from 'diarie/extensions';
 
 export type DueRequest = {
   name: 'due_todos'
@@ -31,7 +31,7 @@ declare const liggare: SourcePlugin & {
   contribute(context: {
     root: string
     version?: string
-  }): Promise<{ due: Reminder[] }>
+  }): Promise<{ due: Reminder[], coverage: Coverage[] }>
 };
 
 export default liggare;

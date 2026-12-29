@@ -2133,3 +2133,15 @@ tasks:
       REVIVAL TRIGGER: the first time `npm run fix` leaves lint or markdown unfixed, or any change
       to the `fix:*` script set.
     updated: '2026-08-12'
+  - id: diarie-lpb
+    title: Publish `diarie-liggare` to npm by hand once, then set up its trusted publisher
+    status: pending
+    type: task
+    priority: high
+    labels:
+      - chore
+    acceptance_criteria:
+      - "npm can only attach a trusted publisher to a package that exists, and `npm view diarie-liggare` was a 404 on 2026-12-29. The release workflow cannot make the first publish"
+      - "until then the `publish_liggare` job fails. It runs after `publish_root` on purpose, so `diarie` itself still ships"
+      - "the README tells readers to `npm install --save-dev diarie-liggare`, which fails until this is done"
+    updated: '2026-12-29'

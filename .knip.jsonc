@@ -10,7 +10,7 @@
     "packages/*": {}
   },
 
-  // Three deps knip cannot trace, each for a DIFFERENT reason — and the reasons decide whether the
+  // Four deps knip cannot trace, each for a DIFFERENT reason — and the reasons decide whether the
   // entry is permanent or has a removal trigger. An ignore with no stated expiry is how a
   // suppression outlives the thing it suppressed.
   //
@@ -19,9 +19,13 @@
   // - `@voxpelli/ast-grep-rules` — referenced as a FILESYSTEM PATH in sgconfig.yml's `ruleDirs`
   //   (`node_modules/@voxpelli/ast-grep-rules/rules`). knip has no ast-grep plugin, so nothing
   //   parses that file. Permanent unless knip gains one.
+  // - `diarie-liggare` — the workspace package, imported by the tests through the workspace link.
+  //   Listing it, even under devDependencies, makes a cycle with its peer on `diarie`, and
+  //   release-please then refuses to release either package. PERMANENT while both live here.
   "ignoreDependencies": [
     "@voxpelli/generate-favicon",
-    "@voxpelli/ast-grep-rules"
+    "@voxpelli/ast-grep-rules",
+    "diarie-liggare"
   ],
 
   // `@planned` marks an export that is deliberately kept without a caller. It must SAY WHY in

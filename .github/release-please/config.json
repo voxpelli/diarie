@@ -24,7 +24,7 @@
   ],
   "packages": {
     ".": {},
-    "packages/diare-liggare": {
+    "packages/diarie-liggare": {
       "component": "diarie-liggare",
       "include-component-in-tag": true
     }

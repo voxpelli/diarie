@@ -7,7 +7,7 @@ import { isErrorWithCode } from '@voxpelli/typed-utils';
 import { nativeId, providerId } from 'diarie/extensions';
 import { z } from 'zod';
 
-/** @import { Snapshot, SourcePlugin } from 'diarie/extensions' */
+/** @import { Coverage, Snapshot, SourcePlugin } from 'diarie/extensions' */
 
 /** @typedef {{id:number,title:string,term:string,condition:string|null,source:{file:string,line:number}}} Reminder */
 
@@ -123,13 +123,29 @@ async function readLiggare (root, version) {
 }
 
 /**
+ * @param {'complete'|'partial'} state
+ * @param {string} root
+ * @returns {Coverage[]}
+ */
+function coverageOf (state, root) {
+  const scope = ledgerPath(root);
+  const claim = 'all due unresolved TODOs reported by the current ledger pagination';
+  return [state === 'partial'
+    ? { scope, claim, state, reason: 'the Liggare posting was capped before its full scope was available' }
+    : { scope, claim, state }];
+}
+
+/**
  * @param {string} root
  * @param {string} version
  * @returns {Promise<Snapshot>}
  */
 async function readSnapshot (root, version) {
   const result = await readLiggare(root, version).catch(cause => {
-    const code = isErrorWithCode(cause) && cause.code === 'ENOENT' ? 'ENOSOURCE' : 'EREAD';
+    // Only a missing LEDGER is a missing source. A missing `liggare-mcp` also raises ENOENT, from spawn.
+    const code = isErrorWithCode(cause) && cause.code === 'ENOENT' && 'syscall' in cause && cause.syscall === 'stat'
+      ? 'ENOSOURCE'
+      : 'EREAD';
     throw Object.assign(
       new Error(`Cannot read Liggare checklist: ${String(cause)}`, { cause }),
       { code }
@@ -153,18 +169,7 @@ async function readSnapshot (root, version) {
       at: { file: item.source.file, start: item.source.line, end: item.source.line, unit: /** @type {const} */ ('line') },
     })),
     diagnostics: [],
-    coverage: [result.coverage === 'partial'
-      ? {
-          scope: ledgerPath(root),
-          claim: 'all due unresolved TODOs reported by the current ledger pagination',
-          state: 'partial',
-          reason: 'the Liggare posting was capped before its full scope was available',
-        }
-      : {
-          scope: ledgerPath(root),
-          claim: 'all due unresolved TODOs reported by the current ledger pagination',
-          state: 'complete',
-        }],
+    coverage: coverageOf(result.coverage, root),
     metadata: { fileCount: 1, kind: 'checklist' },
   };
 }
@@ -185,11 +190,11 @@ const liggare = {
   lintSnapshot: ({ root, version = 'unknown' }) => readSnapshot(root, version),
   /**
    * @param {{root:string,version?:string}} context
-   * @returns {Promise<{due: Reminder[]}>}
+   * @returns {Promise<{due: Reminder[], coverage: Coverage[]}>}
    */
   async contribute ({ root, version = 'unknown' }) {
     const result = await readLiggare(root, version);
-    return { due: result.reminders };
+    return { due: result.reminders, coverage: coverageOf(result.coverage, root) };
   },
 };
 

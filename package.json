@@ -62,8 +62,6 @@
     "brand:2-stamp": "node brand/update-stamp.js",
     "brand:3-favicon": "node brand/generate-favicons.js",
     "brand:4-size": "node brand/stamp-size.js",
-    "brand:build": "run-s brand",
-    "brand:check": "run-s brand-check",
     "brand-check": "node scripts/check-brand-assets.js",
     "build": "run-s build:*",
     "build:0": "run-s clean",
@@ -94,7 +92,6 @@
   },
   "dependencies": {
     "@voxpelli/typed-utils": "^5.0.0",
-    "diarie-liggare": "0.1.0",
     "js-yaml": "^4.1.0",
     "mdast-util-to-string": "^4.0.0",
     "peowly": "^2.0.1",

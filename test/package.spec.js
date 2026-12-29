@@ -116,6 +116,23 @@ describe('the tokenizer itself — a guard whose parser is wrong is not a guard'
   });
 });
 
+/**
+ * The scripts a `run-s`/`run-p` script starts directly.
+ *
+ * @param {string} name
+ * @returns {string[]}
+ */
+function startedBy (name) {
+  if (!/^run-[sp]\b/.test(scripts[name] ?? '')) return [];
+  return tokenize(scripts[name] ?? '').slice(1).flatMap(token => {
+    const [task = ''] = token.replaceAll('"', '').split(' ');
+    const prefix = task.endsWith(':*') ? task.slice(0, -1) : undefined;
+    return Object.keys(scripts).filter(other => prefix === undefined
+      ? other === task
+      : other.startsWith(prefix) && !other.slice(prefix.length).includes(':'));
+  });
+}
+
 describe('the gate topology AGENTS.md documents', () => {
   it('`npm test` is the FULL gate — checks THEN tests', () => {
     // AGENTS.md's first rule about this repo, and the one that was broken once before:
@@ -128,6 +145,16 @@ describe('the gate topology AGENTS.md documents', () => {
     // Deliberate: CI runs them via a dedicated job, and `npm test` is the local full gate.
     // Re-adding one would reopen the trap above from the other side.
     assert.equal(scripts['check:test'], undefined);
+  });
+
+  it('no script reaches itself through its own glob', () => {
+    // `brand: run-s brand:*` plus an alias `brand:build: run-s brand` loops forever, and the
+    // Pages workflow runs `brand`. Nothing in the gate executes it, so only this can notice.
+    for (const name of Object.keys(scripts)) {
+      const seen = new Set(startedBy(name));
+      for (const reached of seen) for (const next of startedBy(reached)) seen.add(next);
+      assert.ok(!seen.has(name), `"${name}" runs itself`);
+    }
   });
 
   it('no mutating generator has joined `check:*` or `test:*`', () => {

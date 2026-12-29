@@ -1,6 +1,13 @@
 # Diarie Liggare extension
 
-Show due code TODOs alongside Diarie readiness results. Install
+Show due code TODOs alongside Diarie readiness results. Install this package next to
+`diarie`:
+
+```sh
+npm install --save-dev diarie diarie-liggare
+```
+
+Then install
 [`liggare-mcp`](https://github.com/voxpelli/liggare-mcp) on PATH and populate a
 Liggare ledger before enabling the extension.
 
@@ -23,11 +30,11 @@ diarie stats --source ROADMAP.md --source liggare
 
 This package is the external-package conformance sample for the `diarie/extensions`
 contract. It has no repository-relative imports into Diarie, declares its runtime
-dependencies explicitly, and is loaded through the same package name resolution path
-available to third-party extensions.
+dependencies explicitly, and Diarie loads it by its package name. Diarie registers that
+name itself; other packages are passed to the library as objects.
 
 A missing ledger is `ENOSOURCE`; an unreadable, invalid, or incomplete existing ledger
-is `EREAD`. A failed reminder contribution is reported as `ELIGGARE` while the core
+is `EREAD`, and so is a missing `liggare-mcp`. A capped result is shown as partial. A failed reminder contribution is reported as `ELIGGARE` while the core
 project result remains available.
 
 See the [extension roadmap](./ROADMAP.md) for upstream coverage follow-ups.
