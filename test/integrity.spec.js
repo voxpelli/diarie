@@ -282,7 +282,9 @@ test('a missing diarie-liggare names the package to install', t => {
     import { registerHooks } from 'node:module';
     registerHooks({ resolve (specifier, context, next) {
       if (specifier !== 'diarie-liggare') return next(specifier, context);
-      throw Object.assign(new Error("Cannot find package 'diarie-liggare'"), { code: 'ERR_MODULE_NOT_FOUND' });
+      // As Node does: \`require\` has a code of its own. Node 24 sends that through here too.
+      const code = context.conditions.includes('require') ? 'MODULE_NOT_FOUND' : 'ERR_MODULE_NOT_FOUND';
+      throw Object.assign(new Error("Cannot find package 'diarie-liggare'"), { code });
     } });
   `)}`;
   for (const [args, status] of /** @type {const} */ ([
