@@ -137,6 +137,13 @@ hold it to the contract with `checkExtension()` from `diarie/extensions/testing`
 An extension can bring evidence that an open task is already done. `ready` lists it under
 "Worth checking", and as `worthChecking` in JSON. It never changes what is ready.
 
+`diarie reconcile --extension <name>` goes further. For each of those tasks it prints the edit that
+would settle it, and it also finds completed tasks that depend on, or contain, open ones. It changes nothing
+itself. A claim is settled when the task's `updated` is later than the day it was made, and
+`--all` shows those too. In JSON they are always there, under `settled`. It exits 0 whatever it
+finds, unless `--strict` is given. That exits 2 on a disagreement, and also when the evidence is
+partial or missing, so in CI it needs the full Git history.
+
 The adapter calls `due_todos` over stdio with scanning and experimental writes
 disabled. Results reflect the existing ledger in `.liggare/ledger.sqlite` or the
 path selected by `LIGGARE_LEDGER`. The unfiltered readiness view presents reminders
@@ -225,14 +232,15 @@ it cannot go stale, and you cannot forget to unset it when the blocker lands.
 
 ## Commands
 
-|                   |                                                                                              |
-| ----------------- | -------------------------------------------------------------------------------------------- |
-| `diarie init`     | Create a `diarium/` store · `[--slug <name>] [--dotted]`                                     |
-| `diarie ready`    | List the work that is ready to start · `[--filter <status>] [--blocked] [--strict] [--json]` |
-| `diarie how`      | Explain the selected sources, extensions and their coverage · `[--json]`                     |
-| `diarie stats`    | Totals, ready, blocked, stale claims · `[--stale] [--days <n>] [--json]`                     |
-| `diarie validate` | Check the whole store — tasks, records, stray files · `[--json]`                             |
-| `diarie migrate`  | One-way import of a [beads](https://github.com/gastownhall/beads) export                     |
+|                    |                                                                                                                      |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `diarie init`      | Create a `diarium/` store · `[--slug <name>] [--dotted]`                                                             |
+| `diarie ready`     | List the work that is ready to start · `[--filter <status>] [--blocked] [--strict] [--json]`                         |
+| `diarie reconcile` | Show where tasks disagree with other evidence, and what to edit · `[--extension <name>] [--all] [--strict] [--json]` |
+| `diarie how`       | Explain the selected sources, extensions and their coverage · `[--json]`                                             |
+| `diarie stats`     | Totals, ready, blocked, stale claims · `[--stale] [--days <n>] [--json]`                                             |
+| `diarie validate`  | Check the whole store — tasks, records, stray files · `[--json]`                                                     |
+| `diarie migrate`   | One-way import of a [beads](https://github.com/gastownhall/beads) export                                             |
 
 For YAML readers, `--root <dir>` points at a project explicitly; otherwise Diarie first consults
 `DIARIUM_ROOT` and then searches upward from the cwd, like `git` does. See
@@ -274,14 +282,14 @@ The codes are part of the machine contract:
 | code           | meaning                                                                                                           |
 | -------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `ENOSTORE`     | The selected project has no readable current Diarium store. A legacy `.diarie/` is named with a migration remedy. |
-| `EUSAGE`       | Invalid command, option, positional, filter, slug, source selection, `migrate` export, or retired `TASKS_ROOT`.  |
+| `EUSAGE`       | Invalid command, option, positional, filter, slug, source selection, `migrate` export, or retired `TASKS_ROOT`.   |
 | `EEXIST`       | `init` or `migrate` would overwrite or create a store on an occupied path.                                        |
 | `ETWOSTORES`   | Both `diarium/` and `.diarium/` exist; Diarie refuses to guess.                                                   |
 | `ELEGACY`      | `init` or `migrate` refuses to create a second/current store beside legacy `.diarie/`.                            |
 | `ELOSSY`       | Migration found live export data it cannot carry and refuses before writing.                                      |
 | `EPLUGINSTORE` | Upward discovery landed inside `CLAUDE_PLUGIN_ROOT`; use an explicit project root.                                |
 | `ECONFIG`      | Extension/project configuration, dependency ordering, or extension loading failed.                                |
-| `ENOSOURCE`    | An explicitly selected source is missing.                                                                        |
+| `ENOSOURCE`    | An explicitly selected source is missing.                                                                         |
 | `EREAD`        | A selected source exists but could not be read.                                                                   |
 
 A bare `diarie` (or `diarie --help`) is help on stdout with exit 0 — you asked for orientation, so

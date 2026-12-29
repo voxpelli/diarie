@@ -38,6 +38,7 @@ test('valid evidence never changes what is ready, and only ever doubts open task
       const witness = {
         name: 'witness',
         contribute: async () => ({
+          coverage: [{ scope: 's', claim: 'c', state: 'complete' }],
           observations: claims.map((id, index) => ({
             kind: 'observation',
             role: 'evidence',

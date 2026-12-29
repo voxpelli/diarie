@@ -87,7 +87,8 @@ returns any of:
 * `due`, reminders with a file and line;
 * `coverage`, in the same form as a source. Partial coverage is shown and makes `ready --strict`
   refuse, unless all the extension brings is evidence;
-* `observations`, evidence that a task is further along than its status says.
+* `observations`, evidence that a task is further along than its status says. It needs `coverage`
+  beside it, also when the list is empty, so that finding nothing is not taken for agreement.
 
 Nothing it returns can change what is ready. Optional `how()` and `lintTasks()` methods explain
 the extension and add to `validate`.
@@ -101,7 +102,8 @@ says. Its `date` is the day it was said.
 The extension says what it found and does not judge. Diarie compares it with the task, and shows
 it under "Worth checking" when the task is still open and has not been updated after that day. A
 checked checklist item `about` an open task is shown the same way. Evidence about a task that no
-source declares is an error in the extension. The keys to use are in the `facts` it is given.
+source declares is an error in the extension. `diarie reconcile` compares the same evidence, and
+adds the edit to make. The keys to use are in the `facts` it is given.
 
 ## Failures and time
 

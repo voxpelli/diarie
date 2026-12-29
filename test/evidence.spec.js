@@ -65,7 +65,7 @@ function witness (id = 'A') {
     payload: { claim: 'completes', title: 'did it', date: '2026-05-05' },
     at: { revision: 'abc' },
   };
-  return { name: 'witness', contribute: async () => ({ observations: [evidence] }) };
+  return { name: 'witness', contribute: async () => ({ observations: [evidence], coverage: [{ scope: 's', claim: 'c', state: 'complete' }] }) };
 }
 
 test('evidence is worth checking only while its task is open and untouched since', async () => {
@@ -106,6 +106,12 @@ test('evidence about a task that no source declares is the extension\'s mistake'
   assert.match(contributions[0]?.error ?? '', /evidence about "n\/GONE", which no source declares/);
 });
 
+test('evidence has to say where it was looked for, above all when there is none', async () => {
+  const quiet = { name: 'quiet', contribute: async () => ({ observations: [] }) };
+  const { contributions } = await loadProject({ root, sources: [work('pending')], extensions: [quiet] });
+  assert.match(contributions[0]?.error ?? '', /Evidence needs coverage/);
+});
+
 test('ready shows evidence from Git without letting it change the answer, --strict or the exit code', t => {
   const dir = mkdtempSync(join(tmpdir(), 'diarie-evidence-'));
   t.after(() => rmSync(dir, { force: true, recursive: true }));
@@ -130,7 +136,7 @@ test('ready shows evidence from Git without letting it change the answer, --stri
   assert.equal(text.status, 0, text.stdout + text.stderr);
   assert.match(text.stdout, /^ {2}a\/T-1 .*One$/m);
   assert.match(text.stdout, /^Incomplete \(partial\) — the Git history of HEAD: this is a shallow clone$/m);
-  assert.match(text.stdout, /^Worth checking \(1\)\n {2}a\/T-1 is pending, but git [\da-f]{10} says it is done: feat: done$/m);
+  assert.match(text.stdout, /^Worth checking \(1\)\n {2}a\/T-1 is pending, but git [\da-f]{10} \(\d{4}-\d\d-\d\d\) says it is done: feat: done$/m);
 
   const { contributions, worthChecking: doubts, ...rest } = JSON.parse(ready('--extension', 'git', '--json').stdout);
   assert.equal(contributions[0].observations.length, 1);

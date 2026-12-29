@@ -54,6 +54,17 @@ finished without any commit saying so. It can only be as good as the habit of wr
 Delete it, and the role with it, if it comes to need an exception in core, if most of what it
 shows turns out to be wrong, or if no second extension has a use for evidence.
 
+## Reconcile
+
+`diarie reconcile` was tried on 200 commits of this repository before it was built. It would have
+flagged one open task, `diarie-rdr`, for 63 commits, and rightly. Of ten tasks that were closed,
+none had been claimed done before that, so it would not have found the forgotten ones. Matching any
+mention of a task did worse, so only plain claims count.
+
+One case proves little. Remove the command if `ready` turns out to have shown everything it did, or
+if claims are settled by touching `updated` without reading. Reopened and reverted work needs a new
+kind of claim, and waits for a real case.
+
 ## Issues from GitHub and Tangled
 
 [`diarie-github`](../../packages/diarie-github/README.md) reads open issues as tasks. It is the

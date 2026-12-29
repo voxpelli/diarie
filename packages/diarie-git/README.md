@@ -4,11 +4,13 @@ An experiment, not published. Finds commits that say they complete a task that i
 
 ```sh
 diarie ready --extension git
+diarie reconcile --extension git
 ```
 
 ```text
 Worth checking (1)
-  backlog/diarie-xyz is pending, but git c2d9e7721a says it is done: fix(store): report dropped fields
+  backlog/diarie-xyz is pending, but git c2d9e7721a (2026-08-04) says it is done: fix(store): report dropped fields
+  To see what to edit, run `diarie reconcile`.
 ```
 
 It reads "Closes", "Fixes" and "Completes" followed by one or more task IDs, anywhere in a commit
@@ -21,7 +23,7 @@ When a source has the issues, such as [`diarie-github`](../diarie-github/README.
 understands: close, fix and resolve, in each of their forms.
 
 A commit message is a claim, so this is only ever a hint. It never changes what is ready, what
-`--strict` refuses, or the exit code of a run that worked. A task that was updated after the day
+`ready --strict` refuses, or the exit code of a run that worked. Only `reconcile --strict` fails on it. A task that was updated after the day
 of the commit is left out, since someone has looked at it since. So is a reverted commit.
 
 ## Limits
