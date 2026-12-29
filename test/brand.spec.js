@@ -259,6 +259,59 @@ describe('diarie.dev quotes the REAL `ready` + `stats` output (brand/index.html)
   });
 });
 
+describe('diarie.dev quotes the REAL answers for a roadmap and for `reconcile`', () => {
+  const ROADMAP = '# Roadmap\n\n## Next\n\n- [x] Read the config file\n- [ ] Session auth\n- [ ] Export to CSV\n\n## Later\n\n- [ ] Dark mode\n';
+  const DRIFTED = `tasks:
+  - id: proj-session
+    title: Session store
+    status: in_progress
+    type: task
+  - id: proj-auth
+    title: Add session auth
+    status: completed
+    type: task
+    deps: [proj-session]
+`;
+
+  it('the roadmap block is what `ready` and `stats` print', (t) => {
+    const root = tmpDir(t);
+    writeFileSync(join(root, 'ROADMAP.md'), ROADMAP);
+    const ready = run(['ready'], root);
+    const stats = run(['stats'], root);
+    assert.deepEqual([ready.code, ready.err, stats.code, stats.err], [0, '', 0, '']);
+    assert.equal(
+      blockQuoting('Open candidates'),
+      `$ diarie ready\n${ready.out.trimEnd()}\n\n$ diarie stats\n${stats.out.trimEnd()}`
+    );
+  });
+
+  it('the `reconcile` block is what it prints', (t) => {
+    const { code, err, out } = run(['reconcile'], seedStore(t, 'backlog', DRIFTED));
+    assert.deepEqual([code, err], [0, '']);
+    assert.equal(blockQuoting('$ diarie reconcile\n'), `$ diarie reconcile\n${out.trimEnd()}`);
+  });
+});
+
+describe('the command reference on diarie.dev matches the CLI', () => {
+  const entries = [...html.matchAll(/<dt>diarie ([a-z]+)<\/dt>\s*<dd>([\s\S]*?)<\/dd>/g)];
+
+  it('lists every command, and no other', () => {
+    const { out } = run(['--help']);
+    const real = [...(out.split('  Commands\n')[1]?.split('\n\n')[0] ?? '').matchAll(/^ {4}([a-z]+) /gm)].map(m => m[1]);
+    assert.ok(real.length > 0, 'found no commands in `diarie --help`');
+    assert.deepEqual(entries.map(m => m[1]).toSorted(), real.toSorted());
+  });
+
+  it('names only flags that the command has', () => {
+    for (const [, name = '', text = ''] of entries) {
+      const { out } = run([name, '--help']);
+      for (const [flag] of text.matchAll(/--[a-z-]+/g)) {
+        assert.ok(out.includes(flag), `\`diarie ${name}\` has no ${flag}`);
+      }
+    }
+  });
+});
+
 describe('diarie.dev quotes the REAL ENOSTORE answer — the sentence this tool exists for', () => {
   // The page had a PARAPHRASE here once. ENOSTORE is the one error a caller must never
   // mistake for an empty backlog, so an approximate rendering of it on the front page is

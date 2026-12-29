@@ -281,6 +281,14 @@ p+.term,p+.codes{margin-top:1.5rem}
 .type p{font-size:.95rem;color:var(--lavendel);margin-top:.5rem}
 .type .where{display:block;font-family:var(--stil-lasare);font-size:.72rem;color:var(--hektograf-ljus);margin-top:.7rem}
 
+/* ---- the commands: a register, one entry per line ---- */
+.cmds{margin:2rem 0 1.6rem;border-top:var(--hallinje) solid var(--kant)}
+.cmds>div{display:grid;grid-template-columns:13rem minmax(0,34rem);gap:.35rem 2rem;padding:.95rem 0;border-bottom:var(--hallinje) solid var(--kant)}
+.cmds dt{font-family:var(--stil-lasare);font-size:.95rem;color:var(--fosfor)}
+.cmds dd{font-size:.95rem;color:var(--lavendel)}
+/* A flag broken after its dashes reads as two things. */
+.cmds code,.cmds+p code{white-space:nowrap}
+
 /* ---- refusals: beat 2 ---- */
 .refusals{text-align:center}
 .stamps{display:flex;flex-wrap:wrap;gap:1.1rem;justify-content:center;margin:2.4rem 0 2rem}
@@ -362,7 +370,7 @@ footer .fine a{padding:.45rem .1rem}
 /* Courtesy layers */
 @media (prefers-contrast: more){
   :root{--kant:rgba(239,230,210,.34);--korn:0}
-  .muted,.dim,.facts p,.qa p,.aud p{color:var(--papper)}
+  .muted,.dim,.facts p,.qa p,.aud p,.cmds dd{color:var(--papper)}
 }
 @media (forced-colors: active){
   body::after,.env{display:none}
@@ -374,9 +382,9 @@ footer .fine a{padding:.45rem .1rem}
   .stamps .stamp{opacity:1;transform:none;animation:none;color:#A83732;border-color:#A83732}
   .hero,section{padding:1.2rem 0}
   h1,h2,.tagline{color:#171126}
-  .muted,.dim,.facts p,.qa p,.aud p,.code p,.type p{color:#3a3060}
+  .muted,.dim,.facts p,.qa p,.aud p,.code p,.type p,.cmds dt,.cmds dd{color:#3a3060}
   .term{background:#f2ecdd;color:#171126;border:var(--hallinje) solid var(--print-rule)}
-  .term .c,.term .g,.term .k,.term .r{color:#171126}
+  .term .c,.term .g,.term .k,.term .a,.term .r{color:#171126}
   .code,.type,.aud>div{border:var(--hallinje) solid var(--print-rule);background:var(--print-ground)}
   a{color:#171126}
   .lineage a::after,footer a::after{content:" (" attr(href) ")";font-size:.75em;color:var(--print-muted)}
@@ -388,7 +396,7 @@ footer .fine a{padding:.45rem .1rem}
 @media (max-width:840px){
   .dnr-scene{margin:1.2rem auto 0}
   .types{grid-template-columns:1fr 1fr}
-  .codes{grid-template-columns:1fr}
+  .codes,.cmds>div{grid-template-columns:1fr}
   .aud,.qa{grid-template-columns:1fr}
   .sheet-grid{grid-template-columns:1fr}
 }
@@ -500,7 +508,7 @@ footer .fine a{padding:.45rem .1rem}
       <div class="sheet-grid">
         <div>
           <p>diarie reads a backlog that already lives in your repo — plain
-          YAML your editor writes and git remembers. The tool is a visitor,
+          Markdown or YAML that your editor writes and git remembers. The tool is a visitor,
           not a landlord.</p>
           <div class="facts">
             <p><strong class="hl">Git is the database.</strong> The store is ordinary
@@ -531,6 +539,40 @@ footer .fine a{padding:.45rem .1rem}
 
   <section>
     <div class="wrap">
+      <h2>Start with the roadmap you have</h2>
+      <div class="sheet-grid">
+        <div>
+          <p>If your repo has a <code>ROADMAP.md</code> with checkboxes, there is
+          <span class="hl">nothing to set up</span>. Run <code>diarie ready</code>, and
+          every unchecked box is listed under its heading, with its file and line.
+          Links to other roadmaps in the repo are followed.</p>
+          <p>They are called <em>open candidates</em>, not ready tasks. A checkbox
+          cannot say what it waits for, so diarie does not pretend to know. When you
+          need dependencies, add a YAML task graph beside the roadmap. Both are read,
+          and counted apart.</p>
+          <p class="muted">What a checklist leaves out, <code>diarie how</code> tells
+          you: the prose and tables it did not read, by file and line.</p>
+        </div>
+        <div class="term wrapped" role="img" tabindex="0" aria-label="Terminal: diarie ready lists three unchecked boxes from ROADMAP.md, grouped by heading, each with its line; diarie stats counts 4 items — 3 open candidates, 1 checked">
+<pre><span class="c">$</span> <span class="g">diarie ready</span>
+<span class="k">Open candidates (3)</span>
+
+<span class="k">ROADMAP.md — Roadmap / Next</span>
+  <span class="c">[ ]</span> <span class="g">Session auth</span> <span class="c">— ROADMAP.md:6</span>
+  <span class="c">[ ]</span> <span class="g">Export to CSV</span> <span class="c">— ROADMAP.md:7</span>
+
+<span class="k">ROADMAP.md — Roadmap / Later</span>
+  <span class="c">[ ]</span> <span class="g">Dark mode</span> <span class="c">— ROADMAP.md:11</span>
+
+<span class="c">$</span> <span class="g">diarie stats</span>
+<span class="c">total 4</span>  <span class="g">open candidates 3</span>  <span class="c">checked 1</span></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
       <h2>Two readers, two voices</h2>
       <p class="measure">A backlog shared by people and agents has two kinds of
       reader — which is why this page has two typefaces.</p>
@@ -538,12 +580,13 @@ footer .fine a{padding:.45rem .1rem}
         <div class="hum">
           <h3>For humans</h3>
           <p>Your editor writes; git reviews; the diff is the changelog.
-          There is nothing to install in your head — if you can edit YAML
-          and commit, you already know the whole workflow.</p>
+          There is nothing to install in your head — if you can tick a box
+          in Markdown or edit a line of YAML, and commit, you already know
+          the whole workflow.</p>
         </div>
         <div class="agt">
           <h3>$ for agents</h3>
-          <p>claim → close → validate → ready. --json on every command,
+          <p>how → ready → claim → close → validate. --json on every command,
           errors as machine-readable codes on stdout, and exit codes worth
           reading: 0, 1, 2 — ENOSTORE when there is no store at all,
           ETWOSTORES when it would have to guess which one you meant.</p>
@@ -552,8 +595,9 @@ footer .fine a{padding:.45rem .1rem}
       <div class="qa">
         <div>
           <h3>New to plain-file tracking?</h3>
-          <p>Don't panic — there is less here than you think. The store is
-          YAML you can read, <code>diarie init</code> writes the first file
+          <p>Don't panic — there is less here than you think. A
+          <code>ROADMAP.md</code> works as it is. For dependencies, the store is
+          YAML you can read: <code>diarie init</code> writes the first file
           (into <code>diarium/</code>, or <code>.diarium/</code> with
           <code>--dotted</code>), and your editor and git do the rest.</p>
         </div>
@@ -637,6 +681,63 @@ footer .fine a{padding:.45rem .1rem}
 
   <section>
     <div class="wrap">
+      <h2>A record that checks itself</h2>
+      <p class="measure">A backlog drifts. Work gets done and the task stays open, or a task is
+      closed while something it needs is not. <code>diarie reconcile</code> finds
+      where the record disagrees with itself, or with the evidence an extension
+      brings.</p>
+      <p class="measure">For each disagreement it prints the edits that would settle it, and
+      <span class="hl">makes none of them</span>. Which one is true is yours to
+      say.</p>
+      <div class="term wrapped" role="img" tabindex="0" aria-label="Terminal: diarie reconcile finds one completed task that depends on an unfinished one, and prints the two edits that could settle it">
+<pre><span class="c">$</span> <span class="g">diarie reconcile</span>
+<span class="a">Disagrees (1)</span>
+  <span class="g">backlog/proj-auth</span> <span class="k">is completed</span>
+    <span class="k">but depends on backlog/proj-session, which is in_progress</span>
+    <span class="c">If it is not done:        diarium/tasks/tasks-backlog.yml, proj-auth, status: pending</span>
+    <span class="c">If it did not need them:  diarium/tasks/tasks-backlog.yml, proj-auth, deps: remove backlog/proj-session</span>
+
+<span class="c">Compared with nothing: no selected extension brings evidence. Select one with --extension &lt;name&gt;.</span></pre>
+      </div>
+      <p class="muted measure">A task that is rightly still open can answer the claim in its
+      own row, in <code>answered</code>. That claim is then settled. A new one is
+      raised again.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Extensions add. They never decide.</h2>
+      <p class="measure">Some work is recorded elsewhere: in code comments, in another
+      tracker, in the commits. An extension is an npm package that brings it in. It can
+      state tasks, add information about them, or both.</p>
+      <div class="term wrapped" role="img" tabindex="0" aria-label="Terminal: --extension adds an extension, --only reads just one, --no-extensions ignores the config, and naming a file reads only that file">
+<pre><span class="c">$</span> <span class="g">diarie ready --extension foo</span>   <span class="c"># the package diarie-foo, as well</span>
+<span class="c">$</span> <span class="g">diarie ready --only roadmap</span>    <span class="c"># this one and nothing else</span>
+<span class="c">$</span> <span class="g">diarie ready docs/plan.md</span>      <span class="c"># only this file</span>
+<span class="c">$</span> <span class="g">diarie ready --no-extensions</span>   <span class="c"># whatever the config says</span></pre>
+      </div>
+      <div class="qa">
+        <div>
+          <h3>What can one change?</h3>
+          <p>Information from an extension never changes what is ready. It gets a
+          copy of your tasks, and its answer is checked. If it only fails to add
+          something, your answer still stands, with the error beside it. If its tasks
+          cannot be read, the run stops, because unreadable is not empty.</p>
+        </div>
+        <div>
+          <h3>What about a repo you cloned?</h3>
+          <p>An extension is code that runs as you. A <code>diarie.config.json</code>
+          can name the ones a project uses, but it only runs code from the project
+          where diarie itself is installed. Anywhere else it stops with
+          <code>EUNTRUSTED</code>, until you name the extension yourself.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
       <h2>Four types. Framings are labels.</h2>
       <p class="measure"><em>“What kind of thing is this”</em> admits one answer;
       <em>“how should I think about it”</em> admits several. So <code>bug</code>,
@@ -656,6 +757,42 @@ footer .fine a{padding:.45rem .1rem}
           <p>Reference prose, schema in frontmatter.</p>
           <span class="where">diarium/docs/*.md</span></div>
       </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>The commands, all seven</h2>
+      <p class="measure">Five read, and two write a store that is not there yet.
+      Each has
+      <code style="white-space:nowrap">--help</code> and <code style="white-space:nowrap">--json</code>.</p>
+      <dl class="cmds">
+        <div><dt>diarie ready</dt>
+          <dd>What can be started now. <code>--blocked</code> shows what waits, and for what.
+          <code>--filter</code> shows one status. <code>--strict</code> exits 2 when the
+          answer cannot be trusted.</dd></div>
+        <div><dt>diarie stats</dt>
+          <dd>Counts, and claims nobody has touched for 30 days. <code>--days</code> changes
+          the limit, <code>--stale</code> lists only those.</dd></div>
+        <div><dt>diarie validate</dt>
+          <dd>Everything that is wrong with what was read: dangling dependencies, cycles,
+          unknown values, stray files.</dd></div>
+        <div><dt>diarie reconcile</dt>
+          <dd>Where tasks disagree with other evidence, and what to edit. <code>--all</code>
+          includes the settled ones, <code>--strict</code> exits 2 on a disagreement.</dd></div>
+        <div><dt>diarie how</dt>
+          <dd>What is read here, by which extensions, and what they leave out. A good first
+          command for an agent.</dd></div>
+        <div><dt>diarie init</dt>
+          <dd>Creates a store. <code>--dotted</code> hides it, <code>--slug</code> names the
+          first task file.</dd></div>
+        <div><dt>diarie migrate</dt>
+          <dd>Turns a Beads export into a store, once. It checks everything before it writes,
+          and refuses to lose data unless you say <code>--lossy</code>.</dd></div>
+      </dl>
+      <p class="muted measure">The first five also take file names, <code>--extension</code>,
+      <code>--only</code> and <code>--no-extensions</code>. All seven take
+      <code>--root</code>.</p>
     </div>
   </section>
 
@@ -697,15 +834,16 @@ footer .fine a{padding:.45rem .1rem}
           <code>EUSAGE</code>, <code>EEXIST</code>, <code>ETWOSTORES</code>,
           <code>ELEGACY</code>, <code>ELOSSY</code>, <code>EPLUGINSTORE</code>,
           <code>ECONFIG</code>, <code>EUNTRUSTED</code>, <code>ENOSOURCE</code>, and <code>EREAD</code>.</p></div>
-      <p class="muted measure">Optional contribution failures are data, not a thrown
-      <code>InputError</code>: JSON names them as <code>ELIGGARE</code> or
-      <code>EEXTENSION</code> alongside the core result and exits 1.</p>
         <div class="code e2"><span class="n">2</span>
           <h3>It ran, and the answer is no</h3>
           <p>The store is unsound: <code>validate</code> found errors, or
           <code>ready --strict</code> met a dropped row — or a whole file
-          nothing reads.</p></div>
+          nothing reads. Or <code>reconcile --strict</code> found a disagreement.</p></div>
       </div>
+      <p class="muted measure">One case is both: when an extension fails to add its
+      information, the answer is on stdout, the error is beside it, and the exit code
+      is 1. In JSON the error has the code <code>EEXTENSION</code>, or one of the extension's
+      own, such as <code>ELIGGARE</code>.</p>
       <div class="term wrapped" role="img" tabindex="0" aria-label="Terminal: a missing store returns an ENOSTORE JSON error naming the fix, and exit code 1">
 <pre><span class="c">$</span> <span class="g">diarie ready --json --root /tmp/not-a-project</span>
 {
