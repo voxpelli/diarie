@@ -1,19 +1,58 @@
 # Diarie roadmap
 
-## Now — use an existing roadmap
+Can someone new to a repository find a useful next step, point to the source
+and explain what still needs checking? They should be able to do that with
+the files already there, before installing an extension or creating a task store.
 
-Try the same library and CLI against a plain Markdown project and an explicit
-dependency graph. A project with a ROADMAP.md should need no setup.
+## Now — test the handoff
 
-* [x] Preserve authored fields during Beads migration and report any loss.
-* [x] Make input errors and store guards consistent for callers and commands.
-* [x] Read Markdown and YAML through one project API for ready, stats and validate.
-* [x] Load extensions in the library and show due Liggare reminders with sources.
-* [x] Load Markdown through a source extension and allow due Liggare TODOs in the same checklist.
-* [x] Load the YAML graph through a source extension alongside checklists.
-* [x] Allow source and contribution extensions to supply lint diagnostics.
-* [x] Group Markdown checklist items by source file and heading path in the CLI.
-* [x] Check Diarie, pi-extensions, ai-tickvm and md-wiki-vec against their actual roadmaps.
+* [ ] Give a fresh reader the [md-wiki-vec roadmap][wiki] and ask what the next tag
+  needs. A useful answer cites the [Mac check][apfs], distinguishes the two open
+  root boxes from the 36 in linked files, and checks the surrounding release notes.
+  Try the same question with the product roadmap missing. The answer must name
+  the gap before drawing a conclusion.
+* [ ] Give a reader the [Pocket Relay roadmap][relay] within ai-tickvm. Can they
+  find one relevant section and open the right line without reading 1,486 candidates?
+  Record where the heading path or source link loses the intended context.
+* [ ] Turn the successful steps into a small agent skill. Have it discover the
+  setup with `how`, inspect the original file, make one requested edit in a
+  disposable checkout, then verify the result with the same source selection.
+  Test a plain roadmap and a mixed project. Keep project details in `how`.
+
+## Next — decisions from use
+
+### Which signals deserve to change the answer?
+
+* [ ] Compare [Git evidence](./packages/diarie-git/README.md) with a human review
+  of completed and reopened work in a second project. Keep `reconcile` only if
+  it finds a real discrepancy or explains an edit that `ready` alone misses.
+* [ ] Decide where issues belong. On 2026-12-29 the [GitHub reader](./packages/diarie-github/README.md)
+  offered [Renovate’s dashboard](https://github.com/voxpelli/diarie/issues/6) as
+  Diarie’s only ready issue. The [Tangled reader](./packages/diarie-tangled/README.md)
+  found no open issues here. Try a maintainer’s triaged list with a real blocker
+  and a reopened issue. Keep both adapters experimental until their output
+  distinguishes actionable work from an unblocked inbox.
+* [ ] Try a related note from md-wiki-vec on an item whose heading omits a
+  release condition. Keep the integration only if the cited note changes a
+  reviewer’s understanding. It must leave the ready set alone.
+
+### When do ordinary files need more structure?
+
+* [ ] Find a dependency that people already maintain across files. Test moving
+  and renaming both ends before proposing an ID syntax. Compare the cost of
+  maintaining it with an explicit Diarium graph. See the [Markdown experiments](./lib/extensions/roadmap/ROADMAP.md).
+* [ ] Compare starting from Markdown with `init` and importing with `migrate`.
+  Document which authored fields and dependencies would be lost without the YAML
+  store before deciding whether both bootstrap paths still need it.
+* [ ] Choose how to record a superseded or reversed decision. Compare a
+  `superseded_by` link with a mapped status using a real decision and its
+  successor. Validation should catch a dangling link and a cycle.
+
+The [Liggare roadmap](./packages/diarie-liggare/ROADMAP.md) tracks ledger coverage,
+scanner reuse and reminders. The [extension experiments](./lib/extensions/EXPERIMENTS.md)
+record why each adapter exists and when to remove it.
+
+[apfs]: https://github.com/voxpelli/md-wiki-vec/blob/8119a4ef889afbb23037f4559e23bb92121dbd4b/ROADMAP.md#L1427
 
 ## Markdown controls
 
@@ -31,11 +70,18 @@ checkboxes in that file alone. Following links into other roadmaps can add more 
 Running `diarie stats --only roadmap` at each project root follows local links.
 At the same revisions, each linked file counted once and all links were readable.
 
-| Project             | Files | Total | Open | Checked |
-| ------------------- | ----: | ----: | ---: | ------: |
-| [pi-extensions][pi] |    17 |   648 |  350 |     298 |
-| [ai-tickvm][tickvm] |    26 |  1492 | 1486 |       6 |
-| [md-wiki-vec][wiki] |     3 |   199 |   38 |     161 |
+| Project             | Files | Total | Open | Checked | Sections | With open items |
+| ------------------- | ----: | ----: | ---: | ------: | -------: | --------------: |
+| [pi-extensions][pi] |    17 |   648 |  350 |     298 |      111 |              85 |
+| [ai-tickvm][tickvm] |    26 |  1492 | 1486 |       6 |      278 |             278 |
+| [md-wiki-vec][wiki] |     3 |   199 |   38 |     161 |       32 |              12 |
+
+Run `diarie stats --only roadmap --sections --json` to reproduce the last two columns.
+Count distinct file and heading paths with boxes, then the subset with `open > 0`.
+Each box contributes once. We checked every returned location against the source.
+In ai-tickvm the section view took 79,918 bytes of JSON, down from 1,023,625 for
+`ready --only roadmap --json`. All 278 sections still have open items. Deciding where
+to start requires reading the project’s own priorities.
 
 The md-wiki-vec [package roadmap][wiki-package] links to a [product roadmap][wiki-product].
 Omitting the latter leaves 113 checkboxes. Diarie reports partial coverage, cites the
@@ -62,59 +108,41 @@ These examples support keeping open candidates distinct from verified readiness.
 
 [wiki-product]: https://github.com/voxpelli/md-wiki-vec/blob/8119a4ef889afbb23037f4559e23bb92121dbd4b/docs/code-wiki-vec/ROADMAP.md
 
-## Next — decisions to make from use
+## Working today
 
-* Explore [authored IDs, lifecycle state, ownership and epics](./lib/extensions/roadmap/ROADMAP.md).
-* Try the [extension contract experiments](./lib/extensions/EXPERIMENTS.md) on real mixed fixtures.
+* [x] Preserve authored fields during Beads migration and report any loss.
+* [x] Make input errors and store guards consistent for callers and commands.
+* [x] Read Markdown and YAML through one project API for ready, stats and validate.
+* [x] Load extensions in the library and show Liggare reminders with sources.
+* [x] Load Markdown through a source extension and allow due Liggare TODOs in the same checklist.
+* [x] Load the YAML graph through a source extension alongside checklists.
+* [x] Allow source and contribution extensions to supply lint diagnostics.
+* [x] Group Markdown checklist items by source file and heading path in the CLI.
+* [x] Check Diarie, pi-extensions, ai-tickvm and md-wiki-vec against their actual roadmaps.
 * [x] Keep protocol `FactKey` identity structured while preserving `namespace/id`
   display, and report display collisions instead of merging distinct keys.
 * [x] Have one kind of extension, with settings in the config, that states tasks, adds information or both.
-* [x] Load any installed `diarie-*` package as an extension, and check, freeze and time-limit
-  what it does.
+* [x] Resolve selected extension packages, check their answers and freeze the facts
+  passed to contributors. Give each hook a deadline.
 * [x] Compare tasks and evidence from one loaded project in the library and CLI, including gaps in either.
-* [ ] Find out whether [evidence from Git](./packages/diarie-git/README.md) and
-  issues from [GitHub](./packages/diarie-github/README.md) and
-  [Tangled](./packages/diarie-tangled/README.md) earn their place.
-* [ ] Decide whether init and migrate still need a separate YAML store.
-* [ ] Test whether related notes from md-wiki-vec help explain work.
 * [x] Explain the active setup and cite Markdown coverage gaps with `diarie how`.
-* [ ] Teach the agent usage skill how to inspect work, edit the source and verify the result.
-
-## Linked roadmaps
-
-* [Liggare extension roadmap](./packages/diarie-liggare/ROADMAP.md)
-
 * [x] Follow links from the root roadmap to nested `ROADMAP.md` files. Visit
   each file once in link order, preserve file and line, and report missing
-  linked roadmaps. The Liggare roadmap above is the first integration test.
+  linked roadmaps. The Liggare roadmap is the first integration test.
+* [x] Count open and checked items by heading path and link to the first open
+  item in each group with `stats --sections`.
 
-## The road to 1.0.0
+## What would justify more?
 
-`1.0.0` is a maturity claim, not a version bump on a timer: it is reached when diarie has proven generic
-beyond its first projects — organic installs, and issues filed by people other than its author. Until then
-it stays `0.x` with honest semver: the surface can still move, and breaking changes are allowed and
-announced.
+Keep one usage skill until a reader needs a separate schema reference. Add
+filtering or new JSON views only for a task the existing views cannot answer.
+A heading organises items. A link leads to another file. Neither declares a
+dependency or certifies completion.
 
-## Near — small and decided
+Stay on `0.x` while the public surface is changing. Announce breaking changes.
+Look for organic installs and issues filed by people outside the first projects
+before calling the result `1.0.0`.
 
-* **Reconcile the `decision` lifecycle vocabulary.** A decision in force is `pending` today, but there is
-  no honest status for _superseded / reversed_ among the six. Pick one deliberately — a `superseded_by:`
-  field (which keeps the status enum clean) or a mapped status — rather than reintroducing the `open` /
-  `closed` scheme the tracker does not have.
-
-## Later — open questions, not commitments
-
-Ideas that fit the vision but are not scheduled. diarie's default answer to _"should it also do X"_ is no,
-so this list stays short on purpose.
-
-* A separate schema/reference companion (types, enums, `validate` semantics), if the single usage skill
-  proves too broad for one audience to hold.
-* Richer `ready` filtering or additional `--json` shapes, if real use demands them.
-
-## The refusals
-
-The non-goals are the roadmap's spine, and they are identity, not backlog: diarie will not grow a daemon, a
-database, a sync protocol, git hooks, a CRUD write layer, or a web dashboard. Each is firm but carries a
-named revival trigger rather than being permanent by temperament — the discipline, and the reasons, live in
-[VISION.md](./VISION.md). Leaving must always be free: uninstall diarie and your backlog is still there, in
-files you own.
+The [vision](./VISION.md) rules out a Diarie-owned database, daemon, sync protocol,
+Git hooks, routine write commands and a web dashboard. Test that promise by
+removing Diarie. The project should still be able to plan, edit and review its work.
