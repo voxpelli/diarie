@@ -5,10 +5,11 @@
  */
 
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import {
   copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync,
 } from 'node:fs';
@@ -18,6 +19,14 @@ import github from 'diarie-github';
 import liggare from 'diarie-liggare';
 import tangled from 'diarie-tangled';
 import { factNamespace } from 'diarie/extensions';
+
+import { TRACKER_DIRS } from '../../lib/extensions/diarium/schema.js';
+
+/**
+ * @param {string} path
+ * @returns {string}
+ */
+const here = path => fileURLToPath(new URL(path, import.meta.url));
 
 const { PATH, platform } = { PATH: process.env['PATH'], platform: process.platform };
 
@@ -65,5 +74,22 @@ test('programs in the project are not run', async t => {
   }
   // There may be a real one, which cannot read this ledger.
   await assert.rejects(liggare.contribute({ root, facts: [], items: [], tasks: [], signal: new AbortController().signal }), { code: 'ELIGGARE' });
+  assert.equal(existsSync(ran), false);
+});
+
+test('`migrate` does not run them either', t => {
+  const root = mkdtempSync(join(tmpdir(), 'diarie-planted-'));
+  t.after(() => rmSync(root, { force: true, recursive: true }));
+  execFileSync('git', ['init', '--quiet', root]);
+  writeFileSync(join(root, '.gitignore'), `${TRACKER_DIRS[0]}/\n`);
+  const ran = join(root, 'ran');
+  if (platform === 'win32') copyFileSync(process.execPath, join(root, 'git.exe'));
+  else writeFileSync(join(root, 'git'), `#!/bin/sh\necho ran > '${ran}'\n`, { mode: 0o755 });
+
+  const { stderr } = spawnSync(process.execPath, [here('../../cli.js'), 'migrate', here('../fixtures/bd-export.jsonl')], {
+    cwd: root, encoding: 'utf8', env: { ...process.env, ...(platform !== 'win32' && { PATH: `${delimiter}${PATH}` }) },
+  });
+  // Only the real one knows that the store is ignored.
+  assert.match(stderr, /GITIGNORED/);
   assert.equal(existsSync(ran), false);
 });
