@@ -768,6 +768,20 @@ describe('the field census (transparency: nothing is discarded quietly)', () => 
     assert.equal(migrateOne(t, { defer_until: '2027-01-01' }).code, 1);
   });
 
+  it('keeps assignment in the archive without inventing a claim in the task file', (t) => {
+    const { code, dir, stdout } = migrateOne(t, { status: 'in_progress', assignee: 'Sam' });
+    assert.equal(code, 0);
+    assert.match(stdout, /not carried over.*archive/);
+    assert.match(stdout, /assignee — 1 record\(s\)/);
+    assert.deepEqual(
+      readFileSync(join(dir, 'diarium/_archive/bd-final-export.jsonl')),
+      readFileSync(join(dir, 'export.jsonl'))
+    );
+    const [row] = rowsIn(dir);
+    assert.equal(row?.status, 'in_progress');
+    assert.equal(row?.agent, undefined);
+  });
+
   it('bookkeeping fields are reported as knowingly-ignored, and do NOT refuse', (t) => {
     // The counterweight: bd stamps owner/created_at/created_by on every record, so refusing on
     // those would make --lossy mandatory ceremony and strip ELOSSY of all meaning.
