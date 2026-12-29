@@ -185,6 +185,30 @@ test('an extension with tasks that cannot be read stops the run, and says how to
   }
 });
 
+test('the reason behind a failure is told, and only once', async t => {
+  const root = project(t);
+  const refused = Object.assign(new AggregateError([], 'none'), { code: 'ECONNREFUSED', message: '' });
+  const command = new Error('Command failed: git remote -v\nfatal: not a git repository\n');
+  /** @type {[Error, string][]} */
+  const failures = [
+    [new TypeError('fetch failed', { cause: new Error('getaddrinfo ENOTFOUND example.com') }), 'TypeError: fetch failed: getaddrinfo ENOTFOUND example.com'],
+    [new TypeError('fetch failed', { cause: refused }), 'TypeError: fetch failed: ECONNREFUSED'],
+    [new Error('No remotes', { cause: command }), 'No remotes: fatal: not a git repository'],
+    [new Error('Cannot read it: Error: gone', { cause: new Error('gone') }), 'Cannot read it: Error: gone'],
+  ];
+  const circular = new Error('round');
+  circular.cause = circular;
+  failures.push([circular, 'round']);
+  for (const [error, reason] of failures) {
+    const fail = async () => { throw error; };
+    await assert.rejects(loadProject({ root, extensions: [{ name: 'failing', readSnapshot: fail }] }), {
+      message: `Cannot read the tasks of "failing": ${reason}. To go without it, name the extensions to use with --only`,
+    });
+    const { contributions } = await loadProject({ root, extensions: [{ name: 'failing', contribute: fail }] });
+    assert.equal(contributions[0]?.error?.replace(/^Error: /, ''), reason);
+  }
+});
+
 test('a file named from a subdirectory still belongs to the project around it', t => {
   const root = project(t);
   const docs = join(root, 'docs');
