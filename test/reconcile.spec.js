@@ -149,6 +149,8 @@ test('a completed task that depends on an open one needs no extension to be foun
     id: 'a/T-1',
     status: 'completed',
     kind: 'closed-early',
+    key: { namespace: 'a', id: 'T-1' },
+    provider: 'diarium',
     waitsFor: [
       { id: 'a/T-2', status: 'pending' }, { id: 'a/T-3', status: 'in_progress' },
       { id: 'a/T-6', status: 'failed' }, { id: 'a/T-7', status: 'deferred' },
@@ -314,4 +316,40 @@ test('suggested answers distinguish commits that share the usual ten digits', t 
   assert.ok(next.out.includes(`add to answered: ['${second} <what is left>']`), next.out);
   writeFileSync(file, original.replace('abcdef1234 still open', `${first} first', '${second} second`));
   assert.equal(run(root, '--extension', 'claims', '--strict').code, 0);
+});
+
+test('file declarations keep both key components and only get edits for their own format', t => {
+  const root = project(t, ['id: T-1, status: pending']);
+  const dir = join(root, 'node_modules', 'diarie-notes');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'diarie-notes', type: 'module', exports: './index.js' }));
+  writeFileSync(join(root, 'notes.md'), '# Work\nA/B is pending\nC is done\n');
+  writeFileSync(join(dir, 'index.js'), `export default {
+    name: 'notes',
+    async readSnapshot () {
+      const first = { namespace: 'org/team', id: 'A/B' };
+      const last = { namespace: 'org/team', id: 'C' };
+      const at = line => ({ file: 'notes.md', unit: 'line', start: line, end: line });
+      return {
+        protocol: 1, provider: 'notes', scope: 'notes',
+        facts: [
+          { kind: 'declaration', entity: 'task', key: first, payload: { type: 'task', status: 'pending' }, at: at(2) },
+          { kind: 'declaration', entity: 'task', key: last, payload: { type: 'task', status: 'completed' }, at: at(3) },
+          { kind: 'relation', relation: 'depends-on', from: last, to: first, at: at(3) },
+          { kind: 'observation', role: 'checklist', nativeId: 'item', about: first,
+            payload: { title: 'Done', checked: true, headings: [], issueRefs: [], links: [] }, at: at(3) },
+        ],
+        diagnostics: [],
+        coverage: [{ scope: 'notes', claim: 'all', state: 'complete' }],
+      };
+    },
+  };`);
+  const { code, out } = run(root, '--extension', 'notes');
+  assert.equal(code, 0, out);
+  assert.match(out, /See notes\.md:2, A\/B$/m);
+  assert.match(out, /See notes\.md:3, C$/m);
+  assert.doesNotMatch(out, /status:|deps:|answered:/);
+  const { disagreements } = JSON.parse(run(root, '--extension', 'notes', '--json').out);
+  assert.deepEqual(disagreements[0].key, { namespace: 'org/team', id: 'A/B' });
+  assert.equal(disagreements[0].provider, 'notes');
 });

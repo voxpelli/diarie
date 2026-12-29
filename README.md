@@ -152,9 +152,9 @@ hold it to the contract with `checkExtension()` from `diarie/extensions/testing`
 An extension can bring evidence that an open task is already done. `ready` lists it under
 "Worth checking", and as `worthChecking` in JSON. It never changes what is ready.
 
-`diarie reconcile --extension <name>` goes further. For each of those tasks it prints the edit that
-would settle it, and it also finds completed tasks that depend on, or contain, unfinished ones. It changes nothing
-itself. To leave a task open, answer the claim in the task:
+`diarie reconcile --extension <name>` also finds completed tasks that depend on, or contain,
+unfinished ones. It points to the original task and suggests edits for Diarium rows. It changes
+nothing itself. To leave a Diarium task open, answer the claim in the task:
 
 ```yaml
 answered:
@@ -209,7 +209,9 @@ so a single read can supply both tasks and reminders. The CLI handles formatting
 Each extension call has 30 seconds, or the `timeout` option in milliseconds.
 
 `reconcileProject(project)` compares the same tasks and evidence without reading them again.
-It returns the arrays from `reconcile --json`, including empty ones. Check `compared` to see
+It returns the arrays from `reconcile --json`, including empty ones. Use the declaration's
+`provider`, structured `key` and location `at` to find the original task. Either component
+of the key can contain a slash. Check `compared` to see
 who supplied evidence. When it is empty, no evidence was compared. Check `coverage` for gaps
 in either the tasks or the evidence, `unavailable` for failed contributors, and `errors` and
 `warnings` for problems in the input before relying on an empty `disagreements` list.
