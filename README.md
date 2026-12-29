@@ -105,7 +105,7 @@ part of protocol 1.
 
 Run `diarie how` from the project, or pass the same files and flags
 you would pass to `ready`. Use `--json` for structured output.
-The [Diarie skill](skills/diarie/SKILL.md) uses it to check the scope,
+The repository example at `skills/diarie/SKILL.md` uses it to check the scope,
 find the original source and verify a requested edit.
 It describes the extensions in use, what each provides, and cites examples of prose,
 tables or other content present in the selected roadmaps that the checklist

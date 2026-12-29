@@ -60,8 +60,7 @@
     "lib/extensions/*/README.md",
     "lib/extensions/*/ROADMAP.md",
     "packages/diarie-*/README.md",
-    "packages/diarie-*/ROADMAP.md",
-    "skills/diarie/SKILL.md"
+    "packages/diarie-*/ROADMAP.md"
   ],
   "scripts": {
     "brand": "run-s brand:*",

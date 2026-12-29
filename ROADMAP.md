@@ -6,7 +6,7 @@ the files already there, before installing an extension or creating a task store
 
 ## Now — can a new reader explain the choice?
 
-* [ ] Give a fresh reader the [Diarie skill](./skills/diarie/SKILL.md) and
+* [ ] Give a fresh reader the [example skill](./skills/diarie/SKILL.md) and
   the [md-wiki-vec project][wiki]. Ask what the next tag needs, without giving
   them the expected answer below. Repeat with the product roadmap missing.
   Check which claims they can support and whether they flag the gap.
@@ -134,7 +134,7 @@ These examples support keeping open candidates distinct from verified readiness.
 
 ## Working today
 
-* [x] Ship one agent skill that uses `how` for project details. Exercise the
+* [x] Prototype one agent skill that uses `how` for project details. Exercise the
   read, edit and verify steps in a plain and a mixed project.
 * [x] Preserve authored fields during Beads migration and report any loss.
 * [x] Make input errors and store guards consistent for callers and commands.
