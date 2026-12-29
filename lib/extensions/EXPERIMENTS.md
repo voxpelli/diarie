@@ -20,10 +20,10 @@ protocol-1 observation role.
 
 ## Section rollups
 
-Test progress by heading or section without certifying completion from an empty or
-partially covered section. Keep any rollup as a projection, not another declaration.
-Reject it if useful output requires claiming complete coverage that the extension does not
-have.
+`stats --sections` groups observations by file and heading path. The
+[roadmap controls](../../ROADMAP.md#markdown-controls) check the counts and links.
+No heading declares a task. Parent totals and completion percentages would need a way
+to express excluded prose, repeated headings and missing linked files.
 
 ## Shared scanner fixtures
 
@@ -78,8 +78,15 @@ It strains the vision. An issue tracker is not a plain file you own. What keeps 
 it only reads, stores nothing, and has to be asked for, in a flag or in the project's config. Caching,
 writing back or reading it unasked would each cross that line.
 
-An open issue counts as ready when nothing blocks it, though nobody may have agreed to do it. Watch
-whether that makes `ready` worse, and if so, state issues as candidates instead.
+On 2026-12-29, `diarie ready --only github` found just one issue here,
+[Renovate’s Dependency Dashboard](https://github.com/voxpelli/diarie/issues/6).
+In liggare-mcp it returned [scanner work](https://github.com/voxpelli/liggare-mcp/issues/39)
+and [another dashboard](https://github.com/voxpelli/liggare-mcp/issues/1) in the same list.
+An open issue with no known blockers tells us nothing about the maintainer’s intent.
+
+Compare these results with a project’s own triage. If open issues belong among
+candidates, preserve the blockers, sub-issues and source addresses in that trial.
+Filtering by title or bot author would also hide useful automation.
 
 [`diarie-tangled`](../../packages/diarie-tangled/README.md) does the same for Tangled, and turned
 out simpler: no key, and two requests. It needed no change to the protocol, which is the best sign

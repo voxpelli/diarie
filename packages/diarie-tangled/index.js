@@ -242,7 +242,7 @@ const tangled = {
       ],
       limitations: [
         { description: 'dependencies between issues, which Tangled does not have.' },
-        { description: 'labels, assignees and priority.' },
+        { description: 'labels, assignees, priority and whether the project intends to work on an issue.' },
         { description: `more than ${MAX_RECORDS} issues and pull requests, open or not.` },
       ],
     };

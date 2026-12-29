@@ -423,7 +423,7 @@ const github = {
         'Works without a key for public repositories. Sends GITHUB_TOKEN or GH_TOKEN if one is set.',
       ],
       limitations: [
-        { description: 'priority and who is working on an issue.' },
+        { description: 'priority, assignment and approval. Even an automated dashboard can appear ready if it has no known blockers.' },
         { description: 'dependencies that are only written in the text of an issue.' },
         { description: `more than ${MAX_PAGES * PAGE_SIZE} open issues and pull requests.` },
       ],
