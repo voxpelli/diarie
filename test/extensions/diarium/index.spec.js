@@ -9,7 +9,7 @@ import {
 } from 'node:fs';
 import parser from 'js-yaml';
 import {
-  computeReady, computeStats, howProject, lintProject, loadProject,
+  computeReady, computeStats, howProject, lintProject, loadProject, loadTasksWithWarnings,
 } from 'diarie';
 import { TRACKER_DIRS } from '../../../lib/extensions/diarium/schema.js';
 
@@ -121,4 +121,26 @@ test('the graph and its validation describe the same version of each file', asyn
   const next = await loadProject({ root, only: ['diarium'] });
   assert.equal(next.tasks.length, 0);
   assert.match(next.validation.errors.join('\n'), /invalid YAML/);
+});
+
+test('a misspelled dependency stays visible in the library and fails validation and strict readiness', async t => {
+  const root = setup(t, yaml.replace('deps: [A]', 'depps: [A]'), '- [ ] Candidate\n');
+  const { tasks, warnings } = await loadTasksWithWarnings(root);
+  assert.equal(tasks.length, 3);
+  assert.match(warnings.join('\n'), /tasks-main\.yml.*main\/B.*unknown field "depps" is ignored/);
+  const errors = ['main: task B: unknown field "depps" is ignored'];
+  const lint = await lintProject({ root });
+  assert.deepEqual(lint.errors, errors);
+  const project = await loadProject({ root });
+  assert.deepEqual(project.validation.errors, errors.map(message => `diarium: ${message}`));
+  assert.deepEqual(project.warnings, []);
+  assert.equal(computeReady(project).candidates?.length, 1);
+  const cli = fileURLToPath(new URL('../../../cli.js', import.meta.url));
+  for (const args of [['validate'], ['ready', '--strict']]) {
+    const run = spawnSync(process.execPath, [cli, ...args, '--root', root, '--json'], { encoding: 'utf8' });
+    assert.equal(run.status, 2, run.stderr || run.stdout);
+    assert.deepEqual(JSON.parse(run.stdout).errors, args[0] === 'validate' ? errors : project.validation.errors);
+  }
+  const markdown = await lintProject({ root, only: ['roadmap'] });
+  assert.deepEqual(markdown.errors, []);
 });

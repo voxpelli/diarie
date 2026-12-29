@@ -252,3 +252,12 @@ describe('the BLOCKING graph — one check over the union, not two over the proj
     assert.ok(lint([{ id: 'S', title: 's', status: 'pending', type: 'task', parent: 'S' }]).errors.some(e => /itself/.test(e)));
   });
 });
+
+it('reports every unknown task key without repeating its value', () => {
+  const report = lint([ok({ description: 'keep', descrption: 'private', depps: ['X'], constructor: 'plain key' })]);
+  assert.deepEqual(report.errors, [
+    'demo: task T-1: unknown field "descrption" is ignored',
+    'demo: task T-1: unknown field "depps" is ignored',
+    'demo: task T-1: unknown field "constructor" is ignored',
+  ]);
+});

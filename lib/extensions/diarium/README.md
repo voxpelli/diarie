@@ -35,3 +35,16 @@ In a mixed view, `stats.total` counts graph tasks from all selected sources.
 combined graph for duplicate identities, missing endpoints and cycles.
 Markdown and Liggare supply observations. Their open items remain candidates
 without adding dependencies to the graph.
+
+## Task fields
+
+Each task row needs `id`, `title`, `status` and `type`. Optional keys are
+`priority`, `labels`, `parent`, `deps`, `acceptance_criteria`, `agent`,
+`updated`, `answered` and `description`.
+
+An unknown key is ignored when computing readiness. The row stays visible.
+`validate` and `ready --strict` both report the key and exit 2. A typo such as
+`depps` can otherwise make blocked work look ready. The standalone
+`loadTasksWithWarnings()` reader reports the omission as a warning.
+This check applies to task rows. Labels remain open vocabulary and record
+frontmatter can carry extra metadata.
