@@ -141,6 +141,15 @@ describe('which project a plain command reads', () => {
     assert.equal(runInPlugin(join(base, 'git'), join(mine, 'mine'), 'ready').status, 0);
   });
 
+  it('an empty Git marker stops discovery without selecting a shared extension root', t => {
+    const base = tree(t, { r: ['git'], 'r/sub': [] });
+    const cwd = join(base, 'r/sub');
+    const how = () => JSON.parse(run(cwd, 'how', '--only', 'github', '--json').stdout).root;
+    assert.equal(how(), cwd);
+    writeFileSync(join(base, 'r', '.git', 'HEAD'), 'ref: refs/heads/main\n');
+    assert.equal(how(), join(base, 'r'));
+  });
+
   it('a plugin without a store or roadmap is not read by an extension either', t => {
     const base = tree(t, { git: ['git'], 'git/sub': [], bare: [] });
     for (const [plugin, cwd] of /** @type {const} */ ([['git', 'git/sub'], ['bare', 'bare']])) {
