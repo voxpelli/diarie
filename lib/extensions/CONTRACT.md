@@ -120,9 +120,9 @@ The extension says what it found and does not judge. Diarie compares it with the
 it under "Worth checking" when the task is still open and has not answered it. A task answers in
 `answered`, a list where each entry is a revision of at least 7 characters or an address, and then
 why the task is still open. An extension whose tasks have no place for that gives `reopened`, the day
-the task was last opened again. Evidence that is not `merged` waits, if the task lives at an
-address and not in a file. A
-checked checklist item `about` an open task is shown the same way. Evidence about a task that
+the task was last opened again. For a task at a URL, `merged: false` keeps a claim out of
+"Worth checking". An omitted `merged` leaves it visible. Report partial coverage if a needed
+merge check could not be made. A checked checklist item `about` an open task is shown the same way. Evidence about a task that
 nothing declares is an error in the extension. `diarie reconcile` compares the same evidence, and
 adds the edit to make. The keys to use are in the `facts` it is given.
 

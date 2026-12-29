@@ -118,10 +118,13 @@ test('an answer that a squash or a rebase has cut loose is shown, with what to c
   assert.equal(run(root, '--extension', 'git', '--strict').code, 0);
 });
 
-test('what an extension has to say is passed on', t => {
+test('a claim that could refer to two tasks leaves the comparison incomplete', t => {
   const root = project(t, ['id: T-1, status: pending'], 'Closes T-1');
-  writeFileSync(join(root, FILE.replace('tasks-a', 'tasks-b')), 'tasks:\n  - {title: Two, type: task, id: T-1, status: pending}\n');
-  const { out } = run(root, '--extension', 'git');
+  writeFileSync(join(root, FILE.replace('tasks-a', 'tasks-b')), 'tasks:\n  - {title: Two, type: task, id: T-1, status: pending, acceptance_criteria: [works]}\n');
+  const { code, out } = run(root, '--extension', 'git', '--strict');
+  assert.equal(code, 2, out);
+  assert.doesNotMatch(out, /Nothing disagrees/);
+  assert.match(out, /^Incomplete \(partial\)/m);
   assert.match(out, /^Commit [\da-f]{10} says it completes T-1, which could be a\/T-1 or b\/T-1$/m);
   assert.equal(JSON.parse(run(root, '--extension', 'git', '--json').out).messages.length, 1);
 });
@@ -208,7 +211,8 @@ test('partial evidence is said, and is not enough for --strict', t => {
   assert.equal(run(root, '--extension', 'git', '--strict').code, 0);
   const { code, out } = run(shallow, '--extension', 'git', '--strict');
   assert.equal(code, 2);
-  assert.match(out, /^Nothing disagrees.*\nIncomplete \(partial\)/m);
+  assert.doesNotMatch(out, /Nothing disagrees/);
+  assert.match(out, /^Compared with: git\nIncomplete \(partial\)/m);
 });
 
 test('an extension that fails is an error, beside what core could still find', t => {

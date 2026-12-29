@@ -46,7 +46,8 @@ What it changed in protocol 1:
 
 It has no entry in core and loads as any other package. On this repository's own history
 (2026-12-29, 197 commits of a shallow clone) it matched five claims, all real. One of those tasks
-is still open, `diarie-rdr`, and is not shown since it was updated after the commit.
+is still open, `diarie-rdr`. Its `answered` entry for `c2d9e77816` now explains what is left.
+Run `diarie reconcile --extension git --all` to see the settled claim.
 
 What it did not do is find the two tasks that prompted it. `diarie-mig` and `diarie-gig` were
 finished without any commit saying so. It can only be as good as the habit of writing "Closes".

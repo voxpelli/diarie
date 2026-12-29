@@ -162,7 +162,8 @@ test('a short ID that two trackers share is reported, not guessed', async t => {
   const { root } = repository(t, 'Closes T-1', 'Closes b/T-1');
   const facts = tasks('a/T-1', 'b/T-1');
   assert.deepEqual(await claimed(root, facts), ['b/T-1']);
-  const { messages = [] } = await contribute(root, facts);
+  const { coverage, messages = [] } = await contribute(root, facts);
+  assert.equal(coverage?.[0]?.state, 'partial');
   assert.match(messages.join('\n'), /completes T-1, which could be a\/T-1 or b\/T-1/);
 });
 
@@ -193,6 +194,12 @@ test('says when it could not see all of the history', async t => {
   git(root, 'clone', '--quiet', '--depth=1', pathToFileURL(root).href, clone);
   const { coverage, observations } = await contribute(clone);
   assert.deepEqual([coverage?.[0]?.state, observations?.length], ['partial', 1]);
+
+  const ambiguous = await contribute(clone, tasks('a/T-2', 'b/T-2'));
+  const gap = ambiguous.coverage?.[0];
+  assert.ok(gap?.state === 'partial');
+  assert.match(gap.reason, /shallow clone/);
+  assert.match(gap.reason, /more than one possible task/);
 });
 
 test('a repository without commits is empty, but one that cannot be read is an error', async t => {
@@ -235,6 +242,10 @@ test('knows what has not reached the default branch', async t => {
     return { merged: observations.map(({ payload }) => payload.merged), unsure: messages.length };
   };
   const { root: origin } = repository(t, 'Closes T-1');
+  const remoteTask = await contribute(origin, issue);
+  const localTask = await contribute(origin);
+  assert.equal(remoteTask.coverage?.[0]?.state, 'partial', 'no way to check a merge');
+  assert.equal(localTask.coverage?.[0]?.state, 'complete', 'a local task does not need a merge');
   assert.deepEqual(await merged(origin), { merged: [undefined], unsure: 1 }, 'nothing to be merged into');
 
   const root = join(directory(t), 'clone');

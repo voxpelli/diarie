@@ -15,7 +15,8 @@ Worth checking (1)
 
 It reads "Closes", "Fixes" and "Completes" followed by one or more task IDs, anywhere in a commit
 message. An ID is the short one or `namespace/id`. A short ID that two trackers share is
-reported, not guessed.
+reported as ambiguous. The comparison is then partial, so `reconcile --strict` exits 2 even if
+the other claims agree with the tasks.
 
 When another extension has the issues, such as [`diarie-github`](../diarie-github/README.md) or
 [`diarie-tangled`](../diarie-tangled/README.md), it also reads
@@ -26,8 +27,10 @@ A commit message is a claim, so this is only ever a hint. It never changes what 
 `ready --strict` refuses, or the exit code of a run that worked. Only `reconcile --strict` fails on it. A commit that the task
 has [answered](../../README.md) is left out, and so is a reverted one.
 
-A commit about an issue is left out until it is merged. That is compared with the default branch of
-`upstream`, or else `origin`, as of the last fetch. When that branch is not known, it says so.
+For issues, Git compares HEAD with the default branch of `upstream`, or else `origin`, as of
+the last fetch. Unmerged commits wait. If Git cannot make that comparison, claims about issues
+stay visible and coverage is partial. Tasks in files can be updated on the same branch as the
+commit, so they need no merge check.
 
 ## Limits
 

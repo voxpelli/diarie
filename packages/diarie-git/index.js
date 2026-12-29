@@ -255,7 +255,8 @@ const extension = {
       ],
       limitations: [
         { description: 'whether the work is done. A commit message is a claim, so look before you close a task.' },
-        { description: 'merges since the last fetch.' },
+        { description: 'merges since the last fetch, or when the default branch cannot be compared.' },
+        { description: 'which task a short ID names when several trackers share it. Use namespace/id.' },
         { description: 'abbreviated IDs, such as "-b" in "Closes task-a, -b".' },
         { description: `history beyond the latest ${MAX_COMMITS} commits, or outside a shallow clone.` },
       ],
@@ -264,6 +265,7 @@ const extension = {
   async contribute ({ facts, root, signal }) {
     const names = tasksByName(facts);
     const { commits, missing } = await readHistory(root, signal);
+    const gaps = new Set(missing === undefined ? [] : [missing]);
     const unmerged = commits.length ? await unmergedCommits(root, signal) : undefined;
     /** @type {EvidenceObservation[]} */
     const observations = [];
@@ -276,6 +278,7 @@ const extension = {
         const [about, ...others] = names.get(name) ?? [];
         if (!about) continue;
         if (others.length) {
+          gaps.add('some claims name more than one possible task');
           const choices = [about, ...others].map(key => `${key.namespace}/${key.id}`).join(' or ');
           messages.push(`Commit ${hash.slice(0, 10)} says it completes ${name}, which could be ${choices}`);
           continue;
@@ -295,13 +298,14 @@ const extension = {
     }
     const issues = new Set(facts.flatMap(fact => fact.kind === 'declaration' && 'url' in fact.at ? `${fact.key.namespace}/${fact.key.id}` : []));
     if (!unmerged && observations.some(({ about }) => issues.has(`${about.namespace}/${about.id}`))) {
-      messages.push('Cannot tell whether commits about issues are merged, since the default branch is not known. Try `git remote set-head origin --auto`');
+      gaps.add('the merge status of commits about issues is unknown');
+      messages.push('Cannot compare HEAD with the default branch. Check the remote HEAD and the available history');
     }
     /** @type {Coverage} */
     const coverage = {
       scope: 'the Git history of HEAD',
       claim: 'commits that say they complete a task',
-      ...(missing === undefined ? { state: 'complete' } : { state: 'partial', reason: missing }),
+      ...(gaps.size ? { state: 'partial', reason: [...gaps].join(', ') } : { state: 'complete' }),
     };
     return { observations, coverage: [coverage], ...(messages.length && { messages }) };
   },

@@ -164,8 +164,10 @@ answered:
 An answer settles that claim only, so a later one is raised again. So is the same one after a squash
 merge or a rebase, since the commit then has a new name. `reconcile` shows the old answer beside it,
 and what to change it to. An issue on GitHub has no such
-field, and opening it again counts as the answer. A commit about an issue is not raised until it is
-merged. `--all` shows both kinds. In JSON they are always there, under `settled` and `unmerged`.
+field, and opening it again counts as the answer. A commit known to be unmerged waits when
+it refers to an issue. `--all` shows both kinds. In JSON they are always there, under `settled`
+and `unmerged`. When Git cannot tell whether the commit is merged, it shows the claim for
+review and reports partial coverage.
 
 It exits 0 whatever it finds, unless `--strict` is given. That exits 2 on a disagreement, and also when the evidence is
 partial or missing, so in CI it needs the full Git history.
