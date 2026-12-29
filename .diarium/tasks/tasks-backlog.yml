@@ -347,7 +347,7 @@ tasks:
     updated: '2026-07-11'
   - id: vp-beads-pub
     title: diarie publish readiness — README, package metadata, the name gate
-    status: pending
+    status: completed
     type: task
     priority: medium
     parent: vp-beads-dia
@@ -379,7 +379,12 @@ tasks:
       `private: true` (gate: diarie.dev registered + `npm view diarie` 404) and confirm
       repository/homepage, then local `npm publish` + `git tag v0.1.0` + push, each on the
       maintainer's explicit in-the-moment approval.
-    updated: '2026-07-18'
+
+
+      DONE: 0.1.0 was published to npm on 2026-07-18, which closed the name gate. The repository is
+      public and its homepage is diarie.dev. Closed 2026-12-29, when `diarie reconcile` found that
+      vp-beads-prf was completed while this was not.
+    updated: '2026-12-29'
   - id: vp-beads-ext
     title: Extract diarie from vp-beads (git subtree split)
     status: pending
