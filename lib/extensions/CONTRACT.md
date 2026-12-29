@@ -51,7 +51,9 @@ a durable key from a title, heading, file/line location, or provider-local obser
 `namespace/id` string. Components may contain `/`; protocol 1 does not reserve it.
 Diarie may display the pair as `namespace/id`, but internally compares and resolves the
 structured components. If two different pairs produce the same display string, Diarie
-reports an ambiguous projection rather than silently treating them as one declaration.
+reports an ambiguous projection. For either a display collision or a duplicate declaration,
+Diarie withholds evidence and suggested edits for that ID until it identifies a single task.
+Unrelated tasks can still be compared.
 
 ## Diagnostics and coverage
 

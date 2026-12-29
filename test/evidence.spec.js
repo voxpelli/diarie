@@ -14,6 +14,7 @@ import { factNamespace, nativeId, parseSnapshot } from 'diarie/extensions';
 import { worthChecking } from '../lib/evidence.js';
 import { TRACKER_DIRS } from '../lib/extensions/diarium/schema.js';
 import { computeReady } from '../lib/project-compute.js';
+import { reconcileProject } from '../lib/reconcile.js';
 import { ANSWER_RE } from '../lib/schema.js';
 
 /** @import { ExtensionPlugin, EvidenceObservation } from 'diarie/extensions' */
@@ -119,6 +120,37 @@ test('a checked item about an open task is worth checking too', async () => {
     id: 'n/A', status: 'pending', evidence: [{ from: 'checklist', title: 'Box', at: { file: 'w', line: 3 } }],
   }]);
   assert.deepEqual(await doubtsOf(false), []);
+});
+
+test('ambiguous task IDs never direct evidence or suggested edits to the wrong file', async () => {
+  const first = { namespace: 'n', id: 'A/B' };
+  const clean = { namespace: 'n', id: 'C' };
+  for (const other of [first, { namespace: 'n/A', id: 'B' }]) {
+    const declarations = [first, other, clean].map((key, index) => ({
+      kind: 'declaration', entity: 'task', key, payload: { status: 'pending', type: 'task' }, at: { file: String(index) },
+    }));
+    for (const facts of [declarations, declarations.toReversed()]) {
+      const source = {
+        name: 'work',
+        readSnapshot: async () => parseSnapshot({
+          protocol: 1,
+          provider: 'work',
+          scope: 'work',
+          diagnostics: [],
+          coverage: [{ scope: 'work', claim: 'all', state: 'complete' }],
+          facts: [
+            ...facts,
+            { kind: 'declaration', entity: 'task', key: { namespace: 'n', id: 'D' }, payload: { status: 'completed', type: 'task' }, at: { file: 'd' } },
+            { kind: 'relation', relation: 'depends-on', from: { namespace: 'n', id: 'D' }, to: first, at: { file: 'd' } },
+          ],
+        }),
+      };
+      const project = await loadProject({ root, only: [source, witness('A/B'), { ...witness('C'), name: 'second' }] });
+      assert.ok(project.validation.errors.length);
+      assert.deepEqual(worthChecking(project).map(({ id }) => id), ['n/C']);
+      assert.deepEqual(reconcileProject(project).disagreements.map(({ at, id }) => [id, at]), [['n/C', { file: '2' }]]);
+    }
+  }
 });
 
 test('evidence about a task that no source declares is the extension\'s mistake', async () => {
