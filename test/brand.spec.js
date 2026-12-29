@@ -273,15 +273,15 @@ describe('diarie.dev quotes the REAL answers for a roadmap and for `reconcile`',
     deps: [proj-session]
 `;
 
-  it('the roadmap block is what `ready` and `stats` print', (t) => {
+  it('the roadmap block is what `ready` and `stats --sections` print', (t) => {
     const root = tmpDir(t);
     writeFileSync(join(root, 'ROADMAP.md'), ROADMAP);
     const ready = run(['ready'], root);
-    const stats = run(['stats'], root);
+    const stats = run(['stats', '--sections'], root);
     assert.deepEqual([ready.code, ready.err, stats.code, stats.err], [0, '', 0, '']);
     assert.equal(
       blockQuoting('Open candidates'),
-      `$ diarie ready\n${ready.out.trimEnd()}\n\n$ diarie stats\n${stats.out.trimEnd()}`
+      `$ diarie ready\n${ready.out.trimEnd()}\n\n$ diarie stats --sections\n${stats.out.trimEnd()}`
     );
   });
 

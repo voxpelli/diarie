@@ -551,9 +551,10 @@ footer .fine a{padding:.45rem .1rem}
           every unchecked box is listed under its heading, with its file and line.
           Links to other
           <code>ROADMAP.md</code> files in the repo are followed.</p>
-          <p>They are called <em>open candidates</em>, not ready tasks. A checkbox
-          cannot say what it waits for: that takes a task graph. When you need one, add it in
-          YAML beside the roadmap — both are read, and counted apart.</p>
+          <p>On a long roadmap, start with <code>diarie stats --sections</code>.
+          Follow a section to its first open item and read the text around it.</p>
+          <p>An unchecked box is an <em>open candidate</em>. Use a task graph
+          to track dependencies. Diarie counts the two separately.</p>
           <p class="muted"><code>diarie how</code> shows what a checklist leaves
           out, such as prose and tables, with examples by file and line.</p>
         </div>
@@ -568,8 +569,10 @@ footer .fine a{padding:.45rem .1rem}
 <span class="k">ROADMAP.md — Roadmap / Later</span>
   <span class="c">[ ]</span> <span class="g">Dark mode</span> <span class="c">— ROADMAP.md:11</span>
 
-<span class="c">$</span> <span class="g">diarie stats</span>
-<span class="c">total 4</span>  <span class="g">open candidates 3</span>  <span class="c">checked 1</span></pre>
+<span class="c">$</span> <span class="g">diarie stats --sections</span>
+<span class="c">total 4</span>  <span class="g">open candidates 3</span>  <span class="c">checked 1</span>
+  <span class="g">2 open</span>  <span class="c">1 checked  ROADMAP.md:6 — Roadmap / Next</span>
+  <span class="g">1 open</span>  <span class="c">0 checked  ROADMAP.md:11 — Roadmap / Later</span></pre>
         </div>
       </div>
     </div>
@@ -690,8 +693,8 @@ footer .fine a{padding:.45rem .1rem}
       closed while something it needs is not. <code>diarie reconcile</code> finds
       where the record disagrees with itself, or with the evidence an extension
       brings.</p>
-      <p class="measure">For each disagreement it prints the edits that would settle it — and
-      leaves the choice to you.</p>
+      <p class="measure">Diarie points to the source and suggests edits for
+      Diarium tasks. You decide what to change.</p>
       <div class="term wrapped" role="img" tabindex="0" aria-label="Terminal: diarie reconcile finds one completed task that depends on an unfinished one, and prints the two edits that could settle it">
 <pre><span class="c">$</span> <span class="g">diarie reconcile</span>
 <span class="a">Disagrees (1)</span>
@@ -700,7 +703,7 @@ footer .fine a{padding:.45rem .1rem}
     <span class="c">If it is not done:        diarium/tasks/tasks-backlog.yml, proj-auth, status: pending</span>
     <span class="c">If it did not need them:  diarium/tasks/tasks-backlog.yml, proj-auth, deps: remove backlog/proj-session</span>
 
-<span class="c">Compared with nothing: no selected extension brings evidence. Select one with --extension &lt;name&gt;.</span></pre>
+<span class="c">No additional evidence was compared. Select a source with --extension &lt;name&gt;.</span></pre>
       </div>
       <p class="muted measure">If a task is rightly still open, say why in its
       <code>answered</code> field. That evidence is then settled. New evidence is raised
@@ -804,11 +807,12 @@ footer .fine a{padding:.45rem .1rem}
           <code>--filter</code> shows one status. <code>--strict</code> exits 2 when the
           answer cannot be trusted.</dd></div>
         <div><dt>diarie reconcile</dt>
-          <dd>Where tasks disagree with other evidence, and what to edit. <code>--all</code>
-          includes the settled ones, <code>--strict</code> exits 2 on a disagreement.</dd></div>
+          <dd>Checks graph tasks against their dependencies and evidence.
+          <code>--all</code> includes answered and unmerged claims.
+          <code>--strict</code> requires a graph, complete evidence and agreement.</dd></div>
         <div><dt>diarie stats</dt>
-          <dd>Counts, and claims nobody has touched for 30 days. <code>--days</code> changes
-          the limit, <code>--stale</code> lists only those.</dd></div>
+          <dd>Counts by heading with <code>--sections</code>. Use <code>--stale</code>
+          to list claims untouched for 30 days. Change the limit with <code>--days</code>.</dd></div>
         <div><dt>diarie validate</dt>
           <dd>Checks what was read: dangling dependencies, cycles,
           unknown values, stray files.</dd></div>
@@ -862,7 +866,8 @@ footer .fine a{padding:.45rem .1rem}
           <h3>It ran, and the answer is no</h3>
           <p>The store is unsound: <code>validate</code> found errors, or
           <code>ready --strict</code> met a dropped row — or a whole file
-          nothing reads. Or <code>reconcile --strict</code> found a disagreement.</p></div>
+          nothing reads. Or <code>reconcile --strict</code> found a disagreement
+          or lacked the graph or evidence to compare.</p></div>
       </div>
       <p class="muted measure">One case gives you an answer and exit code 1: when an extension fails to add its
       information, the answer is on stdout with the error beside it. In JSON the error has the code <code>EEXTENSION</code>, or one of the extension's
