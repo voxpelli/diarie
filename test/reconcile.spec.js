@@ -54,6 +54,16 @@ function project (t, rows, message = 'feat: \u001B[31mdone\n\nCloses T-1') {
 }
 
 /**
+ * A missing commit keeps Git in the fixture. Removing .git could let it read a
+ * parent repository if the temporary directory happens to be in one.
+ *
+ * @param {string} root
+ */
+function breakHistory (root) {
+  writeFileSync(join(root, '.git', 'HEAD'), `${'1'.repeat(40)}\n`);
+}
+
+/**
  * @param {string} root
  * @param {string[]} args
  * @returns {{code:number|null,out:string}}
@@ -217,16 +227,16 @@ test('partial evidence is said, and is not enough for --strict', t => {
 
 test('an extension that fails is an error, beside what core could still find', t => {
   const root = project(t, ['id: T-1, status: completed, deps: [T-2]', 'id: T-2, status: pending']);
-  rmSync(join(root, '.git'), { force: true, recursive: true });
+  breakHistory(root);
   const { code, out } = run(root, '--extension', 'git');
-  assert.equal(code, 1);
+  assert.equal(code, 1, out);
   assert.match(out, /^Disagrees \(1\)$/m);
   assert.match(out, /^git unavailable — /m);
 });
 
 test('strict mode preserves operational failures and their codes alongside partial results', t => {
   const root = project(t, ['id: T-1, status: pending']);
-  rmSync(join(root, '.git'), { force: true, recursive: true });
+  breakHistory(root);
   writeFileSync(join(root, 'ROADMAP.md'), '- [ ] Check the draft\n\n[Missing](other/ROADMAP.md)\n');
 
   for (const command of ['ready', 'reconcile']) {
@@ -264,7 +274,7 @@ test('the library and CLI account for missing task sources as well as missing ev
     coverage: result.coverage,
   });
 
-  rmSync(join(root, '.git'), { force: true, recursive: true });
+  breakHistory(root);
   const failed = reconcileProject(await read());
   assert.deepEqual(failed.compared, []);
   assert.equal(failed.unavailable[0]?.code, 'EGIT');

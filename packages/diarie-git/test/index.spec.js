@@ -207,7 +207,10 @@ test('a repository without commits is empty, but one that cannot be read is an e
   const { coverage, observations } = await contribute(root);
   assert.deepEqual([coverage?.[0]?.state, observations], ['complete', []]);
 
-  await assert.rejects(contribute(directory(t)), { code: 'EGIT', message: /not a git repository/ });
+  const missing = directory(t);
+  // Stop Git walking up into a repository that contains the temporary directory.
+  writeFileSync(join(missing, '.git'), 'gitdir: ./missing\n');
+  await assert.rejects(contribute(missing), { code: 'EGIT', message: /^Cannot read the Git history: .*repository/ });
 
   for (const [file, content] of /** @type {const} */ ([
     ['HEAD', `${'1'.repeat(40)}\n`], ['refs/heads/main', `${'1'.repeat(40)}\n`], ['refs/heads/main', 'garbage\n'],
