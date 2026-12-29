@@ -211,8 +211,11 @@ Each extension call has 30 seconds, or the `timeout` option in milliseconds.
 `reconcileProject(project)` compares the same tasks and evidence without reading them again.
 It returns the arrays from `reconcile --json`, including empty ones. Use the declaration's
 `provider`, structured `key` and location `at` to find the original task. Either component
-of the key can contain a slash. Check `compared` to see
-who supplied evidence. When it is empty, no evidence was compared. Check `coverage` for gaps
+of the key can contain a slash. For a task closed early, each entry in `waitsFor` and
+`openChildren` lists the sources of that relation under `via`. They may differ from
+the source of either task.
+
+Check `compared` to see who supplied evidence. When it is empty, no evidence was compared. Check `coverage` for gaps
 in either the tasks or the evidence, `unavailable` for failed contributors, and `errors` and
 `warnings` for problems in the input before relying on an empty `disagreements` list.
 

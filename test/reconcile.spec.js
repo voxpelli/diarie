@@ -145,6 +145,7 @@ test('a completed task that depends on an open one needs no extension to be foun
     'id: T-4, status: completed', 'id: T-5, status: cancelled', 'id: T-6, status: failed', 'id: T-7, status: deferred',
   ]);
   const { disagreements } = JSON.parse(run(root, '--json').out);
+  const via = [{ provider: 'diarium', at: { file: FILE } }];
   assert.deepEqual(disagreements, [{
     id: 'a/T-1',
     status: 'completed',
@@ -152,8 +153,8 @@ test('a completed task that depends on an open one needs no extension to be foun
     key: { namespace: 'a', id: 'T-1' },
     provider: 'diarium',
     waitsFor: [
-      { id: 'a/T-2', status: 'pending' }, { id: 'a/T-3', status: 'in_progress' },
-      { id: 'a/T-6', status: 'failed' }, { id: 'a/T-7', status: 'deferred' },
+      { id: 'a/T-2', status: 'pending', via }, { id: 'a/T-3', status: 'in_progress', via },
+      { id: 'a/T-6', status: 'failed', via }, { id: 'a/T-7', status: 'deferred', via },
     ],
     openChildren: [],
     at: { file: FILE },
@@ -166,8 +167,9 @@ test('so does a completed task with an open one inside it', t => {
     'id: T-1, status: completed', 'id: T-2, status: pending, parent: T-1', 'id: T-3, status: completed, parent: T-1',
     'id: T-4, status: deferred, parent: T-1', 'id: T-5, status: cancelled, parent: T-1',
   ]);
+  const via = [{ provider: 'diarium', at: { file: FILE } }];
   assert.deepEqual(JSON.parse(run(root, '--json').out).disagreements[0].openChildren, [
-    { id: 'a/T-2', status: 'pending' }, { id: 'a/T-4', status: 'deferred' },
+    { id: 'a/T-2', status: 'pending', via }, { id: 'a/T-4', status: 'deferred', via },
   ]);
   const { out } = run(root);
   assert.match(out, /^ {4}but contains a\/T-2, which is pending\n {4}but contains a\/T-4, which is deferred\n {4}If it is not done: .*\n {4}If it is done without: {4}a\/T-2, a\/T-4, status: cancelled, or remove its parent\n\n/m);
@@ -318,32 +320,50 @@ test('suggested answers distinguish commits that share the usual ten digits', t 
   assert.equal(run(root, '--extension', 'claims', '--strict').code, 0);
 });
 
+/**
+ * @param {string} root
+ * @param {string} provider
+ * @param {unknown[]} facts
+ */
+function installSource (root, provider, facts) {
+  const name = `diarie-${provider}`;
+  const dir = join(root, 'node_modules', name);
+  mkdirSync(dir, { recursive: true });
+  const snapshot = parseSnapshot({
+    protocol: 1,
+    provider,
+    scope: provider,
+    facts,
+    diagnostics: [],
+    coverage: [{ scope: provider, claim: 'all', state: 'complete' }],
+  });
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({ name, type: 'module', exports: './index.js' }));
+  writeFileSync(join(dir, 'index.js'), `export default {
+    name: ${JSON.stringify(provider)},
+    async readSnapshot () { return ${JSON.stringify(snapshot)}; },
+  };`);
+}
+
 test('file declarations keep both key components and only get edits for their own format', t => {
   const root = project(t, ['id: T-1, status: pending']);
-  const dir = join(root, 'node_modules', 'diarie-notes');
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'diarie-notes', type: 'module', exports: './index.js' }));
-  writeFileSync(join(root, 'notes.md'), '# Work\nA/B is pending\nC is done\n');
-  writeFileSync(join(dir, 'index.js'), `export default {
-    name: 'notes',
-    async readSnapshot () {
-      const first = { namespace: 'org/team', id: 'A/B' };
-      const last = { namespace: 'org/team', id: 'C' };
-      const at = line => ({ file: 'notes.md', unit: 'line', start: line, end: line });
-      return {
-        protocol: 1, provider: 'notes', scope: 'notes',
-        facts: [
-          { kind: 'declaration', entity: 'task', key: first, payload: { type: 'task', status: 'pending' }, at: at(2) },
-          { kind: 'declaration', entity: 'task', key: last, payload: { type: 'task', status: 'completed' }, at: at(3) },
-          { kind: 'relation', relation: 'depends-on', from: last, to: first, at: at(3) },
-          { kind: 'observation', role: 'checklist', nativeId: 'item', about: first,
-            payload: { title: 'Done', checked: true, headings: [], issueRefs: [], links: [] }, at: at(3) },
-        ],
-        diagnostics: [],
-        coverage: [{ scope: 'notes', claim: 'all', state: 'complete' }],
-      };
+  const file = 'notes.md';
+  writeFileSync(join(root, file), '# Work\nA/B is pending\nC is done\n');
+  const first = { namespace: 'org/team', id: 'A/B' };
+  const last = { namespace: 'org/team', id: 'C' };
+  const at = (/** @type {number} */ line) => ({ file, unit: 'line', start: line, end: line });
+  installSource(root, 'notes', [
+    { kind: 'declaration', entity: 'task', key: first, payload: { type: 'task', status: 'pending' }, at: at(2) },
+    { kind: 'declaration', entity: 'task', key: last, payload: { type: 'task', status: 'completed' }, at: at(3) },
+    { kind: 'relation', relation: 'depends-on', from: last, to: first, at: at(3) },
+    {
+      kind: 'observation',
+      role: 'checklist',
+      nativeId: 'item',
+      about: first,
+      payload: { title: 'Done', checked: true, headings: [], issueRefs: [], links: [] },
+      at: at(3),
     },
-  };`);
+  ]);
   const { code, out } = run(root, '--extension', 'notes');
   assert.equal(code, 0, out);
   assert.match(out, /See notes\.md:2, A\/B$/m);
@@ -352,4 +372,27 @@ test('file declarations keep both key components and only get edits for their ow
   const { disagreements } = JSON.parse(run(root, '--extension', 'notes', '--json').out);
   assert.deepEqual(disagreements[0].key, { namespace: 'org/team', id: 'A/B' });
   assert.equal(disagreements[0].provider, 'notes');
+});
+
+test('relations from another source are traced back to that source, never to a YAML field', t => {
+  const root = project(t, ['id: T-1, status: completed', 'id: T-2, status: pending']);
+  writeFileSync(join(root, 'links.md'), 'T-1 depends on T-2 and contains T-3\n');
+  const from = { namespace: 'a', id: 'T-1' };
+  const child = { namespace: 'links', id: 'T-3' };
+  const at = { file: 'links.md', unit: 'line', start: 1, end: 1 };
+  installSource(root, 'links', [
+    { kind: 'declaration', entity: 'task', key: child, payload: { type: 'task', status: 'pending' }, at },
+    { kind: 'relation', relation: 'depends-on', from, to: { namespace: 'a', id: 'T-2' }, at },
+    { kind: 'relation', relation: 'contains', from, to: child, at },
+  ]);
+  const { code, out } = run(root, '--extension', 'links');
+  assert.equal(code, 0, out);
+  assert.match(out, /depends on a\/T-2.*links\.md:1/);
+  assert.match(out, /contains links\/T-3.*links\.md:1/);
+  assert.match(out, /T-1, status: pending/);
+  assert.doesNotMatch(out, /deps: remove|status: cancelled/);
+  const { disagreements } = JSON.parse(run(root, '--extension', 'links', '--json').out);
+  const via = [{ provider: 'links', at: { file: 'links.md', line: 1 } }];
+  assert.deepEqual(disagreements[0].waitsFor[0].via, via);
+  assert.deepEqual(disagreements[0].openChildren[0].via, via);
 });
