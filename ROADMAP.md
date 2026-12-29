@@ -140,6 +140,8 @@ These examples support keeping open candidates distinct from verified readiness.
   read, edit and verify steps in a plain and a mixed project.
 * [x] Preserve authored fields during Beads migration and report any loss.
 * [x] Make input errors and store guards consistent for callers and commands.
+* [x] Catch [unknown task fields](./lib/extensions/diarium/README.md#task-fields)
+  and reject a strict readiness check when a dependency field is misspelled.
 * [x] Read Markdown and YAML through one project API for ready, stats and validate.
 * [x] Load extensions in the library and show Liggare reminders with sources.
 * [x] Load Markdown through a source extension and allow due Liggare TODOs in the same checklist.

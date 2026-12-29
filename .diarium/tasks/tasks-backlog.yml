@@ -882,7 +882,7 @@ tasks:
     updated: '2026-08-05'
   - id: diarie-rdr
     title: The loader DROPS title/agent/updated/description silently — violates the reader-drops-must-report convention
-    status: pending
+    status: completed
     type: task
     priority: high
     labels:
@@ -893,6 +893,7 @@ tasks:
       - "an unrecognized/mistyped key (`descrption`, `titel`) is silent data loss — decide whether the loader/validator warns on unknown keys (schema.js:36-38 already anticipates the allowlist, incl. the `description` exemption)"
       - "add fixtures with a non-string title/agent/updated and a typo'd key; prove each now warns (mutation-verified)"
       - "PARTLY DONE 2026-12-29: AC 1 and 2 are met: a non-string title/agent/updated/description is reported with its consequence by the loader, and `validate` exits 2 on it. WHAT IS LEFT is the mistyped key: `descrption: x` still passes `validate` with no word, which is diarie-unk's decision"
+      - "Verified 2026-12-29. The remaining field-name check landed with diarie-unk. Verified the four non-string fields and four misspellings through the standalone loader, lintProject and loadProject."
     description: >-
       A guard that rejects a value must also report it (CLAUDE.md `### Reader conventions`).
       lib/store/load-tasks.js does this for priority/type/labels/acceptance_criteria (reject()+warn) but NOT
@@ -1215,7 +1216,7 @@ tasks:
     updated: '2026-07-20'
   - id: diarie-unk
     title: '`diarie validate` should catch unknown/mistyped task keys (allowlist) — decide error-vs-warning + the --strict question'
-    status: pending
+    status: completed
     type: task
     priority: medium
     labels:
@@ -1228,6 +1229,7 @@ tasks:
       - "SCOPE: task rows in tasks-*.yml only. Decision/doc FRONTMATTER is out of scope — validate does not load those files yet (diarie-dlm / diarie-xid own that); an unknown-key check there rides on decision-frontmatter loading landing first"
       - "Coordinate with diarie-fil/diarie-lnk: when `files`/`links` land they join KNOWN_FIELDS in schema.js — one authority, so the unknown-key check learns the new fields for free"
       - "Tests: a fixture with a typo'd key is caught (mutation-verified able to go red), a clean store passes, and whichever severity is chosen is asserted on the exit code (error → exit 2 bare; warning → exit 0 bare + exit 2 under --strict)"
+      - "Verified 2026-12-29. Unknown task keys now fail validate and ready --strict because a misspelled dependency can change readiness. The standalone loader warns. The private field set is checked against every TaskRow key. Record frontmatter remains open."
     description: >-
       Requested 2026-07-20 out of the decision-status review (decision diarie-dsv). Task rows have a
       CLOSED field schema, but validate checks only REQUIRED_FIELDS presence + enum values on the
@@ -1239,7 +1241,7 @@ tasks:
       --strict today is a `ready` flag, not a `validate` one, so the row must first decide
       error-vs-warning (the closed schema argues error) and, only if warning, add --strict to validate
       rather than assume it exists.
-    updated: '2026-07-20'
+    updated: '2026-12-29'
   - id: diarie-eng
     title: Reconsider bumping engines.node to the shared-config range, if newer Node APIs justify it
     status: completed
@@ -1581,7 +1583,7 @@ tasks:
     updated: '2026-07-29'
   - id: diarie-cli
     title: diarie.dev claims malformed rows are never silently dropped, while diarie-rdr is open
-    status: pending
+    status: completed
     type: task
     priority: medium
     labels:
@@ -1593,11 +1595,12 @@ tasks:
       - "the ROW is represented, so the sentence's letter holds; its stated PURPOSE — not hiding the typo — fails at field level. That is diarie-rdr exactly"
       - "either fix the loader (diarie-rdr) or narrow the claim to what ships. Do not leave the page asserting the fixed behaviour while the bug is open"
       - "the same section's needsAttention paragraph generalises further than the code: REQUIRED_FIELDS is id/title/status/type, but computeReady only ever pushes to needsAttention for `type`. Malformed id/status land in warnings; malformed title lands nowhere"
+      - "Verified 2026-12-29. The site and README now distinguish readiness from validation, show a misspelled dependency and explain what happens to rows without a usable ID."
     description: >-
       Filed 2026-07-29 by a hostile-lens reviewer who reproduced it against the shipped binary in under
       a minute. Blocked on diarie-rdr if fixed at the source; independently actionable if the copy is
       narrowed instead.
-    updated: '2026-07-29'
+    updated: '2026-12-29'
   - id: diarie-sgd
     title: .gitignore and CLAUDE.md still describe check:ast-grep as a bare scan with no path arguments
     status: completed

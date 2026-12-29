@@ -46,9 +46,10 @@ What it changed in protocol 1:
 * partial evidence does not make `ready --strict` refuse, or every shallow CI clone would.
 
 It has no entry in core and loads as any other package. On this repository's own history
-(2026-12-29, 197 commits of a shallow clone) it matched five claims, all real. One of those tasks
-is still open, `diarie-rdr`. Its `answered` entry for `c2d9e77816` now explains what is left.
-Run `diarie reconcile --extension git --all` to see the settled claim.
+(2026-12-29, 197 commits of a shallow clone) it matched five claims, all real.
+One task, `diarie-rdr`, was still open. Its `answered` entry for `c2d9e77816`
+explained the remaining check for mistyped fields. Once that check landed and
+the task closed, it disappeared from the comparison, including with `--all`.
 
 What it did not do is find the two tasks that prompted it. `diarie-mig` and `diarie-gig` were
 finished without any commit saying so. It can only be as good as the habit of writing "Closes".
@@ -74,10 +75,18 @@ already closed. No open issue in the three projects was marked reopened.
 An empty report cannot distinguish a team that closes issues promptly from a
 team whose commits never name an issue.
 
-One case proves little. Remove the command if `ready` turns out to have shown everything it did, or
-if answers turn out to be written only to silence it.
-The first version took any later update as an answer, which a typo fix or a comment could give. Reopened and reverted work needs a new
-kind of claim, and waits for a real case.
+The most useful comparison here needed no Git extension. At
+[81927ca](https://github.com/voxpelli/diarie/commit/81927ca0f33d4a7280f2ce02564a94b14f6165cb),
+we marked just `diarie-cli` complete in a disposable copy. `ready --strict`
+passed. `reconcile --only diarium` pointed out that its prerequisite
+`diarie-rdr` was still pending. On the unchanged checkout with Git selected,
+`ready` and `reconcile` both showed the same three open tasks with closing
+commits. Only `reconcile --all` also showed why an earlier claim had been
+answered.
+
+Test graph consistency and Git evidence separately. The former may belong
+in validation. Keep a separate command only if seeing the claims together
+helps a reader decide what to edit.
 
 ## Issues from GitHub and Tangled
 
