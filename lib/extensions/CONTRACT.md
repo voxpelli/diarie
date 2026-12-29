@@ -97,7 +97,7 @@ the extension and add to `validate`.
 
 An observation with the role `evidence` is `about` the key of a declared task, and claims that
 something `completes` it. Its location is a file, or a `revision` for what the project's history
-says. Its `date` is the day it was said. `merged` says whether it has reached the default branch.
+says. A `revision` is a commit hash of 7 to 64 digits. Its `date` is the day it was said, in UTC. `merged` says whether it has reached the default branch.
 Leave it out when that is not known, and say so in `messages` if it matters.
 
 The extension says what it found and does not judge. Diarie compares it with the task, and shows

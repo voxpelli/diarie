@@ -14,6 +14,7 @@ import { factNamespace, nativeId, parseSnapshot } from 'diarie/extensions';
 import { worthChecking } from '../lib/evidence.js';
 import { TRACKER_DIRS } from '../lib/extensions/diarium/schema.js';
 import { computeReady } from '../lib/project-compute.js';
+import { ANSWER_RE } from '../lib/schema.js';
 
 /** @import { ContributorPlugin, EvidenceObservation } from 'diarie/extensions' */
 
@@ -129,6 +130,17 @@ test('evidence has to say where it was looked for, above all when there is none'
   const quiet = { name: 'quiet', contribute: async () => ({ observations: [] }) };
   const { contributions } = await loadProject({ root, sources: [work('pending')], extensions: [quiet] });
   assert.match(contributions[0]?.error ?? '', /Evidence needs coverage/);
+});
+
+test('evidence has to have a name that a task can answer', async () => {
+  for (const [at, valid] of /** @type {const} */ ([
+    [{ revision: 'abcdef1' }, true], [{ revision: 'r1234' }, false], [{ revision: 'abcdef' }, false],
+    [{ url: "https://example.com/it's" }, true], [{ url: 'https://example.com/a b' }, false],
+  ])) {
+    const { contributions } = await loadProject({ root, sources: [work('pending')], extensions: [witness('A', { at })] });
+    assert.equal(contributions[0]?.error === undefined, valid, JSON.stringify(at));
+    assert.equal(ANSWER_RE.test(`${'url' in at ? at.url : at.revision} why`), valid || 'url' in at, 'what is allowed can be answered');
+  }
 });
 
 test('ready shows evidence from Git without letting it change the answer, --strict or the exit code', t => {

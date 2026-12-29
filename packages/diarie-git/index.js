@@ -95,10 +95,23 @@ function isQuietNo (err) {
 /**
  * @typedef Commit
  * @property {string} hash
- * @property {string} date
+ * @property {string|undefined} date
  * @property {string} subject
  * @property {string} message
  */
+
+/**
+ * The day in UTC, since that is what a tracker says about its issues. A commit can claim any time at
+ * all, also one that no calendar has.
+ *
+ * @param {string} seconds
+ * @returns {string|undefined}
+ */
+function dayOf (seconds) {
+  const time = new Date(Number(seconds) * 1000);
+  const day = Number.isNaN(time.getTime()) ? '' : time.toISOString().slice(0, 10);
+  return /^\d{4}-/.test(day) ? day : undefined;
+}
 
 /**
  * @param {string} root
@@ -111,11 +124,11 @@ async function readHistory (root, signal) {
 
   const log = await git(
     root, signal, 'log', '-z', `--max-count=${MAX_COMMITS + 1}`, '--no-show-signature', '--no-notes', '--no-color', '--no-patch',
-    '--encoding=UTF-8', '--format=%H%n%cs%n%B', 'HEAD', '--'
+    '--encoding=UTF-8', '--format=%H%n%ct%n%B', 'HEAD', '--'
   );
   const commits = log.split('\0').filter(Boolean).map(record => {
-    const [hash = '', date = '', ...lines] = record.split('\n');
-    return { hash, date, subject: lines[0] ?? '', message: lines.join('\n') };
+    const [hash = '', seconds = '', ...lines] = record.split('\n');
+    return { hash, date: dayOf(seconds), subject: lines[0] ?? '', message: lines.join('\n') };
   });
   if (commits.length > MAX_COMMITS) {
     return { commits: commits.slice(0, MAX_COMMITS), missing: `only the latest ${MAX_COMMITS} commits were read` };
@@ -274,7 +287,7 @@ const extension = {
           role: 'evidence',
           nativeId: id,
           about,
-          payload: { claim: 'completes', title: subject, date, ...(unmerged && { merged: !unmerged.has(hash) }) },
+          payload: { claim: 'completes', title: subject, ...(date !== undefined && { date }), ...(unmerged && { merged: !unmerged.has(hash) }) },
           at: { revision: hash },
         });
       }

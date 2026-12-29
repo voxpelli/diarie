@@ -82,7 +82,7 @@ test('the edit it suggests settles the claim', t => {
   const file = join(root, FILE);
   const text = readFileSync(file, 'utf8');
 
-  writeFileSync(file, text.replace('id: T-1', `id: T-1, ${answer}`));
+  writeFileSync(file, text.replace('id: T-1', `id: T-1, ${answer?.replace('<what is left>', 'one part')}`));
   const settled = run(root, '--extension', 'git', '--strict');
   assert.equal(settled.code, 0, settled.out);
   assert.match(settled.out, /^Nothing disagrees\. Compared with: git\nAnswered in the task: 1\. Show with --all\.$/m);
@@ -92,6 +92,25 @@ test('the edit it suggests settles the claim', t => {
 
   writeFileSync(file, text.replace('pending', 'completed'));
   assert.deepEqual(JSON.parse(run(root, '--extension', 'git', '--json').out).settled, []);
+  assert.equal(run(root, '--extension', 'git', '--strict').code, 0);
+});
+
+test('an answer that a squash or a rebase has cut loose is shown, with what to change', t => {
+  const root = project(t, ['id: T-1, status: pending']);
+  const file = join(root, FILE);
+  const text = readFileSync(file, 'utf8');
+  const name = git('-C', root, 'rev-parse', '--short=10', 'HEAD').trim();
+  writeFileSync(file, text.replace('id: T-1', `id: T-1, answered: ['${name} one part']`));
+  assert.equal(JSON.parse(run(root, '--extension', 'git', '--json').out).settled.length, 1);
+
+  git('-C', root, 'commit', '--quiet', '--amend', '--allow-empty', '-m', 'feat: squashed\n\nCloses T-1');
+  const { out } = run(root, '--extension', 'git');
+  assert.match(out, new RegExp(`It answers something that was not found\\..*: ${name} one part$`, 'm'));
+  const renamed = /answered: change (\S+) to (\S+)$/m.exec(out);
+  assert.equal(renamed?.[1], name);
+  assert.deepEqual(JSON.parse(run(root, '--extension', 'git', '--json').out).disagreements[0].unmatched, [`${name} one part`]);
+
+  writeFileSync(file, readFileSync(file, 'utf8').replace(name, renamed?.[2] ?? ''));
   assert.equal(run(root, '--extension', 'git', '--strict').code, 0);
 });
 

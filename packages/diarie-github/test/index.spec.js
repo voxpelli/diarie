@@ -108,10 +108,24 @@ test('keeps to the extension contract', async t => {
   assert.deepEqual(await checkExtension(github, { root: checkout(t), source: 'diarie-github' }), []);
 });
 
+/**
+ * @param {string} name
+ * @param {string} day
+ * @returns {object}
+ */
+function event (name, day) {
+  return { event: name, created_at: `${day}T10:00:00Z`, actor: {} };
+}
+
 test('an issue that was opened again says so', async t => {
-  answer(t, { 'me/app/issues': [issue(1, { state_reason: 'reopened' }), issue(2)] });
+  const calls = answer(t, {
+    'me/app/issues': [issue(1, { state_reason: 'reopened' }), issue(2), issue(3, { state_reason: 'reopened' })],
+    'me/app/issues/1/events': [event('reopened', '2026-04-01'), event('closed', '2026-04-02'), event('reopened', '2026-04-03'), event('labeled', '2026-05-05')],
+    'me/app/issues/3/events': [],
+  });
   const { facts } = await read(checkout(t));
-  assert.deepEqual(facts.map(fact => fact.kind === 'declaration' && fact.payload.reopened), ['2026-05-05', undefined]);
+  assert.deepEqual(facts.map(fact => fact.kind === 'declaration' && fact.payload.reopened), ['2026-04-03', undefined, undefined]);
+  assert.equal(calls.length, 3, 'only the ones that were opened again');
 });
 
 test('open issues are tasks, and pull requests are not', async t => {

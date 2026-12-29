@@ -146,7 +146,9 @@ answered:
   - 'c2d9e77816 the mistyped key is left'   # the commit or address, then why it is still open
 ```
 
-An answer settles that claim only, so a later one is raised again. An issue on GitHub has no such
+An answer settles that claim only, so a later one is raised again. So is the same one after a squash
+merge or a rebase, since the commit then has a new name. `reconcile` shows the old answer beside it,
+and what to change it to. An issue on GitHub has no such
 field, and opening it again counts as the answer. A commit about an issue is not raised until it is
 merged. `--all` shows both kinds. In JSON they are always there, under `settled` and `unmerged`.
 

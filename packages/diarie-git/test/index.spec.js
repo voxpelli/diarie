@@ -260,3 +260,15 @@ test('knows what has not reached the default branch', async t => {
   commit(root, 'Unrelated. Closes T-1');
   assert.deepEqual(await merged(root), { merged: [undefined], unsure: 1 }, 'no history in common');
 });
+
+test('gives the day in UTC, and none for a time that no calendar has', async t => {
+  const { root } = repository(t);
+  for (const [when, expected] of /** @type {const} */ ([
+    ['2026-05-06T03:00:00+09:00', '2026-05-05'],
+    ['@99999999999999 +0000', undefined],
+  ])) {
+    execFileSync('git', [...IDENTITY, 'commit', '--quiet', '--allow-empty', '-m', 'Closes T-1'], { cwd: root, env: { ...process.env, GIT_COMMITTER_DATE: when } });
+    const { observations = [] } = await contribute(root);
+    assert.equal(observations[0]?.payload.date, expected);
+  }
+});

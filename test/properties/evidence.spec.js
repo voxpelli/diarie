@@ -45,7 +45,7 @@ test('valid evidence never changes what is ready, and only ever doubts open task
             nativeId: nativeId(String(index)),
             about: { namespace: factNamespace('n'), id },
             payload: { claim: 'completes', title: id },
-            at: { revision: String(index) },
+            at: { revision: `abcdef${String(index).padStart(4, '0')}` },
           })),
         }),
       };

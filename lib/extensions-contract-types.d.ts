@@ -82,6 +82,7 @@ export type ObservationFact = ChecklistObservation;
 
 /** A state of the project's history, for what has no place in its files. */
 export interface RevisionLocation {
+  /** A commit hash of 7 to 64 hexadecimal digits. */
   revision: string
 }
 
@@ -89,7 +90,7 @@ export interface EvidencePayload {
   /** What is said about the task. It is a claim, and Diarie only shows it. */
   claim: 'completes'
   title: string
-  /** The day it was said, as `YYYY-MM-DD`. */
+  /** The day it was said, as `YYYY-MM-DD` in UTC. */
   date?: string | undefined
   /**
    * Whether it has reached the default branch. Leave it out when that is not known, or means nothing.

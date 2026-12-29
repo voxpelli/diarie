@@ -32,6 +32,8 @@ const issue = z.object({
 
 const issues = z.array(issue);
 
+const events = z.array(z.object({ event: z.string(), created_at: z.iso.datetime() }));
+
 /** @typedef {z.infer<typeof issue>} Issue */
 
 /**
@@ -83,13 +85,15 @@ function refusal ({ headers, status }, path, authorized) {
 }
 
 /**
+ * @template T
  * @param {string} path
+ * @param {z.ZodType<T[]>} schema
  * @param {AbortSignal|undefined} signal
- * @returns {Promise<{found:Issue[],more:boolean}>}
+ * @returns {Promise<{found:T[],more:boolean}>}
  */
-async function list (path, signal) {
+async function list (path, schema, signal) {
   const token = process.env['GITHUB_TOKEN'] || process.env['GH_TOKEN'];
-  /** @type {Issue[]} */
+  /** @type {T[]} */
   const found = [];
   for (let page = 1; page <= MAX_PAGES; page++) {
     const separator = path.includes('?') ? '&' : '?';
@@ -104,7 +108,7 @@ async function list (path, signal) {
       ...(signal && { signal }),
     });
     if (!response.ok) throw new Error(refusal(response, path, Boolean(token)));
-    found.push(...issues.parse(await response.json()));
+    found.push(...schema.parse(await response.json()));
     if (!/rel="next"/.test(response.headers.get('link') ?? '')) return { found, more: false };
   }
   return { found, more: true };
@@ -119,10 +123,24 @@ function keyOf ({ number, repository_url: repository }) {
 }
 
 /**
+ * GitHub says in the list that an issue was opened again, but not when. If there are more events than
+ * are read, the day is too early, which shows a claim too many and never hides one.
+ *
  * @param {Issue} entry
+ * @param {AbortSignal|undefined} signal
+ * @returns {Promise<string|undefined>}
+ */
+async function reopenedOn (entry, signal) {
+  const { found } = await list(`repos/${keyOf(entry).namespace}/issues/${entry.number}/events`, events, signal);
+  return found.filter(({ event }) => event === 'reopened').map(({ created_at: at }) => at.slice(0, 10)).toSorted().at(-1);
+}
+
+/**
+ * @param {Issue} entry
+ * @param {string|undefined} reopened
  * @returns {Fact}
  */
-function declaration (entry) {
+function declaration (entry, reopened) {
   const labels = entry.labels.flatMap(label => (typeof label === 'string' ? label : label.name) || []);
   return {
     kind: 'declaration',
@@ -134,8 +152,7 @@ function declaration (entry) {
       type: 'task',
       ...(labels.length && { labels }),
       updated: entry.updated_at.slice(0, 10),
-      // GitHub says that it was opened again but not when. It was no later than this.
-      ...(entry.state === 'open' && entry.state_reason === 'reopened' && { reopened: entry.updated_at.slice(0, 10) }),
+      ...(reopened !== undefined && { reopened }),
     },
     at: { url: entry.html_url },
   };
@@ -153,8 +170,8 @@ async function waitsFor (entry, signal) {
   const { issue_dependencies_summary: dependencies, sub_issues_summary: parts } = entry;
   const path = `repos/${namespace}/issues/${entry.number}`;
   const [blockers, children] = await Promise.all([
-    dependencies?.blocked_by ? list(`${path}/dependencies/blocked_by`, signal) : undefined,
-    parts && parts.total > parts.completed ? list(`${path}/sub_issues`, signal) : undefined,
+    dependencies?.blocked_by ? list(`${path}/dependencies/blocked_by`, issues, signal) : undefined,
+    parts && parts.total > parts.completed ? list(`${path}/sub_issues`, issues, signal) : undefined,
   ]);
   const open = (blockers?.found ?? []).filter(({ state }) => state === 'open');
   return {
@@ -171,7 +188,7 @@ async function waitsFor (entry, signal) {
  */
 async function readSnapshot ({ root, signal }) {
   const repository = await repositoryOf(root, signal);
-  const { found, more } = await list(`repos/${repository}/issues?state=open`, signal);
+  const { found, more } = await list(`repos/${repository}/issues?state=open`, issues, signal);
   // GitHub lists pull requests as issues.
   const open = found.filter(entry => !entry.pull_request);
 
@@ -206,6 +223,13 @@ async function readSnapshot ({ root, signal }) {
     }
   }
 
+  /** @type {Map<Issue, string|undefined>} */
+  const reopened = new Map();
+  const again = [...declared.values()].filter(({ state, state_reason: reason }) => state === 'open' && reason === 'reopened');
+  for (let start = 0; start < again.length; start += BATCH) {
+    await Promise.all(again.slice(start, start + BATCH).map(async entry => { reopened.set(entry, await reopenedOn(entry, signal)); }));
+  }
+
   const scope = `https://github.com/${repository}/issues`;
   const claim = 'open issues';
   /** @type {Coverage} */
@@ -216,7 +240,7 @@ async function readSnapshot ({ root, signal }) {
     protocol: 1,
     provider: providerId('github'),
     scope,
-    facts: [...[...declared.values()].map(entry => declaration(entry)), ...relations],
+    facts: [...[...declared.values()].map(entry => declaration(entry, reopened.get(entry))), ...relations],
     diagnostics: [],
     coverage: [coverage],
     metadata: { kind: 'graph' },
