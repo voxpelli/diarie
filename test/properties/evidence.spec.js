@@ -10,7 +10,7 @@ import { worthChecking } from '../../lib/evidence.js';
 import { computeReady, computeStats } from '../../lib/project-compute.js';
 import { propertyParameters } from './helpers/fast-check.js';
 
-/** @import { ContributorPlugin } from 'diarie/extensions' */
+/** @import { ExtensionPlugin } from 'diarie/extensions' */
 
 const IDS = ['A', 'B', 'C', 'D'];
 
@@ -34,7 +34,7 @@ test('valid evidence never changes what is ready, and only ever doubts open task
           coverage: [{ scope: 'work', claim: 'all', state: 'complete' }],
         }),
       };
-      /** @type {ContributorPlugin} */
+      /** @type {ExtensionPlugin} */
       const witness = {
         name: 'witness',
         contribute: async () => ({
@@ -49,8 +49,8 @@ test('valid evidence never changes what is ready, and only ever doubts open task
           })),
         }),
       };
-      const plain = await loadProject({ root, sources: [work], extensions: [] });
-      const project = await loadProject({ root, sources: [work], extensions: [witness] });
+      const plain = await loadProject({ root, only: [work] });
+      const project = await loadProject({ root, only: [work, witness] });
       const now = new Date(0);
       assert.equal(project.contributions[0]?.error, undefined);
       assert.deepEqual(computeReady(project), computeReady(plain));

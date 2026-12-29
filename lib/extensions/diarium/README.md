@@ -1,10 +1,9 @@
-# Diarium task graph source
+# Diarium task graph
 
-Use `diarie ready --source diarium` to read the YAML task store. Use
-`diarie ready --source diarium --source ROADMAP.md` to see graph readiness and
-roadmap candidates together.
+Diarie reads the YAML task store by itself, together with a `ROADMAP.md` beside it.
+Use `diarie ready --only diarium` for the store alone.
 
-Diarium is the YAML task-graph source. It reads exactly one current store form:
+Diarium is the YAML task graph. It reads exactly one current store form:
 `diarium/` or `.diarium/`. If both exist, loading fails with `ETWOSTORES` rather
 than choosing a posture. A legacy `.diarie/` is detected only so Diarium can
 name the `git mv` to a current form; it is not read as an active store.
@@ -12,7 +11,7 @@ name the `git mv` to a current form; it is not read as an active store.
 The extension owns all YAML and filesystem behavior: root/store discovery,
 task-file and record enumeration, YAML/frontmatter parsing, field normalisation,
 store-specific errors, warnings for dropped input, and init/migrate writing.
-Core modules receive canonical task values and own source-neutral identity,
+Core modules receive canonical task values and own tracker-neutral identity,
 readiness, statistics, and semantic validation.
 
 The Diarium snapshot reads the whole store: task files, decision/doc
@@ -30,7 +29,7 @@ and `--force` explicitly permits replacing an existing store.
 
 In a mixed view, graph status, priorities and stale claims describe YAML
 tasks. `stats` includes both projections in the overall total and lists
-checklist counts separately. Graph-capable sources can contribute declarations,
+checklist counts separately. Other extensions can contribute declarations,
 but Diarium resolves conflicts and preserves shared scheduling semantics only
 after the combined identity, endpoint, and cycle checks. Markdown and Liggare
 add observations. Their checkboxes remain candidates; they do not acquire YAML

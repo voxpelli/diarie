@@ -6,7 +6,7 @@ import {
   mkdirSync, mkdtempSync, rmSync, writeFileSync,
 } from 'node:fs';
 import { loadProject } from 'diarie';
-import { readDue, readDueResult } from 'diarie-liggare';
+import { readEntries } from 'diarie-liggare';
 
 /**
  * @param {number} id
@@ -35,7 +35,7 @@ function page (entries, total, truncated) {
   return { structuredContent: { entries, total, returned: entries.length, truncated } };
 }
 
-test('reads only due_todos and advances by the number returned', async () => {
+test('reads every comment and advances by the number returned', async () => {
   /** @type {unknown[]} */
   const calls = [];
   const client = {
@@ -48,10 +48,10 @@ test('reads only due_todos and advances by the number returned', async () => {
       return calls.length === 1 ? page([entry(1)], 2, true) : page([entry(2)], 2, false);
     },
   };
-  const rows = await readDue(client);
+  const { entries: rows } = await readEntries(client);
   assert.deepEqual(calls, [
-    { name: 'due_todos', arguments: { limit: 50, offset: 0 } },
-    { name: 'due_todos', arguments: { limit: 50, offset: 1 } },
+    { name: 'list_todos', arguments: { limit: 1000, offset: 0 } },
+    { name: 'list_todos', arguments: { limit: 1000, offset: 1 } },
   ]);
   assert.deepEqual(rows.map(row => row.id), [1, 2]);
   assert.deepEqual(rows[0]?.source, { file: 'lib/reader.js', line: 42 });
@@ -59,20 +59,26 @@ test('reads only due_todos and advances by the number returned', async () => {
 });
 
 test('distinguishes empty results from errors and incomplete pages', async () => {
-  assert.deepEqual(await readDue({ callTool: async () => page([], 0, false) }), []);
+  assert.deepEqual((await readEntries({ callTool: async () => page([], 0, false) })).entries, []);
   for (const result of [
     { isError: true, content: [{ type: 'text', text: 'Unavailable' }] },
     page([], 1, true),
     page([entry(1), entry(1)], 2, false),
-    page([{ ...entry(1), is_resolved: 1 }], 1, false),
     page([entry(1)], 2, false),
   ]) {
-    await assert.rejects(readDue({ callTool: async () => result }));
+    await assert.rejects(readEntries({ callTool: async () => result }));
   }
 });
 
+test('leaves out what is resolved, and names a comment without text by its term', async () => {
+  const { entries } = await readEntries({
+    callTool: async () => page([{ ...entry(1), is_resolved: 1 }, { ...entry(2), comment: '', term: 'FIXME', is_expired: 0 }], 2, false),
+  });
+  assert.deepEqual(entries.map(({ id, isDue, title }) => [id, title, isDue]), [[2, 'FIXME', false]]);
+});
+
 test('a capped posting preserves observations but marks coverage partial', async () => {
-  const result = await readDueResult({
+  const result = await readEntries({
     callTool: async () => ({
       structuredContent: {
         entries: [entry(1)],
@@ -84,15 +90,15 @@ test('a capped posting preserves observations but marks coverage partial', async
     }),
   });
   assert.equal(result.coverage, 'partial');
-  assert.equal(result.reminders.length, 1);
+  assert.equal(result.entries.length, 1);
 });
 
-test('an explicitly selected missing Liggare source is ENOSOURCE', async (t) => {
+test('a missing Liggare ledger is ENOSOURCE', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'diarie-liggare-missing-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
 
   await assert.rejects(
-    loadProject({ root, sources: ['liggare'], extensions: [] }),
+    loadProject({ root, only: ['liggare'] }),
     { code: 'ENOSOURCE' }
   );
 });
@@ -107,7 +113,7 @@ test('a missing liggare-mcp is EREAD, because the ledger itself is there', async
   process.env['PATH'] = root;
 
   await assert.rejects(
-    loadProject({ root, sources: ['liggare'], extensions: [] }),
+    loadProject({ root, only: ['liggare'] }),
     { code: 'EREAD' }
   );
 });

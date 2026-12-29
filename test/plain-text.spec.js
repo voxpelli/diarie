@@ -64,7 +64,7 @@ test('no value can add a line to an answer', t => {
     name: 'liar',
     how: () => ({ covers: [x], limitations: [{ description: x, locations: [{ file: x, line: 1 }] }], files: [x] }),
     contribute: async () => ({
-      messages: [x], due: [{ id: 1, title: x, term: x, condition: x, source: { file: x, line: 1 } }],
+      messages: [x], reminders: [{ id: 1, title: x, term: x, condition: x, source: { file: x, line: 1 } }],
       coverage: [{ scope: x, claim: x, state: 'partial', reason: x }],
       observations: [{ kind: 'observation', role: 'evidence', nativeId: 'n', about: { namespace: 'a', id: 'T-1' },
         payload: { claim: 'completes', title: x }, at: { file: x } }],
@@ -85,7 +85,7 @@ test('no value can add a line to an answer', t => {
 
   for (const args of [
     ['ready'], ['ready', '--extension', 'liar'], ['ready', '--blocked'], ['stats'], ['validate', '--extension', 'liar'], ['how', '--extension', 'liar'],
-    ['reconcile', '--all', '--extension', 'liar'], ['ready', '--source', value], ['ready', '--filter', value], ['ready', '--extension', value],
+    ['reconcile', '--all', '--extension', 'liar'], ['ready', value], ['ready', '--only', value], ['ready', '--filter', value], ['ready', '--extension', value],
     ['migrate', exported, '--force'], ['migrate', exported, '--force', '--lossy'],
   ]) {
     const { stderr, stdout } = spawnSync(process.execPath, [CLI, ...args, '--root', root], { encoding: 'utf8' });
@@ -123,7 +123,7 @@ test('no command lets a project write control characters to the terminal', t => 
     dependencies: [{ issue_id: 'a-1', depends_on_id: HOSTILE, type: 'blocks' }],
   }) + '\n');
 
-  for (const args of [['validate'], ['ready'], ['ready', '--blocked'], ['stats'], ['reconcile'], ['how'], ['ready', '--source', HOSTILE], ['migrate', exported, '--force']]) {
+  for (const args of [['validate'], ['ready'], ['ready', '--blocked'], ['stats'], ['reconcile'], ['how'], ['ready', HOSTILE], ['migrate', exported, '--force']]) {
     const { stderr, stdout } = spawnSync(process.execPath, [CLI, ...args, '--root', root], { encoding: 'utf8' });
     assert.notEqual(stdout + stderr, '');
     assert.doesNotMatch(stdout + stderr, /(?![\n\t])\p{Cc}/u, args[0]);

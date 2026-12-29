@@ -1,16 +1,16 @@
 # Working on Diarie
 
-Diarie reads project roadmaps, YAML task graphs, and optional extension sources.
+Diarie reads project roadmaps, YAML task graphs, and what optional extensions add.
 The npm package exposes the `diarie` CLI and a JavaScript library, including the
 `diarie/schema` and `diarie/extensions` subpaths. Read [CONTRIBUTING.md](./CONTRIBUTING.md) for the
 contribution workflow and [ROADMAP.md](./ROADMAP.md) for current plans.
 
 ## Working with project data
 
-* Run `diarie how` to see the selected sources, extensions, and Markdown coverage.
+* Run `diarie how` to see the extensions in use and their Markdown coverage.
   In this repository both Markdown and YAML are read by default. Choose
-  `diarie how --source ROADMAP.md` for only the roadmap or
-  `diarie how --source diarium` for only the task graph.
+  `diarie how --only roadmap` for only the roadmap or
+  `diarie how --only diarium` for only the task graph.
 * Edit the original files. Use Markdown headings to organise checklist items.
   Unchecked boxes are open candidates. Use the YAML graph for explicit states
   and dependencies, and use `validate` to check the source after an edit.
@@ -52,18 +52,19 @@ contribution workflow and [ROADMAP.md](./ROADMAP.md) for current plans.
   Diarium `nsId` minting and protocol `FactKey` display minting are distinct
   boundaries: protocol identity uses the structured `{ namespace, id }` pair,
   while `namespace/id` remains a human-facing display.
-* `lib/project.js` resolves source selection and composition. The Markdown
-  provider reads checkboxes and follows links to local nested roadmaps. Source
-  and contribution extensions share the contract in `lib/extensions.js`,
-  including optional `how()` and lint guidance. Sources state, contributors
-  relate, core computes: nothing a contributor returns may change readiness.
+* `lib/project.js` resolves which project and extensions to read, and composes them. The Markdown
+  provider reads checkboxes and follows links to local nested roadmaps. There
+  is one kind of extension, loaded in `lib/extensions.js`: `readSnapshot()`
+  states tasks, `contribute()` adds information, and one may have both.
+  Snapshots state, contributions relate, core computes: nothing
+  `contribute()` returns may change readiness.
 * `lib/extensions-packages.js` is the only place that turns a name into a
   package. A project's config may only load code from the project when Diarie is installed in
   it; a name in a flag is consent. Check names there before `plugin-importer` sees them, and give no
   package its own exception in core. Hold every extension to `checkExtension()`.
 * Core `lib/schema.js`, `lib/ids.js`, `lib/ready.js`, and `lib/validate.js`
-  own source-neutral task meaning, IDs, readiness, statistics, and semantic
-  validation. `lib/project-compute.js` adds mixed-source presentation without
+  own tracker-neutral task meaning, IDs, readiness, statistics, and semantic
+  validation. `lib/project-compute.js` adds mixed presentation without
   teaching core task semantics about Markdown.
 * Everything YAML/storage-specific belongs under `lib/extensions/diarium/`.
   Its `schema.js` owns the `diarium/` / `.diarium/` pair, `store/` owns
@@ -101,7 +102,7 @@ JSON keeps the original, and goes through `jsonOut()`.
   exit helper in `lib/utils/exit.js` so stdout can finish writing.
 * A discovered root inside `CLAUDE_PLUGIN_ROOT` must be refused with
   `EPLUGINSTORE`. Explicit `--root` or `DIARIUM_ROOT` is intentional selection
-  and remains an override; explicit `--source diarium` alone is not.
+  and remains an override; explicit `--only diarium` alone is not.
 
 ## Repository and releases
 

@@ -33,7 +33,7 @@ the argument by whether the artifact making it is honest.
 ## Product Purpose
 
 diarie is a files-first project reader: it reads existing Markdown roadmaps, an
-explicit YAML task graph, and registered read-only extension sources. The CLI's routine read commands read what your editor writes and refuse to
+explicit YAML task graph, and read-only extensions. The CLI's routine read commands read what your editor writes and refuse to
 misrepresent it. `init` and `migrate` are bounded bootstrap writes, not an
 ongoing CRUD layer. The product exists to fix one
 class of bug — **a tracker that cannot find its store must never look like an
@@ -152,7 +152,7 @@ policy rather than chosen) with both a `diarie` binary and importable exports
 a script or an agent.
 
 The default project API reads `ROADMAP.md` checklists without setup and can
-combine them with one explicit graph source. Built-in and trusted extension
+combine them with one explicit graph. Built-in and trusted extension
 objects contribute read-only checklists, reminders, diagnostics, and `how()`
 guidance. Markdown candidates retain source/heading locations but never become
 YAML task identities or dependency edges.

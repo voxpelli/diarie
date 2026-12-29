@@ -170,8 +170,7 @@ test('only what holds a task back in ready is held against a completed one', asy
        */
       const load = status => loadProject({
         root: tmpdir(),
-        extensions: [],
-        sources: [{
+        only: [{
           name: 'work',
           readSnapshot: async () => parseSnapshot({
             protocol: 1,

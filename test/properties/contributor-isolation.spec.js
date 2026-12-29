@@ -29,18 +29,18 @@ const work = {
 
 test('whatever a contributor answers, the same work is ready', async () => {
   const root = tmpdir();
-  const expected = computeReady(await loadProject({ root, sources: [work], extensions: [] }));
+  const expected = computeReady(await loadProject({ root, only: [work] }));
   await fc.assert(fc.asyncProperty(
     fc.oneof(
       fc.anything(),
       fc.record({
-        due: fc.anything(), coverage: fc.anything(), messages: fc.anything(), observations: fc.anything(), error: fc.anything(),
+        reminders: fc.anything(), coverage: fc.anything(), messages: fc.anything(), observations: fc.anything(), error: fc.anything(),
       }, { requiredKeys: [] })
     ),
     async output => {
       const extension = { name: 'any', contribute: async () => ({}) };
       Reflect.set(extension, 'contribute', async () => output);
-      const project = await loadProject({ root, sources: [work], extensions: [extension] });
+      const project = await loadProject({ root, only: [work, extension] });
       assert.deepEqual(computeReady(project), expected);
       assert.equal(project.contributions[0]?.name, 'any');
     }

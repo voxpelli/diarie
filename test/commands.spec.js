@@ -37,6 +37,7 @@ import { doTheWork as readyWork } from '../lib/commands/ready.js';
 import { doTheWork as statsWork } from '../lib/commands/stats.js';
 import { doTheWork as validateWork } from '../lib/commands/validate.js';
 import { initStore } from '../lib/extensions/diarium/store/init.js';
+import { resolveProject } from '../lib/project.js';
 
 const FIXTURES = fileURLToPath(new URL('fixtures', import.meta.url));
 
@@ -76,7 +77,7 @@ function storeWith (yaml) {
 
 describe('ready — doTheWork', () => {
   it('returns the PARTITION as data, and says nothing', async () => {
-    const result = await readyWork({ filter: undefined, root: FIXTURES });
+    const result = await readyWork({ filter: undefined, project: await resolveProject({ root: FIXTURES }) });
 
     assert.equal(result.mode, 'partition');
     assert.ok(result.mode === 'partition'); // narrows the union for the reads below
@@ -88,7 +89,7 @@ describe('ready — doTheWork', () => {
   });
 
   it('returns a flat LIST under --filter — a different shape, on purpose', async () => {
-    const result = await readyWork({ filter: 'completed', root: FIXTURES });
+    const result = await readyWork({ filter: 'completed', project: await resolveProject({ root: FIXTURES }) });
 
     assert.equal(result.mode, 'filter');
     assert.ok(result.mode === 'filter');
@@ -109,7 +110,7 @@ describe('ready — doTheWork', () => {
       '    priority: urgent',
     ].join('\n') + '\n');
 
-    const result = await readyWork({ filter: undefined, root });
+    const result = await readyWork({ filter: undefined, project: await resolveProject({ root }) });
 
     assert.equal(result.warnings.length, 1);
     assert.match(result.warnings[0] ?? '', /urgent/);
@@ -132,7 +133,7 @@ describe('ready — doTheWork', () => {
       '    type: task',
     ].join('\n') + '\n');
 
-    const result = await readyWork({ filter: undefined, root });
+    const result = await readyWork({ filter: undefined, project: await resolveProject({ root }) });
 
     assert.ok(result.mode === 'partition');
     assert.equal(result.partition.ready.length, 0);
@@ -142,7 +143,7 @@ describe('ready — doTheWork', () => {
 
 describe('stats — doTheWork', () => {
   it('returns the summary as data', async () => {
-    const { summary, warnings } = await statsWork({ days: 30, root: FIXTURES });
+    const { summary, warnings } = await statsWork({ days: 30, project: await resolveProject({ root: FIXTURES }) });
 
     assert.equal(typeof summary.total, 'number');
     assert.ok(summary.total > 0);
@@ -154,14 +155,14 @@ describe('stats — doTheWork', () => {
   it('takes the staleness threshold as an already-validated NUMBER', async () => {
     // The coercion happened in setupCommand (validateStaleFlags). By the time the work
     // runs, `days` cannot be NaN — which is what stops the silent zero-stale answer.
-    const { summary } = await statsWork({ days: 0, root: FIXTURES });
+    const { summary } = await statsWork({ days: 0, project: await resolveProject({ root: FIXTURES }) });
     assert.ok(Array.isArray(summary.stale));
   });
 });
 
 describe('validate — doTheWork', () => {
   it('reports a clean store with no errors', async () => {
-    const result = await validateWork({ root: FIXTURES });
+    const result = await validateWork({ project: await resolveProject({ root: FIXTURES }) });
 
     assert.deepEqual(result.errors, []);
     assert.equal(result.fileCount, 2);
@@ -170,7 +171,7 @@ describe('validate — doTheWork', () => {
   it('returns a YAML parse failure as an ERROR, not as a crash', async () => {
     const root = storeWith('tasks:\n  - id: T-1\n   bad indent: [\n');
 
-    const result = await validateWork({ root });
+    const result = await validateWork({ project: await resolveProject({ root }) });
 
     assert.equal(result.errors.length, 1);
     assert.match(result.errors[0] ?? '', /invalid YAML/);
@@ -179,7 +180,7 @@ describe('validate — doTheWork', () => {
   it('a mis-named file is a WARNING in the payload, not a stderr-only aside', async () => {
     // It used to be pushed to a `notices` channel that went to stderr and was absent from
     // `--json` — a dropped FILE reported only where no machine consumer looks.
-    const result = await validateWork({ root: storeHolding({ 'tasks_old.yml': 'tasks: []\n' }) });
+    const result = await validateWork({ project: await resolveProject({ root: storeHolding({ 'tasks_old.yml': 'tasks: []\n' }) }) });
 
     assert.equal(result.fileCount, 0);
     assert.equal(result.warnings.length, 1);
@@ -192,7 +193,7 @@ describe('validate — doTheWork', () => {
     // files — by far the likelier accident — printed nothing on either stream and answered
     // `{"clean": true, "errors": [], "warnings": []}`.
     const result = await validateWork({
-      root: storeHolding({ 'tasks-good.yml': 'tasks: []\n', 'tasks_typo.yml': 'tasks: []\n' }),
+      project: await resolveProject({ root: storeHolding({ 'tasks-good.yml': 'tasks: []\n', 'tasks_typo.yml': 'tasks: []\n' }) }),
     });
 
     assert.equal(result.fileCount, 1);
@@ -203,7 +204,7 @@ describe('validate — doTheWork', () => {
   it('names the CONSEQUENCE and the opt-out, not just the fact', async () => {
     // The house rule: a guard that DROPS a value must also REPORT it, naming what the
     // reader loses. "(ignored)" said what the tool did, never what it cost.
-    const result = await validateWork({ root: storeHolding({ 'tasks_old.yml': 'tasks: []\n' }) });
+    const result = await validateWork({ project: await resolveProject({ root: storeHolding({ 'tasks_old.yml': 'tasks: []\n' }) }) });
     const [message = ''] = result.warnings;
 
     assert.match(message, /MISSING from every count/);
@@ -212,7 +213,7 @@ describe('validate — doTheWork', () => {
 
   it('a dot-prefixed file is the opt-out, and stays silent', async () => {
     const result = await validateWork({
-      root: storeHolding({ '.scratch.yml': 'tasks: []\n', 'tasks-good.yml': 'tasks: []\n' }),
+      project: await resolveProject({ root: storeHolding({ '.scratch.yml': 'tasks: []\n', 'tasks-good.yml': 'tasks: []\n' }) }),
     });
 
     assert.deepEqual(result.warnings, []);
@@ -339,7 +340,7 @@ describe('init — initStore', () => {
     scratch.push(root);
 
     await initStore({ dotted: false, root, slug: 'backlog' });
-    const result = await validateWork({ root });
+    const result = await validateWork({ project: await resolveProject({ root }) });
 
     assert.deepEqual(result.errors, []);
   });

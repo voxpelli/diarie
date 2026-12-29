@@ -5,7 +5,7 @@ import { promisify } from 'node:util';
 import { factNamespace, providerId } from 'diarie/extensions';
 import { z } from 'zod';
 
-/** @import { Coverage, Fact, Snapshot, SourceContext, SourcePlugin } from 'diarie/extensions' */
+/** @import { Coverage, ExtensionContext, ExtensionPlugin, Fact, Snapshot } from 'diarie/extensions' */
 
 const run = promisify(execFile);
 
@@ -276,7 +276,7 @@ async function waitsFor (entry, followed, signal) {
 }
 
 /**
- * @param {SourceContext} context
+ * @param {ExtensionContext} context
  * @returns {Promise<Snapshot>}
  */
 async function readSnapshot ({ root, signal }) {
@@ -376,7 +376,7 @@ async function readSnapshot ({ root, signal }) {
   };
 }
 
-/** @satisfies {SourcePlugin} */
+/** @satisfies {ExtensionPlugin} */
 const github = {
   name: 'github',
   displayName: 'GitHub Issues',

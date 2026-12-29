@@ -1,20 +1,27 @@
-# Markdown roadmap source
+# Markdown roadmaps
 
-Diarie discovers `ROADMAP.md` automatically. Select other Markdown sources
-with repeatable `--source` flags.
+Diarie discovers `ROADMAP.md` automatically. Name other Markdown files to read
+those instead.
 
 ```sh
-diarie ready --source ROADMAP.md --source packages/example/ROADMAP.md
+diarie ready ROADMAP.md packages/example/ROADMAP.md
 ```
 
-Markdown sources follow relative links to `ROADMAP.md` files within the project.
-Each roadmap contributes its items before Diarie follows its links in document
+To always read them, use the setting `files` in `diarie.config.json`. It replaces the default, so
+include `ROADMAP.md` if you want it. The files must exist, inside the project.
+
+```json
+{ "extensions": [["roadmap", { "files": ["ROADMAP.md", "docs/plan.md"] }]] }
+```
+
+Diarie follows relative links to `ROADMAP.md` files within the project.
+Each roadmap contributes its items before it follows its links in document
 order. Repeated links and cycles visit each file only once, including when a file
 is also selected explicitly.
 
 A linked roadmap that is missing, unreadable, or outside the project is skipped with a
 warning that names the target and the linking line, and coverage becomes `partial`.
-Files outside the project are never read through a link. A file selected with `--source`
+Files outside the project are never read through a link. A file named on the command line
 may be outside the project, but its links are held to the same rule.
 
 This extension implements the protocol-1 `readSnapshot()` contract from
@@ -22,10 +29,10 @@ This extension implements the protocol-1 `readSnapshot()` contract from
 native diagnostics. Headings, links and issue references provide context.
 Unchecked boxes project to open candidates.
 
-You can combine Markdown and due Liggare TODOs in one checklist.
+You can combine Markdown with the FIXMEs and due TODOs in your code in one checklist.
 
 ```sh
-diarie ready --source ROADMAP.md --source liggare
+diarie ready --extension liggare
 ```
 
 Use headings and subheadings as categories for checklist items. In the text

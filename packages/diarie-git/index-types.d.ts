@@ -1,5 +1,5 @@
-import type { ContributorPlugin } from 'diarie/extensions';
+import type { ExtensionPlugin } from 'diarie/extensions';
 
-declare const git: ContributorPlugin;
+declare const git: ExtensionPlugin & Required<Pick<ExtensionPlugin, 'contribute'>>;
 
 export default git;

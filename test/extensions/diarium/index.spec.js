@@ -40,11 +40,11 @@ const yaml = [
 test('YAML and Markdown load together in either order with separate readiness and stats', async t => {
   const root = setup(t, yaml, '- [ ] Candidate\n- [x] Checked\n');
   const byDefault = await loadProject({ root, extensions: [] });
-  assert.deepEqual(byDefault.sources, ['diarium', 'ROADMAP.md']);
-  await assert.rejects(loadProject({ root, sources: ['diarium', 'diarium'] }), { code: 'EUSAGE' });
+  assert.deepEqual(byDefault.extensions, ['diarium', 'roadmap']);
+  await assert.rejects(loadProject({ root, only: ['diarium', 'diarium'] }), { code: 'EUSAGE' });
 
-  for (const sources of [['diarium', 'ROADMAP.md'], ['ROADMAP.md', 'diarium']]) {
-    const project = await loadProject({ root, sources, extensions: [] });
+  for (const only of [['diarium', 'roadmap'], ['roadmap', 'diarium']]) {
+    const project = await loadProject({ root, only });
     assert.equal(project.validation.fileCount, 2);
     assert.deepEqual(project.validation.errors, []);
     const { blocked, candidates, ready } = computeReady(project);
@@ -60,32 +60,32 @@ test('YAML and Markdown load together in either order with separate readiness an
     assert.deepEqual(stats.stale, ['main/C']);
     assert.deepEqual(stats.checklist, { total: 2, open: 1, checked: 1 });
   }
-  const graphOnly = await loadProject({ root, sources: ['diarium'], extensions: [] });
+  const graphOnly = await loadProject({ root, only: ['diarium'] });
   assert.equal(computeReady(graphOnly).candidates, undefined);
   assert.equal(computeStats(graphOnly).checklist, undefined);
 
   const cli = fileURLToPath(new URL('../../../cli.js', import.meta.url));
   const run = spawnSync(process.execPath, [
-    cli, 'stats', '--root', root, '--source', 'diarium', '--source', 'ROADMAP.md',
+    cli, 'stats', '--root', root, '--only', 'diarium', '--only', 'roadmap',
   ], { encoding: 'utf8' });
   assert.equal(run.status, 0, run.stderr || run.stdout);
   assert.match(run.stdout, /^total 3 {2}ready 1 {2}blocked 1 {2}stale 1/m);
   assert.match(run.stdout, /^checklist 2 {2}open candidates 1 {2}checked 1/m);
 });
 
-test('YAML contributes graph validation through the source contract', async t => {
+test('YAML contributes graph validation through the extension contract', async t => {
   const invalidYaml = yaml.replace('deps: [A]', 'deps: [missing]') +
     '  - {title: Dropped, status: pending, type: task}\n';
   const root = setup(t, invalidYaml, '# Empty\n');
-  const sources = ['ROADMAP.md', 'diarium'];
-  const project = await loadProject({ root, sources, extensions: [] });
+  const only = ['roadmap', 'diarium'];
+  const project = await loadProject({ root, only });
   assert.deepEqual(computeReady(project).candidates, []);
   const errors = project.validation.errors.join('\n');
   assert.match(errors, /dep "main\/missing" does not exist/);
   assert.match(errors, /missing required field: id/);
   assert.equal(project.tasks.length, 3);
-  const info = await howProject({ root, sources, extensions: [] });
-  assert.deepEqual(info.sources.map(source => source.name), ['roadmap', 'diarium']);
-  assert.deepEqual(info.sources.map(source => source.displayName), ['Markdown roadmap', 'Diarium']);
-  assert.match(info.sources[1]?.guidance?.covers.join('\n') ?? '', /dependencies/);
+  const info = await howProject({ root, only });
+  assert.deepEqual(info.extensions.map(entry => entry.name), ['roadmap', 'diarium']);
+  assert.deepEqual(info.extensions.map(entry => entry.displayName), ['Markdown roadmap', 'Diarium']);
+  assert.match(info.extensions[1]?.guidance?.covers.join('\n') ?? '', /dependencies/);
 });

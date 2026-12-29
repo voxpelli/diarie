@@ -3,8 +3,8 @@
 An experiment, not published. Reads the open issues of a GitHub repository as tasks.
 
 ```sh
-diarie ready --source github
-diarie ready --source diarium --source github --extension git
+diarie ready --only github
+diarie ready --extension github --extension git
 ```
 
 ```text
@@ -32,7 +32,8 @@ run makes one request for each 100 issues, and one for each issue that is blocke
 sub-issues. Issues that are only found that way take up to 20 more. For private repositories, or more requests, set `GITHUB_TOKEN` or `GH_TOKEN`. It needs
 read access to issues, and is only sent to `api.github.com`.
 
-This is a network source, unlike the others: it is slower, and fails when you are offline. It only
+Unlike the others it uses the network, so it is slower, and stops the run when you are offline. That
+goes for every run if you name it in `diarie.config.json`. `diarie ready --only diarium` goes without it. It only
 reads. To go through a proxy, set `NODE_USE_ENV_PROXY=1`, which Node.js needs before it follows
 `HTTPS_PROXY`.
 

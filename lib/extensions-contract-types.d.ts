@@ -194,13 +194,12 @@ export interface Snapshot<
   metadata?: TMetadata | undefined
 }
 
-export interface SourceContext {
+/** What every method is given. */
+export interface ExtensionContext<Settings = undefined> {
   root: string
-  source: string
-  /** Canonical paths already read in this project load. */
-  visitedFiles?: Set<string> | undefined
+  /** What `parseSettings()` returned, or nothing when the project has no settings for the extension. */
+  settings?: Settings | undefined
   version?: string | undefined
-  rootOrigin?: 'flag' | 'environment' | 'discovered' | undefined
   /** Aborted when Diarie stops waiting. Close connections and child processes then. */
   signal?: AbortSignal | undefined
 }
@@ -226,16 +225,6 @@ export interface ExtensionAbout {
   url?: string | undefined
 }
 
-export interface SourcePlugin<TSnapshot extends Snapshot = Snapshot> extends PluginDefinition, ExtensionAbout {
-  /** The machine name, which selects it: `foo` for the package `diarie-foo`. */
-  name: string
-  detect?: (context: SourceContext) => boolean | Promise<boolean>
-  rootHint?: (context: Pick<SourceContext, 'root'>) => string | undefined
-  readSnapshot: (context: SourceContext) => Promise<TSnapshot>
-  how?: (context: SourceContext) => HowDescription | Promise<HowDescription>
-  lintSnapshot?: (context: SourceContext) => Promise<TSnapshot>
-}
-
 export interface Reminder {
   id: number
   title: string
@@ -244,10 +233,10 @@ export interface Reminder {
   source: { file: string; line: number }
 }
 
-/** What a contributor adds beside the answer. It cannot change the answer. */
+/** What an extension adds beside the answer. It cannot change the answer. */
 export interface ContributorOutput {
-  /** Due reminders with source locations. */
-  due?: Reminder[] | undefined
+  /** Comments in the code to be reminded of. What has to be done now is a task or an open candidate instead. */
+  reminders?: Reminder[] | undefined
   /** What the output covers. Anything but complete is reported. */
   coverage?: Coverage[] | undefined
   /** Plain text to show alongside the readiness result. */
@@ -256,15 +245,11 @@ export interface ContributorOutput {
   observations?: EvidenceObservation[] | undefined
 }
 
-/** A frozen copy of what the sources stated. */
-export interface ContributorContext {
-  root: string
-  version?: string | undefined
-  sources: readonly string[]
+/** With a frozen copy of what the extensions stated. */
+export interface ContributorContext<Settings = undefined> extends ExtensionContext<Settings> {
   tasks: readonly Task[]
   items: readonly ChecklistItem[]
   facts: readonly Fact[]
-  /** Aborted when Diarie stops waiting. Close connections and child processes then. */
   signal: AbortSignal
 }
 
@@ -276,15 +261,27 @@ export interface LintResult {
   incomplete?: string[] | undefined
 }
 
-export interface ContributorPlugin extends PluginDefinition, ExtensionAbout {
+interface ExtensionMethods<Settings> {
+  /** States tasks, checklist items and how they relate. Only this decides what is ready. */
+  readSnapshot (context: ExtensionContext<Settings>): Promise<Snapshot>
+  /** Adds what it knows about the work, beside the answer. */
+  contribute (context: ContributorContext<Settings>): Promise<ContributorOutput>
+}
+
+interface ExtensionBase<Settings> extends PluginDefinition, ExtensionAbout, Partial<ExtensionMethods<Settings>> {
   /** The machine name, which selects it: `foo` for the package `diarie-foo`. */
   name: string
-  contribute: (context: ContributorContext) => Promise<ContributorOutput>
-  how?: (context: { root: string; signal: AbortSignal }) => HowDescription | Promise<HowDescription>
-  lintTasks?: (
-    context: { root: string; sources: readonly string[]; signal: AbortSignal }
-  ) => LintResult | Promise<LintResult>
+  /** Checks what the project's config has for it. Without this it takes no settings. */
+  parseSettings? (value: unknown, context: { root: string }): Settings | Promise<Settings>
+  how? (context: ExtensionContext<Settings>): HowDescription | Promise<HowDescription>
+  /** The same facts as `readSnapshot()`, with the diagnostics that only `validate` shows. */
+  lintSnapshot? (context: ExtensionContext<Settings>): Promise<Snapshot>
+  lintTasks? (context: ExtensionContext<Settings>): LintResult | Promise<LintResult>
 }
+
+/** Has `readSnapshot()`, `contribute()` or both. Diarie uses all that it has. */
+export type ExtensionPlugin<Settings = undefined> = ExtensionBase<Settings> &
+  (Pick<ExtensionMethods<Settings>, 'readSnapshot'> | Pick<ExtensionMethods<Settings>, 'contribute'>);
 
 export type ParsedSnapshot = Snapshot;
 

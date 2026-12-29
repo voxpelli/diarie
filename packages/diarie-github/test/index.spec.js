@@ -89,7 +89,7 @@ function answer (t, answers) {
  * @returns {Promise<Snapshot>}
  */
 function read (root) {
-  return github.readSnapshot({ root, source: 'diarie-github' });
+  return github.readSnapshot({ root });
 }
 
 /**
@@ -106,7 +106,7 @@ function summary ({ facts }) {
 
 test('keeps to the extension contract', async t => {
   answer(t, { 'me/app/issues': [issue(1)] });
-  assert.deepEqual(await checkExtension(github, { root: checkout(t), source: 'diarie-github' }), []);
+  assert.deepEqual(await checkExtension(github, { root: checkout(t) }), []);
 });
 
 /**
@@ -268,7 +268,7 @@ const blocked = { issue_dependencies_summary: { blocked_by: 1 } };
  * @returns {Promise<{ready:string[],needsAttention:string[]}>}
  */
 async function readiness (snapshot) {
-  const project = await loadProject({ root: tmpdir(), extensions: [], sources: [{ name: 'github', readSnapshot: async () => snapshot }] });
+  const project = await loadProject({ root: tmpdir(), only: [{ name: 'github', readSnapshot: async () => snapshot }] });
   const { needsAttention, ready } = computeReady(project);
   return { ready: ready.map(({ id }) => id), needsAttention: needsAttention.map(({ id }) => id) };
 }

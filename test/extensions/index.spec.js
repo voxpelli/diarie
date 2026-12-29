@@ -25,20 +25,19 @@ test('extension selection is rooted, explicit and limited to installed packages'
   });
   writeFileSync(join(root, 'ROADMAP.md'), '- [ ] Check this\n');
   writeFileSync(config, '{"extensions":["liggare"]}');
-  assert.equal(JSON.parse(run().stdout).contributions[0].code, 'ELIGGARE');
+  // It has tasks, so without its ledger the answer would be incomplete.
+  assert.equal(JSON.parse(run().stdout).code, 'ENOSOURCE');
+  assert.match(JSON.parse(run().stdout).error, /name the extensions to use with --only$/);
   const noExtensions = run('--no-extensions');
   assert.equal(noExtensions.status, 0);
   assert.equal(JSON.parse(noExtensions.stdout).candidates.length, 1);
-  // A selected source is required even if contributions are disabled.
-  const sourceFailure = run('--source', 'ROADMAP.md', '--source', 'liggare', '--no-extensions');
-  assert.equal(sourceFailure.status, 1);
-  assert.equal(JSON.parse(sourceFailure.stdout).code, 'ENOSOURCE');
+  assert.equal(JSON.parse(run('--only', 'roadmap').stdout).candidates.length, 1);
   assert.equal(JSON.parse(run('--extension', 'unknown').stdout).code, 'ECONFIG');
   assert.equal(JSON.parse(run('--extension', './unknown.js').stdout).code, 'EUSAGE');
-  assert.equal(run('--extension', 'liggare', '--no-extensions').status, 1);
+  assert.equal(JSON.parse(run('--extension', 'liggare', '--no-extensions').stdout).code, 'EUSAGE');
   writeFileSync(config, '{"extensions":["./anything.js"]}');
   assert.equal(JSON.parse(run().stdout).code, 'ECONFIG');
-  assert.equal(JSON.parse(run('--extension', 'liggare').stdout).contributions[0].code, 'ELIGGARE');
+  assert.equal(JSON.parse(run('--extension', 'hello-world').stdout).code, 'ECONFIG');
   writeFileSync(config, '{');
   assert.equal(JSON.parse(run().stdout).code, 'ECONFIG');
 });
@@ -47,7 +46,7 @@ test('library orders registered extension dependencies and preserves core data o
   const root = mkdtempSync(join(tmpdir(), 'diarie-ext-'));
   t.after(() => rmSync(root, { force: true, recursive: true }));
   writeFileSync(join(root, 'ROADMAP.md'), '- [ ] Check this\n');
-  const first = { name: 'first', async contribute () { return { due: [] }; } };
+  const first = { name: 'first', async contribute () { return { reminders: [] }; } };
   const second = { name: 'second', dependencies: ['first'], async contribute () { throw new Error('offline'); } };
   const project = await loadProject({ root, extensions: [second, first] });
   assert.deepEqual(project.contributions.map(entry => entry.name), ['first', 'second']);
@@ -92,10 +91,7 @@ test('extension lint hooks can report diagnostics without running contributions'
 
   writeFileSync(join(root, 'diarie.config.json'), '{"extensions":["liggare"]}');
   const options = { encoding: /** @type {const} */ ('utf8'), env: { ...process.env, LIGGARE_LEDGER: 'absent.sqlite' } };
-  const reminders = spawnSync(process.execPath, [cli, 'validate', '--root', root, '--json'], options);
-  assert.equal(reminders.status, 0, reminders.stderr || reminders.stdout);
-  assert.equal(JSON.parse(reminders.stdout).clean, true);
-  const primary = spawnSync(process.execPath, [cli, 'validate', '--root', root, '--source', 'liggare', '--json'], options);
-  assert.equal(primary.status, 1, primary.stderr || primary.stdout);
-  assert.equal(JSON.parse(primary.stdout).code, 'ENOSOURCE');
+  const unread = spawnSync(process.execPath, [cli, 'validate', '--root', root, '--json'], options);
+  assert.equal(unread.status, 1, unread.stderr || unread.stdout);
+  assert.equal(JSON.parse(unread.stdout).code, 'ENOSOURCE');
 });

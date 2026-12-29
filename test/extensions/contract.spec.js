@@ -10,8 +10,9 @@ import {
 } from 'diarie/extensions';
 
 import { doTheWork as doReady } from '../../lib/commands/ready.js';
+import { resolveProject } from '../../lib/project.js';
 
-/** @import { SourcePlugin } from 'diarie/extensions' */
+/** @import { ExtensionPlugin } from 'diarie/extensions' */
 
 const validSnapshotInput = {
   protocol: 1,
@@ -58,7 +59,7 @@ const validSnapshot = parseSnapshot(validSnapshotInput);
  * @param {string} provider
  * @param {string} id
  * @param {string} dependency
- * @returns {SourcePlugin}
+ * @returns {ExtensionPlugin}
  */
 function graphSource (provider, id, dependency) {
   return {
@@ -112,19 +113,19 @@ test('the protocol subpath validates and preserves discriminated snapshots', () 
 test('trusted source objects project declarations and observations without using repository imports', async t => {
   const root = mkdtempSync(join(tmpdir(), 'diarie-source-object-'));
   t.after(() => rmSync(root, { force: true, recursive: true }));
-  const source = /** @satisfies {SourcePlugin} */ ({
+  const source = /** @satisfies {ExtensionPlugin} */ ({
     name: 'fixture',
     async readSnapshot () {
       return validSnapshot;
     },
   });
-  const project = await loadProject({ root, sources: [source], extensions: [] });
-  assert.equal(project.sources[0], 'fixture');
+  const project = await loadProject({ root, only: [source] });
+  assert.equal(project.extensions[0], 'fixture');
   assert.equal(project.tasks[0]?.id, 'work/T-1');
   assert.equal(project.items[0]?.about, 'work/T-1');
   assert.deepEqual(project.coverage, validSnapshot.coverage);
   assert.deepEqual(project.snapshots, [validSnapshot]);
-  assert.deepEqual(await lintProject({ root, sources: [source], extensions: [] }), {
+  assert.deepEqual(await lintProject({ root, only: [source] }), {
     errors: [],
     warnings: [],
     notices: [],
@@ -132,12 +133,11 @@ test('trusted source objects project declarations and observations without using
   });
 });
 
-test('trusted source root hints and partial coverage affect strict reads', async t => {
+test('partial coverage affects strict reads', async t => {
   const root = mkdtempSync(join(tmpdir(), 'diarie-source-hint-'));
   t.after(() => rmSync(root, { force: true, recursive: true }));
   const source = {
     name: 'hinted',
-    rootHint: () => root,
     async readSnapshot () {
       return parseSnapshot({
         protocol: 1,
@@ -155,9 +155,9 @@ test('trusted source root hints and partial coverage affect strict reads', async
       });
     },
   };
-  const project = await loadProject({ sources: [source], extensions: [] });
+  const project = await loadProject({ root, only: [source] });
   assert.equal(project.root, root);
-  const work = await doReady({ root, sources: [source], extensions: [], filter: undefined });
+  const work = await doReady({ filter: undefined, project: await resolveProject({ root, only: [source] }) });
   assert.equal(work.unsound, true);
 });
 
@@ -197,7 +197,7 @@ test('structured keys preserve slash-containing display components', async t => 
     },
   };
 
-  const project = await loadProject({ root, sources: [source], extensions: [] });
+  const project = await loadProject({ root, only: [source] });
   assert.equal(project.tasks[0]?.id, '/team/project/issues/T-1');
   assert.equal(project.items[0]?.about, '/team/project/issues/T-1');
   assert.deepEqual(project.validation.errors, []);
@@ -235,7 +235,7 @@ test('display collisions between distinct structured keys are reported as ambigu
     },
   };
 
-  const project = await loadProject({ root, sources: [source], extensions: [] });
+  const project = await loadProject({ root, only: [source] });
   // Both rows stay, so that core withholds them as duplicates rather than losing them.
   assert.equal(project.tasks.length, 2);
   assert.deepEqual(computeReady(project).needsAttention.map(task => task.reason), ['duplicate id', 'duplicate id']);
@@ -280,7 +280,7 @@ test('structured keys resolve dependencies without conflating component boundari
     },
   };
 
-  const project = await loadProject({ root, sources: [source], extensions: [] });
+  const project = await loadProject({ root, only: [source] });
   assert.equal(project.validation.errors.length, 0);
   assert.deepEqual(project.tasks.find(task => task.id === 'a/b/d')?.deps, ['a/b/c']);
 });
@@ -320,7 +320,7 @@ test('relations do not resolve a missing structured key by display collision', a
     },
   };
 
-  const project = await loadProject({ root, sources: [source], extensions: [] });
+  const project = await loadProject({ root, only: [source] });
   assert.equal(project.validation.errors.length, 1);
   assert.match(project.validation.errors[0] ?? '', /refers to a different structured key/);
   assert.deepEqual(project.tasks.find(task => task.id === 'worker/T-1')?.deps, ['"a"/"b/c"'], 'an id that no task has');
@@ -363,7 +363,7 @@ test('observations do not resolve a different structured key by display collisio
     },
   };
 
-  const project = await loadProject({ root, sources: [source], extensions: [] });
+  const project = await loadProject({ root, only: [source] });
   assert.equal(project.items.length, 1);
   assert.equal(project.items[0]?.about, undefined);
   assert.equal(project.validation.errors.length, 1);
@@ -375,7 +375,7 @@ test('invalid trusted source snapshots fail as configuration errors before compo
   t.after(() => rmSync(root, { force: true, recursive: true }));
   await assert.rejects(loadProject({
     root,
-    sources: [{
+    only: [{
       name: 'broken',
       async readSnapshot () {
         return JSON.parse(`{
@@ -388,7 +388,6 @@ test('invalid trusted source snapshots fail as configuration errors before compo
         }`);
       },
     }],
-    extensions: [],
   }), { code: 'ECONFIG' });
 });
 
@@ -397,8 +396,7 @@ test('graph-capable sources compose relations and detect cross-provider cycles',
   t.after(() => rmSync(root, { force: true, recursive: true }));
   const project = await loadProject({
     root,
-    sources: [graphSource('first', 'A', 'B'), graphSource('second', 'B', 'A')],
-    extensions: [],
+    only: [graphSource('first', 'A', 'B'), graphSource('second', 'B', 'A')],
   });
   assert.equal(project.tasks.length, 2);
   assert.deepEqual(project.tasks[0]?.deps, ['second/B']);

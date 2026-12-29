@@ -77,7 +77,7 @@
     "check:knip": "knip",
     "check:lint": "eslint",
     "check:md": "remark . --quiet --frail --ignore-path .gitignore",
-    "check:tasks": "node cli.js validate --source diarium && node cli.js validate --source ROADMAP.md",
+    "check:tasks": "node cli.js validate --only diarium && node cli.js validate --only roadmap",
     "check:tsc": "tsc",
     "check:type-coverage": "type-coverage --detail --strict --at-least 99 --ignore-files 'test/**/*'",
     "check:workspaces": "npm run check --workspaces --if-present",

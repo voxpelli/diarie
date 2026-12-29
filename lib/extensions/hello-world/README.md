@@ -15,7 +15,7 @@ With `--json`, the result includes a contribution like this one.
 
 The [extension contract](../CONTRACT.md) defines the context and the result. The context
 holds the project root and a frozen copy of the checklist items and tasks. An extension can
-add messages, due reminders and coverage, and can never change what is ready. It can name
+add messages, reminders and coverage, and can never change what is ready. It can name
 other extensions in `dependencies` to run before it.
 
 ## Make your own
@@ -33,9 +33,9 @@ Create a package named `diarie-<name>`, with the extension as its default export
 ```
 
 ```js
-/** @import { ContributorPlugin } from 'diarie/extensions' */
+/** @import { ExtensionPlugin } from 'diarie/extensions' */
 
-/** @type {ContributorPlugin} */
+/** @type {ExtensionPlugin} */
 const example = {
   name: 'example',
   displayName: 'Example',
@@ -48,6 +48,8 @@ const example = {
 
 export default example;
 ```
+
+To read tasks from somewhere, add a `readSnapshot()` method. An extension can have either or both.
 
 Install it in a project and run `diarie ready --extension example`. Then hold it to the
 contract in its own tests.

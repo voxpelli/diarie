@@ -20,6 +20,7 @@ import {
 import { doTheWork as validateWork } from '../lib/commands/validate.js';
 import { parseFrontmatter } from '../lib/extensions/diarium/store/frontmatter.js';
 import { listStoreEntries } from '../lib/extensions/diarium/store/list-store-entries.js';
+import { resolveProject } from '../lib/project.js';
 import { lintRecords } from '../lib/validate.js';
 
 /** @type {string[]} */
@@ -296,7 +297,7 @@ describe('validate — the whole store, end to end', () => {
       writeFileSync(join(store, 'decisions', 'b.md'), doc('id: b\ntitle: x\nstatus: pending\ntype: decision'), 'utf8');
     });
 
-    const result = await validateWork({ root });
+    const result = await validateWork({ project: await resolveProject({ root }) });
 
     assert.deepEqual(result.errors, []);
     assert.equal(result.fileCount, 3);
@@ -308,7 +309,7 @@ describe('validate — the whole store, end to end', () => {
       writeFileSync(join(store, 'decisions', 'a.md'), doc('title: a `status: pending` colon'), 'utf8');
     });
 
-    const result = await validateWork({ root });
+    const result = await validateWork({ project: await resolveProject({ root }) });
 
     assert.equal(result.errors.length, 1);
     assert.match(result.errors[0] ?? '', /decisions\/a\.md: invalid YAML in frontmatter/);
@@ -323,7 +324,7 @@ describe('validate — the whole store, end to end', () => {
       mkdirSync(join(store, 'decisons'), { recursive: true });
     });
 
-    const result = await validateWork({ root });
+    const result = await validateWork({ project: await resolveProject({ root }) });
 
     assert.deepEqual(result.errors, []);
     assert.equal(result.warnings.length, 1);
@@ -335,7 +336,7 @@ describe('validate — the whole store, end to end', () => {
       writeFileSync(join(store, 'stray.md'), 'x\n', 'utf8');
     });
 
-    const result = await validateWork({ root });
+    const result = await validateWork({ project: await resolveProject({ root }) });
 
     assert.match(result.warnings[0] ?? '', /expected tasks\/, decisions\/, docs\//);
     assert.match(result.warnings[0] ?? '', /prefix it with a dot/);
@@ -345,7 +346,7 @@ describe('validate — the whole store, end to end', () => {
     // The whole point of keeping records out of the dep graph: no existing answer moves.
     const root = storeWhere(() => {});
 
-    const result = await validateWork({ root });
+    const result = await validateWork({ project: await resolveProject({ root }) });
 
     assert.deepEqual(result.errors, []);
     assert.deepEqual(result.warnings, []);

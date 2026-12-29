@@ -102,11 +102,9 @@ test('CLI reports selected checkboxes without writes and distinguishes absent so
     env: { ...process.env, LIGGARE_LEDGER: 'absent.sqlite' },
   });
   assert.equal(unavailable.status, 1);
-  const result = JSON.parse(unavailable.stdout);
-  assert.equal(result.contributions[0].code, 'ELIGGARE');
-  assert.equal(result.candidates.length, 2);
+  assert.equal(JSON.parse(unavailable.stdout).code, 'ENOSOURCE');
 
-  const empty = run('--source', 'empty.md');
+  const empty = run('empty.md');
   assert.equal(empty.status, 0, empty.stderr);
   assert.deepEqual(JSON.parse(empty.stdout), {
     ready: [],
@@ -120,7 +118,7 @@ test('CLI reports selected checkboxes without writes and distinguishes absent so
     }],
   });
 
-  const missing = run('--source', 'empty.md', '--source', 'missing.md');
+  const missing = run('empty.md', 'missing.md');
   assert.equal(missing.status, 1);
   assert.equal(JSON.parse(missing.stdout).code, 'ENOSOURCE');
   assert.equal(run('--filter', 'ready').status, 1);
@@ -135,7 +133,7 @@ test('library preserves source order and counts every checkbox', async t => {
   const files = ['ROADMAP.md', 'PLAN.md'];
   writeFileSync(join(root, 'ROADMAP.md'), '- [x] First\n- [ ] Later\n');
   writeFileSync(join(root, 'PLAN.md'), '- [x] Second\n');
-  const result = await loadProject({ root, sources: files, extensions: [] });
+  const result = await loadProject({ root, files });
   assert.equal(computeStats(result).total, 3);
   assert.deepEqual(result.items.filter(item => item.checked).map(item => item.source.file), files);
 });
@@ -147,7 +145,7 @@ test('the repository roadmap discovers Liggare checklist items with their origin
   assert.ok(expected.length > 0);
 
   const run = spawnSync(process.execPath, [
-    cli, 'ready', '--root', root, '--source', 'ROADMAP.md', '--no-extensions', '--json',
+    cli, 'ready', '--root', root, 'ROADMAP.md', '--json',
   ], { encoding: 'utf8' });
   assert.equal(run.status, 0, run.stderr || run.stdout);
   assert.deepEqual(JSON.parse(run.stdout).candidates.filter((/** @type {ChecklistItem} */ item) =>
@@ -181,7 +179,7 @@ test('linked roadmaps follow document order and skip duplicates, cycles and out-
     symlinkSync(sandbox, join(root, 'alias'), 'dir');
     appendFileSync(join(root, 'ROADMAP.md'), '\n\n[Symlink outside](alias/ROADMAP.md)\n');
   }
-  const project = await loadProject({ root, sources: ['ROADMAP.md', 'second/ROADMAP.md'], extensions: [] });
+  const project = await loadProject({ root, files: ['ROADMAP.md', 'second/ROADMAP.md'] });
   assert.deepEqual(project.items.map(item => item.title), ['Root', 'First', 'Deep', 'Second']);
   assert.equal(project.validation.fileCount, 4);
   assert.equal(computeStats(project).total, 4);

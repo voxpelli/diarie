@@ -37,13 +37,13 @@ test('checklist lines group by source and format reminder conditions', () => {
   ]);
 });
 
-test('contribution lines cover errors, messages and due reminders', () => {
+test('contribution lines cover errors, messages and reminders', () => {
   assert.deepEqual(contributionLines('/tmp', [
     { name: 'broken', code: 'EFAIL', error: 'unavailable' },
     { name: 'notice', messages: ['one', 'two'] },
     {
       name: 'liggare',
-      due: [{
+      reminders: [{
         id: 2,
         title: 'TODO',
         term: 'review',
@@ -55,7 +55,7 @@ test('contribution lines cover errors, messages and due reminders', () => {
     'broken unavailable — unavailable',
     'one',
     'two',
-    'Due in liggare (1)',
+    'Reminders from liggare (1)',
     'review TODO — src.js:7',
   ]);
 });

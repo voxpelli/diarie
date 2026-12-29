@@ -1,5 +1,5 @@
-import type { SourcePlugin } from 'diarie/extensions';
+import type { ExtensionPlugin } from 'diarie/extensions';
 
-declare const tangled: SourcePlugin;
+declare const tangled: ExtensionPlugin & Required<Pick<ExtensionPlugin, 'readSnapshot'>>;
 
 export default tangled;

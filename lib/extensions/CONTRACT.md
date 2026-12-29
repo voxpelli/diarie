@@ -1,14 +1,16 @@
-# Source extension contract (protocol 1)
+# Extension contract (protocol 1)
 
-External source packages implement `SourcePlugin` from `diarie/extensions`. A source
-returns a versioned snapshot; Diarie validates the snapshot before combining it with
-other sources.
+An extension implements `ExtensionPlugin` from `diarie/extensions`. It has at least one of:
+
+* `readSnapshot()`, which states tasks. It returns a versioned snapshot, which Diarie validates
+  before combining it with what other extensions state.
+* `contribute()`, which [adds information](#information) about tasks, whoever stated them.
 
 ```js
 import { providerId } from 'diarie/extensions';
 
-/** @satisfies {import('diarie/extensions').SourcePlugin} */
-const source = {
+/** @satisfies {import('diarie/extensions').ExtensionPlugin} */
+const example = {
   name: 'example',
   async readSnapshot ({ root }) {
     return {
@@ -34,14 +36,14 @@ Protocol 1 has a discriminated `Fact` union:
   graph readiness; `links-to` is navigation only. A relation to or from a key that is not declared
   exactly once is an error, and holds the declared task back.
 
-Every fact carries a location: a source span, or just `{ file }` when no more is known. Never
+Every fact carries a location: a span of lines, or just `{ file }` when no more is known. Never
 invent a line. What is not in a file, such as an issue, has `{ url }` instead, though a
 checklist item needs a file. Use the `line` unit where you can: Diarie links to the line of a `line` span,
 counted from 1, and only to the file otherwise. A `nativeId` is unique within one snapshot, and
 promises nothing beyond it. An observation `about` a key that nothing declares is an error.
 
 A provider must preserve conflicting assertions and
-their locations; later source order is never a conflict-resolution policy. Diarie reports a
+their locations; the order of extensions is never a conflict-resolution policy. Diarie reports a
 second, different parent for the same child. Do not derive
 a durable key from a title, heading, file/line location, or provider-local observation ID.
 
@@ -56,14 +58,14 @@ reports an ambiguous projection rather than silently treating them as one declar
 Snapshots carry native diagnostics with `error`, `warning`, or `notice` severity.
 Coverage is a discriminated union of `complete`, `partial`, and `unknown`; the latter
 two require a reason. Reading every page of a capped view is not complete coverage of the
-underlying source, and an empty capped view is still incomplete.
+underlying data, and an empty capped view is still incomplete.
 
-A snapshot carries at least one coverage entry. A source that cannot tell says `unknown`.
+A snapshot carries at least one coverage entry. An extension that cannot tell says `unknown`.
 
 `ready` and `stats` repeat error diagnostics, and warnings with an `effect`: `changed` when input
 was altered, `omitted` when it was left out. Other warnings and all notices belong to `validate`.
 
-Diarie checks the combined graph for duplicates, dangling references and cycles. A source that
+Diarie checks the combined graph for duplicates, dangling references and cycles. An extension that
 reports its own sets `metadata.validatesGraph`, so that Diarie does not repeat them.
 
 The runtime exports `parseSnapshot()`, `assertSnapshot()`, `isSnapshot()` and
@@ -78,15 +80,25 @@ name. Three optional fields are for people, and `diarie how` shows them:
 * `description`, a single line;
 * `url`, an `http` or `https` address to read more at.
 
-## Contributors
+## Settings
 
-Sources state, contributors relate, core computes. A `ContributorPlugin` has a `contribute()`
-method. It receives a frozen copy of the tasks, items and facts that the sources stated, and
-returns any of:
+A project's config, or a library caller, can give an extension settings: `["example", { "team": "a" }]`.
+`parseSettings(value, { root })` gets them as they were written, and returns what the other methods
+then find in `context.settings`. Throw on anything it does not know, so that a typing error
+is not taken for a setting. Without this method, settings for the extension are an error. Without settings, it is not
+called and `context.settings` is `undefined`.
+
+The config comes with the project and may be a stranger's. Refuse a path that leads outside the
+project, also through a link, and never take a command to run from it.
+
+## Information
+
+Snapshots state, contributions relate, core computes. `contribute()` receives a frozen copy of all
+tasks, items and facts that were stated, its own included, and returns any of:
 
 * `messages`, plain text shown beside the answer;
-* `due`, reminders with a file and line;
-* `coverage`, in the same form as a source. Partial coverage is shown and makes `ready --strict`
+* `reminders`, each with a file and line. The text view shows the first ten;
+* `coverage`, in the same form as in a snapshot. Partial coverage is shown and makes `ready --strict`
   refuse, unless all the extension brings is evidence;
 * `observations`, evidence that a task is further along than its status says. It needs `coverage`
   beside it, also when the list is empty, so that finding nothing is not taken for agreement.
@@ -104,11 +116,11 @@ Leave it out when that is not known, and say so in `messages` if it matters.
 The extension says what it found and does not judge. Diarie compares it with the task, and shows
 it under "Worth checking" when the task is still open and has not answered it. A task answers in
 `answered`, a list where each entry is a revision of at least 7 characters or an address, and then
-why the task is still open. A source whose tasks have no place for that gives `reopened`, the day
+why the task is still open. An extension whose tasks have no place for that gives `reopened`, the day
 the task was last opened again. Evidence that is not `merged` waits, if the task lives at an
 address and not in a file. A
-checked checklist item `about` an open task is shown the same way. Evidence about a task that no
-source declares is an error in the extension. `diarie reconcile` compares the same evidence, and
+checked checklist item `about` an open task is shown the same way. Evidence about a task that
+nothing declares is an error in the extension. `diarie reconcile` compares the same evidence, and
 adds the edit to make. The keys to use are in the `facts` it is given.
 
 ## Failures and time
@@ -116,10 +128,10 @@ adds the edit to make. The keys to use are in the `facts` it is given.
 Every method receives an `AbortSignal` in its context and has 30 seconds, or the `timeout` that a
 library caller sets. Close connections and child processes when the signal aborts.
 
-* A selected **source** that fails ends the run. An unreadable source is not an empty one. Throw
+* A failing **`readSnapshot()`** ends the run. Unreadable is not empty. Throw
   an error with the code `ENOSOURCE` when there is nothing to read; anything else is `EREAD`. An
   answer of the wrong shape is `ECONFIG`.
-* A failing **contributor** is reported beside the answer, and exits 1. Its error may carry a
+* A failing **`contribute()`** is reported beside the answer, and exits 1. Its error may carry a
   `code` of its own, in capitals and starting with `E`. Without one it is `EEXTENSION`. When its
   `lintTasks()` fails, validation is incomplete rather than passed.
 
@@ -135,7 +147,7 @@ It checks the shapes above, and that the extension:
 * does not claim to have read all of a project that does not exist;
 * stops when its signal is aborted.
 
-A contributor can be given `tasks`, `items` and `facts` to work with. The built-in extensions and
+It can be given `settings`, and `tasks`, `items` and `facts` to work with. The built-in extensions and
 `diarie-liggare` are held to this too.
 
 ## Package boundary
@@ -147,9 +159,9 @@ name. It must:
 * have a default export whose `name` is the name it is selected by;
 * be reachable through the `default` condition of its `exports`, since `import` alone is not found;
 * declare every runtime dependency in its own package;
-* keep routine reads read-only and put no write/sync action behind source loading;
+* keep routine reads read-only and put no write/sync action behind loading;
 * provide its own package tests, declarations, README, and packed-package smoke test;
-* report source-read failures with a machine-readable `ENOSOURCE` or `EREAD` code where
+* report read failures with a machine-readable `ENOSOURCE` or `EREAD` code where
   applicable; malformed snapshots are reported as `ECONFIG`.
 
 [`diarie-liggare`](../../packages/diarie-liggare/README.md) is the maintained
@@ -159,4 +171,4 @@ external-package example.
 
 Protocol 1 replaces the former `readSource() -> graph/checklist` shape. Project-level
 `tasks`, `items`, `computeReady()`, and `computeStats()` remain projections over the
-combined snapshots. Contributor extensions have the separate contract above.
+combined snapshots.

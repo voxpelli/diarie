@@ -55,16 +55,15 @@ test('programs in the project are not run', async t => {
       kind: 'declaration', entity: 'task', key: { namespace: factNamespace('a'), id: 'T-1' }, payload: { status: 'pending', type: 'task' }, at: { file: 'tasks.yml' },
     }],
     items: [],
-    sources: [],
     tasks: [],
     signal: new AbortController().signal,
   });
   assert.equal(observations?.length, 1);
-  for (const source of [github, tangled]) {
-    const { facts } = await source.readSnapshot({ root, source: source.name });
+  for (const extension of [github, tangled]) {
+    const { facts } = await extension.readSnapshot({ root });
     assert.deepEqual(facts, []);
   }
   // There may be a real one, which cannot read this ledger.
-  await assert.rejects(liggare.contribute({ root }), { code: 'ELIGGARE' });
+  await assert.rejects(liggare.contribute({ root, facts: [], items: [], tasks: [], signal: new AbortController().signal }), { code: 'ELIGGARE' });
   assert.equal(existsSync(ran), false);
 });

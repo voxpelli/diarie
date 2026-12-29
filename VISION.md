@@ -5,7 +5,7 @@
 Every issue tracker eventually wants to be your system of record. That wants a database, which wants a
 daemon, which wants a sync protocol and a set of git hooks — and by then leaving is a migration project.
 diarie is the refusal of that path. Your roadmap may already be Markdown; an explicit task graph is
-YAML when you need dependency truth. The CLI reads those files and registered extension sources
+YAML when you need dependency truth. The CLI reads those files and what installed extensions read,
 without taking ownership of them. Uninstall it and the files are still there.
 
 This document is the direction and the guardrails. For how to use the tool, see the [README](./README.md);
@@ -23,13 +23,13 @@ change:
   `init` and `migrate` are explicit, bounded bootstrap exceptions that create a store; they do
   not become an ongoing CRUD layer. A CRUD layer would make diarie the owner of your data; the
   point is that you own it.
-* **Sources add evidence, not invented truth.** Protocol-1 source snapshots preserve
+* **Extensions add evidence, not invented truth.** Protocol-1 snapshots preserve
   declarations, observations, relations, diagnostics, and coverage. Markdown checkboxes
   are candidates with provenance.
-  They do not become YAML tasks, acquire dependencies, or silently alter graph readiness. Extensions
+  They do not become YAML tasks, acquire dependencies, or silently alter graph readiness. They
   may contribute read-only context and diagnostics through an explicit contract. A separately
   installed package such as `diarie-liggare` gets the same facts and package boundary as an
-  internal source.
+  internal one.
 * **A missing store is an error, not an empty backlog.** `ENOSTORE` (exit 1) is distinct from a present
   store with no work (exit 0) — because _"tracks its work elsewhere"_ and _"has no work left"_ are opposite
   situations, and conflating them is how a broken tracker reads as a clean sprint.

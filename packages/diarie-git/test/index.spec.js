@@ -86,7 +86,7 @@ function tasks (...ids) {
  */
 function contribute (root, facts = tasks('a/T-1', 'a/T-2', 'b/T-3')) {
   return extension.contribute({
-    root, facts, items: [], sources: [], tasks: [], signal: new AbortController().signal,
+    root, facts, items: [], tasks: [], signal: new AbortController().signal,
   });
 }
 
@@ -159,7 +159,7 @@ test('reads GitHub issues the way GitHub writes them', async t => {
   }
 });
 
-test('a short ID that two sources share is reported, not guessed', async t => {
+test('a short ID that two trackers share is reported, not guessed', async t => {
   const { root } = repository(t, 'Closes T-1', 'Closes b/T-1');
   const facts = tasks('a/T-1', 'b/T-1');
   assert.deepEqual(await claimed(root, facts), ['b/T-1']);

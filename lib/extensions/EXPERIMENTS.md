@@ -22,7 +22,7 @@ protocol-1 observation role.
 
 Test progress by heading or section without certifying completion from an empty or
 partially covered section. Keep any rollup as a projection, not another declaration.
-Reject it if useful output requires claiming complete coverage that the source does not
+Reject it if useful output requires claiming complete coverage that the extension does not
 have.
 
 ## Shared scanner fixtures
@@ -41,7 +41,7 @@ has no file or line, evidence is nothing but `about`, and a contributor had neve
 What it changed in protocol 1:
 
 * the `evidence` role and the `revision` location;
-* contributors get the sources' `facts`, since IDs are only unique as structured keys;
+* `contribute()` gets all `facts`, since IDs are only unique as structured keys;
 * partial evidence does not make `ready --strict` refuse, or every shallow CI clone would.
 
 It has no entry in core and loads as any other package. On this repository's own history
@@ -69,13 +69,13 @@ kind of claim, and waits for a real case.
 ## Issues from GitHub and Tangled
 
 [`diarie-github`](../../packages/diarie-github/README.md) reads open issues as tasks. It is the
-first source on the network, and the second package without an entry in core.
+first extension on the network, and the second package without an entry in core.
 
 What it changed in protocol 1: the `url` location, since an issue is in no file.
 
 It strains the vision. An issue tracker is not a plain file you own. What keeps it inside is that
-it only reads, stores nothing, and has to be asked for in each run. Caching, writing back or
-reading by default would each cross that line.
+it only reads, stores nothing, and has to be asked for, in a flag or in the project's config. Caching,
+writing back or reading it unasked would each cross that line.
 
 An open issue counts as ready when nothing blocks it, though nobody may have agreed to do it. Watch
 whether that makes `ready` worse, and if so, state issues as candidates instead.

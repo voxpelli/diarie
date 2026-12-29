@@ -29,9 +29,9 @@ test('how reports no Markdown gaps for checklist-only roadmaps and their navigat
   const root = setup(t, '# Work\n\n- [ ] Open\n- [x] Done\n\n- [Child](nested/ROADMAP.md)\n');
   mkdirSync(join(root, 'nested'));
   writeFileSync(join(root, 'nested', 'ROADMAP.md'), '# Nested\n\n- [ ] Another task\n');
-  const { sources } = await howProject({ root, extensions: [] });
-  assert.deepEqual(sources[0]?.guidance?.files, ['ROADMAP.md', join('nested', 'ROADMAP.md')]);
-  assert.deepEqual(sources[0]?.guidance?.limitations, []);
+  const { extensions } = await howProject({ root, extensions: [] });
+  assert.deepEqual(extensions[0]?.guidance?.files, ['ROADMAP.md', join('nested', 'ROADMAP.md')]);
+  assert.deepEqual(extensions[0]?.guidance?.limitations, []);
 });
 
 test('how cites actual omissions in a mixed-format roadmap', async t => {
@@ -51,8 +51,8 @@ test('how cites actual omissions in a mixed-format roadmap', async t => {
     '- [ ] An example',
     '```',
   ].join('\n'));
-  const { sources } = await howProject({ root, extensions: [] });
-  assert.deepEqual(sources[0]?.guidance?.limitations, [
+  const { extensions } = await howProject({ root, extensions: [] });
+  assert.deepEqual(extensions[0]?.guidance?.limitations, [
     { description: 'prose outside checklist items', locations: [{ file: 'ROADMAP.md', line: 3 }] },
     { description: 'tables', locations: [{ file: 'ROADMAP.md', line: 5 }] },
     { description: 'list items without checkboxes', locations: [{ file: 'ROADMAP.md', line: 9 }] },
@@ -66,18 +66,18 @@ test('how describes configured contributors without running them and allows miss
   const options = { encoding: /** @type {const} */ ('utf8'), env: { ...process.env, LIGGARE_LEDGER: 'absent.sqlite' } };
   const result = spawnSync(process.execPath, [cli, 'how', '--root', root, '--json'], options);
   assert.equal(result.status, 0, result.stderr || result.stdout);
-  const { extensions, sources } = JSON.parse(result.stdout);
-  assert.equal(sources[0].source, 'ROADMAP.md');
-  assert.match(extensions[0].guidance.covers[0], /absent\.sqlite/);
-  const { description, url, ...hello } = extensions[1];
-  assert.deepEqual(hello, { name: 'hello-world', displayName: 'Hello World' });
+  const { extensions } = JSON.parse(result.stdout);
+  assert.equal(extensions[0].name, 'roadmap');
+  assert.match(extensions[1].guidance.covers[0], /absent\.sqlite/);
+  const { description, url, ...hello } = extensions[2];
+  assert.deepEqual(hello, { name: 'hello-world', displayName: 'Hello World', provides: ['information'] });
   assert.ok(description);
   assert.match(url, /^https:/);
 
   const selected = spawnSync(process.execPath, [
-    cli, 'how', '--root', root, '--source', 'liggare', '--no-extensions',
+    cli, 'how', '--root', root, '--only', 'liggare',
   ], options);
   assert.equal(selected.status, 0, selected.stderr || selected.stdout);
-  assert.match(selected.stdout, /^Source liggare \(Liggare\)\n {2}Due code TODOs .*\n {2}https:/m);
-  assert.match(selected.stdout, /due, unresolved code TODOs/);
+  assert.match(selected.stdout, /^Extension liggare \(Liggare\), for tasks and information\n {2}FIXMEs and due TODOs .*\n {2}https:/m);
+  assert.match(selected.stdout, /Other comments are reminders/);
 });

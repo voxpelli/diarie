@@ -8,25 +8,26 @@ import { delimiter, join } from 'node:path';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import {
-  mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
+  mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync,
 } from 'node:fs';
 
 import liggare from 'diarie-liggare';
 import { checkExtension } from 'diarie/extensions/testing';
 
+/** @import { ContributorContext } from 'diarie/extensions' */
 /** @import { TestContext } from 'node:test' */
 
 const { PATH } = process.env;
 
 /**
- * A project with a ledger, and a server on PATH that answers `due_todos` with the given code.
+ * A project with a ledger, and a server on PATH that answers `list_todos` with the given code.
  *
  * @param {TestContext} t
  * @param {string} onCall
  * @returns {string}
  */
 function project (t, onCall) {
-  const root = mkdtempSync(join(tmpdir(), 'diarie-liggare-server-'));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'diarie-liggare-server-')));
   mkdirSync(join(root, '.liggare'));
   writeFileSync(join(root, '.liggare', 'ledger.sqlite'), 'not empty');
   mkdirSync(join(root, 'lib'));
@@ -35,6 +36,7 @@ function project (t, onCall) {
   writeFileSync(join(root, 'bin', 'package.json'), '{"type":"module"}');
   writeFileSync(join(root, 'bin', 'liggare-mcp'), `#!${process.execPath}
     import { writeFileSync } from 'node:fs';
+    import { join } from 'node:path';
     import { createInterface } from 'node:readline';
     writeFileSync(${JSON.stringify(join(root, 'pid'))}, String(process.pid));
     const entry = {
@@ -60,21 +62,42 @@ function project (t, onCall) {
 
 const answer = 'reply({ content: [], structuredContent: { total: 1, returned: 1, truncated: false, entries: [entry] } });';
 
+/**
+ * @param {string} root
+ * @returns {ContributorContext}
+ */
+const asked = root => ({ root, facts: [], items: [], tasks: [], signal: new AbortController().signal });
+
 test('liggare keeps to the extension contract', async t => {
   assert.deepEqual(await checkExtension(liggare, { root: project(t, answer) }), []);
 });
 
+test('a FIXME and a due TODO are work, and the rest are reminders', async t => {
+  const rows = [
+    ['FIXME', 0, 0], ['TODO', 1, 0], ['TODO', 0, 0], ['XXX', 0, 0], ['fixme', 0, 0], ['FIXME', 0, 1],
+  ].map(([term, expired, resolved], index) => `{ ...entry, todo_id: ${index + 1}, comment: '${index + 1}', term: '${term}', is_expired: ${expired}, is_resolved: ${resolved} }`);
+  const root = project(t, `
+    const entries = [${rows.join(', ')}].map(row => ({ ...row, file_path: join(import.meta.dirname, '..', 'lib', 'a.js') }));
+    reply({ content: [], structuredContent: { total: entries.length, returned: entries.length, truncated: false, entries } });
+  `);
+  const { facts } = await liggare.readSnapshot({ root });
+  const { reminders } = await liggare.contribute(asked(root));
+  assert.deepEqual(facts.map(fact => fact.kind === 'observation' && fact.role === 'checklist' && fact.payload.title), ['1', '2', '5']);
+  assert.deepEqual(reminders?.map(({ title }) => title), ['3', '4']);
+  assert.deepEqual([facts[0]?.at, reminders?.[0]?.source.file], [{ file: join('lib', 'a.js'), start: 4, end: 4, unit: 'line' }, join('lib', 'a.js')]);
+});
+
 test('a server that dies midway is an error, never an empty answer', async t => {
   const root = project(t, 'process.exit(0);');
-  await assert.rejects(liggare.contribute({ root }), { code: 'ELIGGARE', message: /Connection closed/ });
-  await assert.rejects(liggare.readSnapshot({ root, source: 'liggare' }), { code: 'EREAD' });
+  await assert.rejects(liggare.contribute(asked(root)), { code: 'ELIGGARE', message: /Connection closed/ });
+  await assert.rejects(liggare.readSnapshot({ root }), { code: 'EREAD' });
 });
 
 test('a server that hangs is stopped as soon as Diarie gives up', async t => {
   // Ignores both ways of being asked to stop.
   const root = project(t, "process.on('SIGTERM', () => {}); setInterval(() => {}, 1000);");
   const controller = new AbortController();
-  const answered = liggare.contribute({ root, signal: controller.signal });
+  const answered = liggare.contribute({ ...asked(root), signal: controller.signal });
   answered.catch(() => {});
   let pid = 0;
   while (!pid) {
@@ -92,7 +115,7 @@ test('a server that hangs is stopped as soon as Diarie gives up', async t => {
 
 test('a missing ledger or server names itself', async t => {
   const root = project(t, answer);
-  await assert.rejects(liggare.contribute({ root: join(root, 'bin') }), { code: 'ELIGGARE', message: /ledger\.sqlite/ });
+  await assert.rejects(liggare.contribute(asked(join(root, 'bin'))), { code: 'ELIGGARE', message: /ledger\.sqlite/ });
   process.env['PATH'] = root;
-  await assert.rejects(liggare.contribute({ root }), { code: 'ELIGGARE', message: /liggare-mcp/ });
+  await assert.rejects(liggare.contribute(asked(root)), { code: 'ELIGGARE', message: /liggare-mcp/ });
 });

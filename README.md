@@ -12,7 +12,7 @@
 
 Run `diarie ready` in a project with a Markdown roadmap to see open candidates and
 their source locations. Diarie also reads explicit task states and dependencies
-from YAML. Edit either source in your editor and review it in Git.
+from YAML. Edit either in your editor and review it in Git.
 
 > **Issues and pull requests live on [Tangled](https://tangled.org/voxpelli.com/diarie)** — not on the
 > [GitHub mirror](https://github.com/voxpelli/diarie), where issues are disabled and only collaborators
@@ -44,61 +44,62 @@ Requires Node.js `^22.22.2 || ^24.15.0 || >=26.0.0` — the same range npm itsel
 npx diarie ready
 npx diarie stats
 npx diarie validate
-npx diarie ready --source ROADMAP.md --source packages/example/ROADMAP.md --json
+npx diarie ready docs/plan.md --json
 ```
 
 Diarie looks for a YAML store or a `ROADMAP.md`, starting in the current directory
 and [searching upward](#choosing-the-project-root).
 Markdown roadmaps follow relative links to nested `ROADMAP.md` files within the project.
-Use `--root` to choose the project and resolve relative sources and configuration.
-If both exist at the selected root, both are read. Pass `--source diarium` or
-`--source ROADMAP.md` to read only one. Use repeatable `--source` to combine providers.
+Use `--root` to choose another project. If both exist at the selected root, both are read.
+Change that with files and extensions:
+
+| You want                                                  | You write                          |
+| --------------------------------------------------------- | ---------------------------------- |
+| The YAML store and `ROADMAP.md`, whichever exist          | `diarie ready`                     |
+| Something else as well, such as Liggare                   | `diarie ready --extension liggare` |
+| Only the YAML store, or only one extension                | `diarie ready --only diarium`      |
+| Only some Markdown files                                  | `diarie ready docs/plan.md`        |
+| Only the store and `ROADMAP.md`, whatever the config says | `diarie ready --no-extensions`     |
+
+`stats`, `validate`, `how` and `reconcile` take the same. `--extension` and `--only` can be repeated.
 
 A linked roadmap that is missing, unreadable, or outside the project is not read. The
 rest of the answer still is, with a warning and `partial` coverage. `validate` and
 `ready --strict` then exit 2. `ready --filter --json` is a bare array with no room for
 either, so use `--strict` there.
 
-```sh
-diarie ready --source diarium --source ROADMAP.md --source liggare
-```
-
-This shows graph readiness from YAML alongside Markdown checkboxes and due
-code TODOs. In a mixed view, `stats` keeps checklist counts separate from
-graph status and stale claims, and `total` counts graph tasks. See the [roadmap source](lib/extensions/roadmap/README.md)
-and [Diarium source](lib/extensions/diarium/README.md) for their contracts.
+In a mixed view, `stats` keeps checklist counts separate from
+graph status and stale claims, and `total` counts graph tasks. See the [roadmap extension](lib/extensions/roadmap/README.md)
+and [Diarium extension](lib/extensions/diarium/README.md) for their contracts.
 
 `ready` presents unchecked boxes as open candidates. Readiness requires a task
 graph with explicit states and dependencies. `ready --filter pending` selects
 unchecked boxes, and `--filter completed` selects checked boxes. `stats` counts both.
 `validate` checks the structure Diarie reads. A document with zero checkboxes
-succeeds. A missing explicitly selected file reports `ENOSOURCE` and exits 1.
+succeeds. A missing file that you name reports `ENOSOURCE` and exits 1.
 
 Use Markdown headings and subheadings to group checklist items. The text view
 groups items by roadmap file and heading path in document order. Each item
 keeps its file and line. Terminals supporting OSC 8 get VS Code links. JSON
 includes the heading path, links, and issue references on each item.
 
-Source extensions implement protocol 1 snapshots through `diarie/extensions`.
-Facts distinguish graph declarations, checklist observations, and explicit
-relations; a versioned snapshot also carries native diagnostics and structured
-coverage. The projections used by `ready` and `stats` retain the familiar task
-and candidate views. Contributors can supply a separate `lintTasks()` hook for
-`validate`. The command calls lint hooks without running reminder contributions. Explicitly
-selecting Liggare as a source validates its read-only ledger response.
+An extension states tasks, adds information about them, or both. Tasks come as versioned
+snapshots of declarations, observations and relations, with diagnostics and structured coverage.
+Information never changes what is ready. `validate` checks the tasks, and asks each extension
+with a `lintTasks()` hook for what else it finds, without collecting its information.
 Library callers can use `lintProject()` for the combined report.
 
-See the [source extension contract](lib/extensions/CONTRACT.md) for the
+See the [extension contract](lib/extensions/CONTRACT.md) for the
 discriminated unions, identity rules, and external-package requirements. The
 remaining [experiments](lib/extensions/EXPERIMENTS.md) are intentionally not
 part of protocol 1.
 
 ### Explain the setup to an agent
 
-Run `diarie how` from the project, or pass the same `--root`, `--source` and
-extension flags you would pass to `ready`. Use `--json` for structured output.
+Run `diarie how` from the project, or pass the same files and flags
+you would pass to `ready`. Use `--json` for structured output.
 Use it from an agent skill to get project-specific guidance at runtime.
-It describes the active sources and extensions and cites examples of prose,
+It describes the extensions in use, what each provides, and cites examples of prose,
 tables or other content present in the selected roadmaps that the checklist
 leaves out. It reads Markdown for this report and does not query Liggare.
 
@@ -106,20 +107,26 @@ Extension authors should provide `how()` with coverage and limitations, and can 
 `displayName`, `description` and `url` for it to show. The
 method is optional. From Node.js, use `howProject()` for the same report.
 
-### Include due reminders
+### Add an extension
 
-The Liggare extension is a separate package, so that an ordinary install carries no MCP
-client. Install it next to diarie with `npm install --save-dev diarie-liggare`.
+Extensions are separate packages, so that an ordinary install stays small. The Liggare extension
+shows FIXMEs and due TODOs in the code as open candidates, and other TODOs as reminders:
 
-Use `diarie ready --extension liggare` with `liggare-mcp` on PATH and an existing
-ledger. To enable it by default, add `diarie.config.json` in the selected directory.
-
-```json
-{ "extensions": ["liggare"] }
+```sh
+npm install --save-dev diarie-liggare
+diarie ready --extension liggare
 ```
 
-Explicit `--extension` flags replace configured names. `--no-extensions` skips
-configuration.
+It needs `liggare-mcp` on PATH and an existing ledger. To always use an extension, name it in
+`diarie.config.json` in the project's root. An extension that takes settings has them beside its name:
+
+```json
+{ "extensions": ["liggare", ["roadmap", { "files": ["ROADMAP.md", "docs/plan.md"] }]] }
+```
+
+That adds to the YAML store and `ROADMAP.md`, and `--extension` adds to it in turn. These files
+have to be inside the project. A directory with a `diarie.config.json` is a project, even with
+neither a store nor a `ROADMAP.md`.
 
 An extension is named by what follows `diarie-`, or by the scope it is published in.
 So `foo` is the package `diarie-foo`, and `@me` is `@me/diarie`. A full package name works too.
@@ -131,10 +138,10 @@ package it names, so the config alone is not enough to run code from a project:
 * When Diarie is installed in the project, its config is followed. You run the project's code already.
 * Any other Diarie, such as a global one or `npx`, only follows it to extensions installed beside
   Diarie itself. Otherwise it stops with `EUNTRUSTED`.
-* An extension or source that you name in a flag always loads.
+* An extension that you name in a flag always loads.
 
 With `npm link`, Diarie is not in the project, so name the extensions in flags. `liggare` also starts
-the `liggare-mcp` found on your PATH. `--no-extensions` turns them all off. Try `hello-world` for a
+the `liggare-mcp` found on your PATH. `--no-extensions` leaves out what the config adds. Try `hello-world` for a
 [working example](lib/extensions/hello-world/README.md).
 
 See the [Liggare extension README](packages/diarie-liggare/README.md) for setup and usage.
@@ -162,13 +169,11 @@ merged. `--all` shows both kinds. In JSON they are always there, under `settled`
 It exits 0 whatever it finds, unless `--strict` is given. That exits 2 on a disagreement, and also when the evidence is
 partial or missing, so in CI it needs the full Git history.
 
-The adapter calls `due_todos` over stdio with scanning and experimental writes
-disabled. Results reflect the existing ledger in `.liggare/ledger.sqlite` or the
-path selected by `LIGGARE_LEDGER`. The unfiltered readiness view presents reminders
-with source links. JSON puts them in `contributions`. A failed extension produces
-a diagnostic alongside the core result and exits 1. Contribution diagnostics use
-`ELIGGARE` for the Liggare adapter and `EEXTENSION` for other contributors; these
-are contribution-result codes, not thrown `InputError` codes in the table below.
+An extension with tasks that cannot be read stops the run, since the answer would be missing them.
+So one that needs the network, named in the config, needs it in every run. Use `--only` to go
+without it. When an extension only fails to add its information, the answer stands, with the error
+beside it and exit code 1. In JSON the information is in `contributions`, and such an error has the
+code `EEXTENSION`, or one of the extension's own, such as `ELIGGARE`.
 
 ### Use the library
 
@@ -181,16 +186,12 @@ const stats = computeStats(project);
 const { contributions, coverage, snapshots, validation } = project
 ```
 
-Library callers can select extensions by name or pass trusted contributor objects with `name`, an optional
-`dependencies` array of extension names, and an asynchronous `contribute` method.
-Diarie uses `plugin-importer` to find extension packages and put them in the order of their
-dependencies. A contribution
-can provide a `due` array of reminders or a `messages` array of display text. The CLI handles formatting and exit codes.
-
-Trusted source objects implement the public `SourcePlugin` contract. External
-packages such as `diarie-liggare` use `diarie/extensions`. Select one with
-`--source foo`, `--source @me` or the full package name. `ROADMAP.md` and `docs/plan.md` cannot be
-such names, so they are files. A file that could be one needs `./`, as in `--source ./foo`.
+The options are those of the command line: `extensions`, `only`, `files` and `root`, and
+`config: false` for `--no-extensions`. Each extension is a name, or an object of your own that
+implements the public `ExtensionPlugin` contract from `diarie/extensions`. Write `[extension, settings]`
+to give it settings. It can name others in `dependencies`, and is then asked after them.
+`contributions` has what each extension added, such as `messages` to display and `reminders` with a
+file and line. The CLI handles formatting and exit codes.
 Each extension call has 30 seconds, or the `timeout` option in milliseconds.
 
 ```js
@@ -251,17 +252,18 @@ it cannot go stale, and you cannot forget to unset it when the blocker lands.
 
 ## Commands
 
-|                    |                                                                                                                      |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| `diarie init`      | Create a `diarium/` store · `[--slug <name>] [--dotted]`                                                             |
-| `diarie ready`     | List the work that is ready to start · `[--filter <status>] [--blocked] [--strict] [--json]`                         |
-| `diarie reconcile` | Show where tasks disagree with other evidence, and what to edit · `[--extension <name>] [--all] [--strict] [--json]` |
-| `diarie how`       | Explain the selected sources, extensions and their coverage · `[--json]`                                             |
-| `diarie stats`     | Totals, ready, blocked, stale claims · `[--stale] [--days <n>] [--json]`                                             |
-| `diarie validate`  | Check the whole store — tasks, records, stray files · `[--json]`                                                     |
-| `diarie migrate`   | One-way import of a [beads](https://github.com/gastownhall/beads) export                                             |
+|                    |                                                                                                 |
+| ------------------ | ----------------------------------------------------------------------------------------------- |
+| `diarie init`      | Create a `diarium/` store · `[--slug <name>] [--dotted]`                                        |
+| `diarie ready`     | List the work that is ready to start · `[--filter <status>] [--blocked] [--strict] [--json]`    |
+| `diarie reconcile` | Show where tasks disagree with other evidence, and what to edit · `[--all] [--strict] [--json]` |
+| `diarie how`       | Explain what is read, by which extensions, and what they cover · `[--json]`                     |
+| `diarie stats`     | Totals, ready, blocked, stale claims · `[--stale] [--days <n>] [--json]`                        |
+| `diarie validate`  | Check the whole store — tasks, records, stray files · `[--json]`                                |
+| `diarie migrate`   | One-way import of a [beads](https://github.com/gastownhall/beads) export                        |
 
-For YAML readers, `--root <dir>` points at a project explicitly; otherwise Diarie first consults
+All but the first and the last take [files and extensions](#quick-start).
+`--root <dir>` points at a project explicitly; otherwise Diarie first consults
 `DIARIUM_ROOT` and then searches upward from the cwd, like `git` does. See
 [Choosing the project root](#choosing-the-project-root) for precedence and the `migrate` exception.
 
@@ -275,11 +277,11 @@ them is how a broken tracker gets reported as a clean sprint.
 
 So:
 
-| exit  | meaning                                                                                                                                                                                  |
-| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **0** | The answer is on stdout. An **empty but present** store is a legitimate answer. A bare `diarie`, or `--help`/`--version`, also exits 0 — with the help on stdout.                        |
+| exit  | meaning                                                                                                                                                                                                |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **0** | The answer is on stdout. An **empty but present** store is a legitimate answer. A bare `diarie`, or `--help`/`--version`, also exits 0 — with the help on stdout.                                      |
 | **1** | Input or operational failure. A machine-readable `code` says how: `ENOSTORE`, `EUSAGE`, `EEXIST`, `ETWOSTORES`, `ELEGACY`, `ELOSSY`, `EPLUGINSTORE`, `ECONFIG`, `EUNTRUSTED`, `ENOSOURCE`, or `EREAD`. |
-| **2** | It ran, and the answer is **no**: the store is unsound (`validate` found errors, or `ready --strict` on a store with dropped rows or dropped files).                                     |
+| **2** | It ran, and the answer is **no**: the store is unsound (`validate` found errors, or `ready --strict` on a store with dropped rows or dropped files).                                                   |
 
 With `--json`, an error is a JSON object on **stdout**, not a message on stderr:
 
@@ -298,19 +300,19 @@ which is the entire point. Ask for `--json`, and never discard the exit code.
 
 The codes are part of the machine contract:
 
-| code           | meaning                                                                                                           |
-| -------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `ENOSTORE`     | The selected project has no readable current Diarium store. A legacy `.diarie/` is named with a migration remedy. |
-| `EUSAGE`       | Invalid command, option, positional, filter, slug, source selection, `migrate` export, or retired `TASKS_ROOT`.   |
-| `EEXIST`       | `init` or `migrate` would overwrite or create a store on an occupied path.                                        |
-| `ETWOSTORES`   | Both `diarium/` and `.diarium/` exist; Diarie refuses to guess.                                                   |
-| `ELEGACY`      | `init` or `migrate` refuses to create a second/current store beside legacy `.diarie/`.                            |
-| `ELOSSY`       | Migration found live export data it cannot carry and refuses before writing.                                      |
-| `EPLUGINSTORE` | Upward discovery landed inside `CLAUDE_PLUGIN_ROOT`; use an explicit project root.                                |
-| `ECONFIG`      | Extension/project configuration, dependency ordering, or extension loading failed.                                |
-| `EUNTRUSTED`   | `diarie.config.json` names an extension that only a project without its own Diarie could supply.                  |
-| `ENOSOURCE`    | An explicitly selected source is missing.                                                                         |
-| `EREAD`        | A selected source exists but could not be read.                                                                   |
+| code           | meaning                                                                                                             |
+| -------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `ENOSTORE`     | The selected project has no readable current Diarium store. A legacy `.diarie/` is named with a migration remedy.   |
+| `EUSAGE`       | Invalid command, option, positional, filter, slug, choice of extensions, `migrate` export, or retired `TASKS_ROOT`. |
+| `EEXIST`       | `init` or `migrate` would overwrite or create a store on an occupied path.                                          |
+| `ETWOSTORES`   | Both `diarium/` and `.diarium/` exist; Diarie refuses to guess.                                                     |
+| `ELEGACY`      | `init` or `migrate` refuses to create a second/current store beside legacy `.diarie/`.                              |
+| `ELOSSY`       | Migration found live export data it cannot carry and refuses before writing.                                        |
+| `EPLUGINSTORE` | Upward discovery landed inside `CLAUDE_PLUGIN_ROOT`; use an explicit project root.                                  |
+| `ECONFIG`      | Extension/project configuration, dependency ordering, or extension loading failed.                                  |
+| `EUNTRUSTED`   | `diarie.config.json` names an extension that only a project without its own Diarie could supply.                    |
+| `ENOSOURCE`    | A file or an extension's data is missing.                                                                           |
+| `EREAD`        | What an extension reads exists but could not be read.                                                               |
 
 A bare `diarie` (or `diarie --help`) is help on stdout with exit 0 — you asked for orientation, so
 orientation is the answer in every mode. A **flag standing where a command belongs** is not that:
@@ -318,7 +320,7 @@ orientation is the answer in every mode. A **flag standing where a command belon
 silently discarded. `git --short status` refuses for the same reason.
 
 `ready --strict` exits 2 if the store is unsound: the loader rejected a field, a whole **file** went
-unread, a row survived but could not be made sense of, a source covered only part of its input, or
+unread, a row survived but could not be made sense of, an extension covered only part of its input, or
 validation found an error, such as a dangling dep or a cycle. A queue that is empty because
 everything is claimed is fine. Use it in a hook or CI step that must not
 proceed on a store it cannot trust.
@@ -405,36 +407,34 @@ called.
 
 ## Choosing the project root
 
-When no `--source` is selected, read commands resolve the project root in this order:
+Read commands resolve the project root in this order:
 
 1. explicit `--root <dir>`;
 2. `DIARIUM_ROOT`;
 3. upward search from the current directory.
 
-The search takes the nearest **store**. A `ROADMAP.md` found on the way does not hide a store above
+The search takes the nearest **store** or `diarie.config.json`. A `ROADMAP.md` found on the way does not hide a store above
 it, because packages inside a project often have one. If the store's own directory has a
 `ROADMAP.md`, that is read too. `diarie how` names a roadmap the search went past.
 
-A git repository is a boundary for roadmaps. If the repository has a `ROADMAP.md` and no store, the
-roadmap is used and a store outside the repository is not. A `ROADMAP.md` outside the repository is
+A git repository is a boundary for roadmaps and configs. If the repository has a `ROADMAP.md` and no store, the
+roadmap is used and a store outside the repository is not. A `ROADMAP.md` or config outside the repository is
 never used. Without any store, the nearest `ROADMAP.md` wins.
 
-With explicit sources, Diarium-containing selections consult `DIARIUM_ROOT` before using cwd.
-Markdown-only and Liggare-only selections do not consult a Diarium environment hint; use `--root`
-to target another project. Explicit sources do not perform upward search.
+With `--only` or a file, `DIARIUM_ROOT` is only consulted if `diarium` is among what you name. There is no
+search for a file that you name: it is relative to `--root`, or else to the current directory.
+Such a file can be outside the project.
 
-An explicit `--root` wins without consulting `TASKS_ROOT`. Without an explicit root, selections
-that include Diarium and the default no-`--source` discovery path treat `TASKS_ROOT` as a retired
-spelling and produce `EUSAGE`. Markdown-only and Liggare-only selections do not consult either
-Diarium root variable. If both environment names are present with different values on a path that
-consults them, Diarie refuses instead of silently reading one of two projects.
+An explicit `--root` wins without consulting `TASKS_ROOT`. Otherwise, wherever `DIARIUM_ROOT` is
+consulted, `TASKS_ROOT` is a retired spelling and produces `EUSAGE`. If both are present with
+different values, Diarie refuses instead of silently reading one of two projects.
 
 An empty `--root ''` is `EUSAGE`. Empty `DIARIUM_ROOT` and `TASKS_ROOT` values are treated as unset,
 so they retain discovered-root plugin protection rather than becoming an explicit bypass. The same
 non-empty `--root` rule applies to `init` and `migrate` before either command can write.
 
 An explicitly selected root may intentionally be inside `CLAUDE_PLUGIN_ROOT`. Automatic upward
-discovery, including `--source diarium` without an explicit root, refuses a plugin's own committed
+discovery, including `--only diarium` without an explicit root, refuses a plugin's own committed
 store with `EPLUGINSTORE`.
 
 `diarie migrate` deliberately does not join this reader precedence: it ignores the environment
@@ -470,21 +470,21 @@ one. Prefix a name with a dot to keep something there and have it ignored.
 
 ## Library
 
-`diarie` is a library with a bin. Project-level readers compose Markdown and extension sources while
+`diarie` is a library with a bin. Project-level readers compose Markdown, YAML and other extensions while
 the published pure functions retain the incoming core task semantics:
 
 ```js
 import { computeReady, computeStats, howProject, lintProject, loadProject } from 'diarie'
 
-const project = await loadProject({ root: '/path/to/project', sources: ['ROADMAP.md', 'diarium'] })
+const project = await loadProject({ root: '/path/to/project' })
 const { ready, blocked, needsAttention, candidates } = computeReady(project)
 const stats = computeStats(project)
-const explanation = await howProject({ root: project.root, sources: project.sources })
-const validation = await lintProject({ root: project.root, sources: project.sources })
+const explanation = await howProject({ root: project.root })
+const validation = await lintProject({ root: project.root })
 ```
 
 The Diarium-specific `loadTasks()` and `loadTasksWithWarnings()` exports read a resolved YAML project
-root. Source-neutral enums and readiness vocabulary come from `diarie/schema`.
+root. Shared enums and readiness vocabulary come from `diarie/schema`.
 
 `needsAttention` is the third partition, and it matters: a row whose _required_ fields are malformed is
 **broken**, not merely non-workable. It is never silently dropped — dropping a bad row hides it from the

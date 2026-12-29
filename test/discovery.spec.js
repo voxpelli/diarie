@@ -134,7 +134,7 @@ describe('which project a plain command reads', () => {
       for (const cwd of [plugin, join(plugin, 'skills')]) {
         assert.deepEqual(runInPlugin(plugin, cwd, 'ready'), { status: 1, code: 'EPLUGINSTORE' });
       }
-      assert.deepEqual(runInPlugin(plugin, plugin, 'ready', '--source', 'ROADMAP.md'), { status: 1, code: 'EPLUGINSTORE' });
+      assert.deepEqual(runInPlugin(plugin, plugin, 'ready', 'ROADMAP.md'), { status: 1, code: 'EPLUGINSTORE' });
       assert.equal(runInPlugin(plugin, plugin, 'ready', '--root', plugin).status, 0);
     }
     const mine = tree(t, { mine: ['roadmap', 'git'] });
@@ -151,9 +151,9 @@ describe('which project a plain command reads', () => {
 
   it('`how` does not describe a store that is not there', t => {
     const base = tree(t, { a: ['roadmap'], b: ['store'] });
-    const missing = run(join(base, 'a'), 'how', '--source', 'diarium', '--json');
+    const missing = run(join(base, 'a'), 'how', '--only', 'diarium', '--json');
     assert.equal(missing.status, 1);
     assert.equal(JSON.parse(missing.stdout).code, 'ENOSTORE');
-    assert.equal(run(join(base, 'b'), 'how', '--source', 'diarium').status, 0);
+    assert.equal(run(join(base, 'b'), 'how', '--only', 'diarium').status, 0);
   });
 });

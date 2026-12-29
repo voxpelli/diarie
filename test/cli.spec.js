@@ -474,7 +474,7 @@ describe('the CLI must never serve a PLUGIN\'s own backlog to a consumer', () =>
 
   it('an explicit source cannot bypass plugin-store protection', (t) => {
     const plugin = fakePlugin(t);
-    const { code, out } = run(READY, ['--json', '--source', 'diarium'], '', {
+    const { code, out } = run(READY, ['--json', '--only', 'diarium'], '', {
       extraEnv: { CLAUDE_PLUGIN_ROOT: plugin },
       cwd: plugin,
     });
@@ -486,7 +486,7 @@ describe('the CLI must never serve a PLUGIN\'s own backlog to a consumer', () =>
   it('an explicit --root may intentionally select the plugin store', (t) => {
     const plugin = fakePlugin(t);
     const { code, out } = run(READY, [
-      '--json', '--root', plugin, '--source', 'diarium',
+      '--json', '--root', plugin, '--only', 'diarium',
     ], '', {
       extraEnv: { CLAUDE_PLUGIN_ROOT: plugin },
       cwd: plugin,
@@ -498,7 +498,7 @@ describe('the CLI must never serve a PLUGIN\'s own backlog to a consumer', () =>
 
   it('an explicit DIARIUM_ROOT may intentionally select the plugin store', (t) => {
     const plugin = fakePlugin(t);
-    const { code, out } = run(READY, ['--json', '--source', 'diarium'], plugin, {
+    const { code, out } = run(READY, ['--json', '--only', 'diarium'], plugin, {
       extraEnv: { CLAUDE_PLUGIN_ROOT: plugin },
       cwd: plugin,
     });
@@ -1579,12 +1579,12 @@ describe('every error code, through the real CLI boundary', () => {
     {
       code: 'ENOSOURCE',
       why: 'missing Markdown',
-      run: () => run(READY, ['--source', 'missing.md', '--json'], ''),
+      run: () => run(READY, ['missing.md', '--json'], ''),
     },
     {
       code: 'EREAD',
       why: 'directory as input',
-      run: () => run(READY, ['--source', '.', '--json'], ''),
+      run: () => run(READY, ['.', '--json'], ''),
     },
     {
       code: 'ECONFIG',
@@ -1843,7 +1843,7 @@ describe('DIARIUM_ROOT (renamed from TASKS_ROOT)', () => {
       'tasks:\n  - id: T-1\n    title: mine\n    status: pending\n    type: task\n');
     const stale = tmpDir(t, 'diarie-env-explicit-stale-');
     const { code, out } = run(READY, [
-      '--json', '--root', mine, '--source', 'diarium',
+      '--json', '--root', mine, '--only', 'diarium',
     ], '', { extraEnv: { TASKS_ROOT: stale } });
 
     assert.equal(code, 0);
@@ -1886,12 +1886,12 @@ describe('every store and CLI error code, through the real CLI boundary', () => 
     {
       code: 'ENOSOURCE',
       why: 'missing Markdown',
-      run: () => run(READY, ['--source', 'missing.md', '--json'], ''),
+      run: () => run(READY, ['missing.md', '--json'], ''),
     },
     {
       code: 'EREAD',
       why: 'directory as input',
-      run: () => run(READY, ['--source', '.', '--json'], ''),
+      run: () => run(READY, ['.', '--json'], ''),
     },
     {
       code: 'ECONFIG',
@@ -2005,11 +2005,22 @@ describe('A POSITIONAL IS NEVER DISCARDED IN SILENCE', () => {
   //
   // QUANTIFIED OVER THE COMMAND VOCABULARY, not written per command, for the reason the
   // error-code table above gives: a rule needs a test that quantifies over inputs. `migrate`
-  // is the one legitimate positional-taker (its positional is the export file), so it is
-  // covered by its own case below rather than exempted silently — an exemption nobody can
-  // see is how the next command inherits the bug.
+  // takes an export file, so it is covered by its own case below. The readers take Markdown
+  // files, and refuse a word that is not one, which covers `ready pending` all the same.
 
-  const POSITIONAL_REFUSERS = COMMAND_NAMES.filter(name => name !== 'migrate');
+  const FILE_READERS = ['how', 'ready', 'reconcile', 'stats', 'validate'];
+  const POSITIONAL_REFUSERS = COMMAND_NAMES.filter(name => name !== 'migrate' && !FILE_READERS.includes(name));
+
+  for (const sub of FILE_READERS) {
+    it(`\`${sub} pending\` is refused, since there is no such file`, () => {
+      for (const args of [['pending'], ['pending', '--json']]) {
+        const { both, code } = run([sub], args, FIXTURES);
+        assert.equal(code, 1, `${sub} accepted a word and exited ${code}`);
+        assert.match(both, /There is no file pending\. To use the extension, write --extension pending or --only pending/);
+        if (args.length > 1) assert.equal(JSON.parse(both).code, 'ENOSOURCE');
+      }
+    });
+  }
 
   for (const sub of POSITIONAL_REFUSERS) {
     it(`\`${sub} bogus\` is refused, not silently accepted`, () => {
@@ -2033,18 +2044,18 @@ describe('A POSITIONAL IS NEVER DISCARDED IN SILENCE', () => {
   it('the refusal reaches a --json consumer as EUSAGE on STDOUT', () => {
     // The machine half, asserted once rather than per command: the loop above proves the
     // refusal happens, this proves it is legible to the caller that cannot read prose.
-    const { code, out } = run(['ready'], ['bogus', '--json'], FIXTURES);
+    const { code, out } = run(['init'], ['bogus', '--json'], FIXTURES);
 
     assert.equal(code, 1);
     assert.equal(JSON.parse(out).code, 'EUSAGE');
   });
 
-  it('every command is either a refuser or the one documented positional-taker', () => {
+  it('every command is a refuser or a documented positional-taker', () => {
     // The point of the split. A command added later joins POSITIONAL_REFUSERS automatically
     // and fails until it passes `allowPositionals: false` — which is what stops the flag from
     // being a convention four call sites happen to follow today.
     assert.deepEqual(
-      [...POSITIONAL_REFUSERS, 'migrate'].toSorted(),
+      [...POSITIONAL_REFUSERS, ...FILE_READERS, 'migrate'].toSorted(),
       [...COMMAND_NAMES].toSorted(),
       'a command is neither refusing positionals nor declared as taking one'
     );

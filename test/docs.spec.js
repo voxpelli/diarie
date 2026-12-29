@@ -62,10 +62,10 @@ describe('public documentation stays aligned with the merged contract', () => {
     assert.doesNotMatch(agents, /lib\/store\/|lib\/migrate\/|`TRACKER_DIR`/);
     assert.match(agents, /CLAUDE_PLUGIN_ROOT/);
     assert.match(contributing, /Markdown roadmaps/);
-    assert.match(contributing, /extension sources/);
+    assert.match(contributing, /installed extensions/);
   });
 
-  it('keeps package and design descriptions multi-source and database-honest', async () => {
+  it('keeps package and design descriptions complete and database-honest', async () => {
     const [pkg, design, readme, contributing, product, vision] = await Promise.all([
       read('package.json'),
       read('brand/DESIGN.md'),
@@ -103,20 +103,20 @@ describe('public documentation stays aligned with the merged contract', () => {
     }
   });
 
-  it('keeps vision and extension experiments source-agnostic and explicit about scope', async () => {
+  it('keeps vision and extension experiments tracker-agnostic and explicit about scope', async () => {
     const [vision, experiments, contract] = await Promise.all([
       read('VISION.md'),
       read('lib/extensions/EXPERIMENTS.md'),
       read('lib/extensions/CONTRACT.md'),
     ]);
 
-    assert.match(vision, /Sources add evidence, not invented truth/);
+    assert.match(vision, /Extensions add evidence, not invented truth/);
     assert.match(vision, /init` and `migrate` are explicit, bounded bootstrap exceptions/);
     assert.match(vision, /routine CLI use reading them/);
     assert.match(experiments, /# Extension contract experiments/);
     assert.match(experiments, /normative protocol.*CONTRACT\.md/);
     assert.match(experiments, /outside protocol 1/);
-    assert.match(contract, /External source packages implement `SourcePlugin`/);
+    assert.match(contract, /implements `ExtensionPlugin`/);
     assert.match(contract, /never become graph nodes by themselves/);
     assert.match(contract, /partial[^.]*require a reason/);
   });

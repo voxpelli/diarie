@@ -1,5 +1,5 @@
-import type { SourcePlugin } from 'diarie/extensions';
+import type { ExtensionPlugin } from 'diarie/extensions';
 
-declare const github: SourcePlugin;
+declare const github: ExtensionPlugin & Required<Pick<ExtensionPlugin, 'readSnapshot'>>;
 
 export default github;

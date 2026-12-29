@@ -12,7 +12,7 @@ import {
   mkdirSync, mkdtempSync, rmSync, writeFileSync,
 } from 'node:fs';
 
-import { extensionPackage, isPackageSource } from '../../lib/extensions-packages.js';
+import { extensionPackage } from '../../lib/extensions-packages.js';
 
 /** @import { TestContext } from 'node:test' */
 
@@ -65,66 +65,55 @@ test('a name stands for one package, and never for a path', () => {
   ]) assert.equal(extensionPackage(name), undefined, JSON.stringify(name));
 });
 
-test('a source that could name an extension does, and anything else is a file', () => {
-  for (const source of ['foo', 'liggare', 'diarie-foo', '@me', '@me/diarie', '@me/diarie-foo', '@me/foo']) assert.equal(isPackageSource(source), true, source);
-  for (const source of ['./foo', '../foo', '/foo', 'docs/foo', 'TODO', 'notes.md', 'ROADMAP.md', 'diarie-notes.md', './diarie-foo', 'docs/diarie-foo', './@me', '@', '@me/foo.md', '@me/foo/bar', '@me.md']) {
-    assert.equal(isPackageSource(source), false, source);
-  }
-});
-
 test('the CLI loads an extension that Diarie has never heard of', t => {
   const root = project(t);
   install(root, 'diarie-foo');
   install(root, '@acme/diarie', { name: '@acme' });
   assert.deepEqual(ready(root, '--extension', 'foo').messages, ['from diarie-foo']);
-  assert.deepEqual(ready(root, '--extension', 'foo', '--extension', 'diarie-foo').messages, ['from diarie-foo']);
-  assert.deepEqual(ready(root, '--extension', '@acme', '--extension', '@acme/diarie').messages, ['from @acme/diarie']);
+  for (const name of ['@acme', '@acme/diarie']) assert.deepEqual(ready(root, '--extension', name).messages, ['from @acme/diarie'], name);
   install(root, '@acme/other');
   assert.deepEqual(ready(root, '--extension', '@acme/other').messages, ['from @acme/other']);
 });
 
-test('two names for one source are a repeat', t => {
+test('two names for one extension are a repeat within a list, and one extension across lists', t => {
   const root = project(t);
-  for (const names of [['@me', '@me/diarie'], ['liggare', 'diarie-liggare'], ['foo', 'diarie-foo']]) {
-    const { code, error } = ready(root, ...names.flatMap(name => ['--source', name]));
-    assert.deepEqual([code, error], ['EUSAGE', 'Repeated source'], names.join(','));
+  for (const flag of ['--extension', '--only']) {
+    for (const names of [['@me', '@me/diarie'], ['liggare', 'diarie-liggare'], ['foo', 'diarie-foo']]) {
+      const { code, error } = ready(root, ...names.flatMap(name => [flag, name]));
+      assert.deepEqual([code, error], ['EUSAGE', `Repeated extension "${names[1]}"`], names.join(','));
+    }
+    assert.doesNotMatch(ready(root, flag, '@me', flag, '@me/foo').error ?? '', /Repeated/);
   }
-  for (const names of [['@me', '@me/foo'], ['@me', './@me'], ['foo', './foo']]) {
-    assert.notEqual(ready(root, ...names.flatMap(name => ['--source', name])).error, 'Repeated source', names.join(','));
-  }
+  install(root, 'diarie-foo');
+  writeFileSync(join(root, 'diarie.config.json'), '{"extensions":["foo","diarie-foo"]}');
+  assert.equal(ready(root).code, 'ECONFIG');
+  writeFileSync(join(root, 'diarie.config.json'), '{"extensions":["foo"]}');
+  assert.deepEqual(ready(root, '--extension', 'diarie-foo').messages, ['from diarie-foo']);
 });
 
-test('a package can be a source', t => {
+/**
+ * @param {string} name
+ * @param {string} state
+ * @returns {string} An extension that reads nothing, and says how complete that is.
+ */
+const stating = (name, state) => `export default { name: '${name}', async readSnapshot ({ root }) { return {
+    protocol: 1, provider: '${name}', scope: root, facts: [], diagnostics: [],
+    coverage: [{ scope: root, claim: 'all', ${state} }],
+  }; } };`;
+
+test('a package can state tasks', t => {
   const root = project(t);
-  install(root, 'diarie-foo', {
-    body: `export default { name: 'foo', async readSnapshot ({ root }) { return {
-      protocol: 1, provider: 'foo', scope: root, facts: [], diagnostics: [],
-      coverage: [{ scope: root, claim: 'all', state: 'unknown', reason: 'a fixture' }],
-    }; } };`,
-  });
-  const result = ready(root, '--source', 'diarie-foo', '--strict');
-  assert.equal(result.status, 2);
-
-  install(root, '@acme/diarie', {
-    body: `export default { name: '@acme', async readSnapshot ({ root }) { return {
-      protocol: 1, provider: '@acme', scope: root, facts: [], diagnostics: [],
-      coverage: [{ scope: root, claim: 'all', state: 'complete' }],
-    }; } };`,
-  });
-  for (const name of ['@acme', '@acme/diarie']) assert.equal(ready(root, '--source', name, '--strict').status, 0, name);
-  assert.match(ready(root, '--source', '@gone').error ?? '', /npm install --save-dev @gone\/diarie\. If you meant a file, write \.\/@gone$/);
-  mkdirSync(join(root, '@acme'));
-  writeFileSync(join(root, '@acme', 'ROADMAP.md'), '- [ ] In a directory\n');
-  assert.equal(ready(root, '--source', './@acme/ROADMAP.md', '--strict').status, 0);
-
-  assert.equal(ready(root, '--source', 'foo', '--strict').status, 2, 'the same package');
-  writeFileSync(join(root, 'gone'), '- [ ] In a file without an extension\n');
-  assert.equal(ready(root, '--source', './gone', '--strict').status, 0);
-  assert.match(ready(root, '--source', 'gone').error ?? '', /diarie-gone is not installed.*write \.\/gone$/);
-
-  const missing = ready(root, '--source', 'diarie-gone');
-  assert.equal(missing.code, 'ECONFIG');
-  assert.match(missing.error ?? '', /npm install --save-dev diarie-gone/);
+  install(root, 'diarie-foo', { body: stating('foo', "state: 'unknown', reason: 'a fixture'") });
+  install(root, '@acme/diarie', { body: stating('@acme', "state: 'complete'") });
+  assert.equal(ready(root, '--only', 'diarie-foo', '--strict').status, 2);
+  assert.equal(ready(root, '--extension', 'foo', '--strict').status, 2, 'the same package');
+  for (const name of ['@acme', '@acme/diarie']) assert.equal(ready(root, '--only', name, '--strict').status, 0, name);
+  for (const flag of ['--extension', '--only']) {
+    assert.match(ready(root, flag, '@gone').error ?? '', /npm install --save-dev @gone\/diarie$/);
+    const missing = ready(root, flag, 'diarie-gone');
+    assert.equal(missing.code, 'ECONFIG');
+    assert.match(missing.error ?? '', /npm install --save-dev diarie-gone$/);
+  }
 });
 
 test('a monorepo package finds what is installed at the repository root', t => {

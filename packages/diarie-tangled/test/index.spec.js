@@ -93,12 +93,12 @@ function answer (t, tickets, location = HOME) {
  * @returns {Promise<Snapshot>}
  */
 function read (root) {
-  return tangled.readSnapshot({ root, source: 'diarie-tangled' });
+  return tangled.readSnapshot({ root });
 }
 
 test('keeps to the extension contract', async t => {
   answer(t, [ticket('1')]);
-  assert.deepEqual(await checkExtension(tangled, { root: checkout(t), source: 'diarie-tangled' }), []);
+  assert.deepEqual(await checkExtension(tangled, { root: checkout(t) }), []);
 });
 
 test('open issues are tasks, and nothing else is', async t => {

@@ -1,40 +1,31 @@
-import type { Coverage, HowDescription, SourcePlugin } from 'diarie/extensions';
+import type { ExtensionPlugin } from 'diarie/extensions';
 
-export type DueRequest = {
-  name: 'due_todos'
+export type ListRequest = {
+  name: 'list_todos'
   arguments: {
     limit: number
     offset: number
   }
 };
 
-export type Reminder = {
+/** A comment in the code that Liggare has on file. */
+export type Entry = {
   id: number
   title: string
   term: string
   condition: string | null
+  isDue: boolean
   source: {
     file: string
     line: number
   }
 };
 
-export declare function readDue (
-  client: { callTool: (request: DueRequest) => Promise<unknown> },
-): Promise<Reminder[]>;
+export declare function readEntries (
+  client: { callTool: (request: ListRequest) => Promise<unknown> },
+): Promise<{ entries: Entry[], coverage: 'complete' | 'partial' }>;
 
-export declare function readDueResult (
-  client: { callTool: (request: DueRequest) => Promise<unknown> },
-): Promise<{ reminders: Reminder[], coverage: 'complete' | 'partial' }>;
-
-/** Both a source and a contributor, so its methods ask only for what both are given. */
-declare const liggare: Omit<SourcePlugin, 'how'> & {
-  how(context: { root: string }): HowDescription
-  contribute(context: {
-    root: string
-    version?: string | undefined
-    signal?: AbortSignal | undefined
-  }): Promise<{ due: Reminder[], coverage: Coverage[] }>
-};
+/** Has both `readSnapshot()` and `contribute()`. */
+declare const liggare: ExtensionPlugin & Required<Pick<ExtensionPlugin, 'readSnapshot' | 'contribute'>>;
 
 export default liggare;

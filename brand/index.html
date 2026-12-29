@@ -21,7 +21,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>diarie — a task tracker you cannot be trapped by</title>
-<meta name="description" content="Read Markdown roadmaps and YAML task graphs from plain files. No Diarie-owned daemon or database, and no git hooks. The CLI reads the project sources you own.">
+<meta name="description" content="Read Markdown roadmaps and YAML task graphs from plain files. No Diarie-owned daemon or database, and no git hooks. The CLI reads the project files you own.">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#171126">
 <meta property="og:type" content="website">
@@ -484,7 +484,7 @@ footer .fine a{padding:.45rem .1rem}
     <h1 class="rise">diarie</h1>
     <p class="tagline rise">A task tracker you cannot be <em>trapped</em> by.</p>
     <p class="sub rise">Use the Markdown roadmap you already have, or add an explicit YAML
-    task graph. The CLI reads the project sources you own. Uninstall it — and the files are still there.</p>
+    task graph. The CLI reads the project files you own. Uninstall it — and the files are still there.</p>
     <div class="install">
       <span class="p" aria-hidden="true">$</span>
       <code>npm install --save-dev diarie</code>
@@ -669,7 +669,6 @@ footer .fine a{padding:.45rem .1rem}
 
 <span class="k">const</span> project = <span class="k">await</span> loadProject({
   root: <span class="g">'/path/to/project'</span>,
-  sources: [<span class="g">'ROADMAP.md'</span>, <span class="g">'diarium'</span>],
 })
 <span class="k">const</span> { ready, blocked, needsAttention, candidates } = computeReady(project)</pre>
       </div>

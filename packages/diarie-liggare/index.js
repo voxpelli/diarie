@@ -1,5 +1,7 @@
 import { stat } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
+import {
+  dirname, isAbsolute, relative, resolve, sep,
+} from 'node:path';
 
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
@@ -7,11 +9,11 @@ import { isErrorWithCode } from '@voxpelli/typed-utils';
 import { nativeId, providerId } from 'diarie/extensions';
 import { z } from 'zod';
 
-/** @import { ContributorPlugin, Coverage, Snapshot, SourcePlugin } from 'diarie/extensions' */
+/** @import { Coverage, ExtensionPlugin, Snapshot } from 'diarie/extensions' */
 
-/** @typedef {{id:number,title:string,term:string,condition:string|null,source:{file:string,line:number}}} Reminder */
+/** @typedef {{id:number,title:string,term:string,condition:string|null,isDue:boolean,source:{file:string,line:number}}} Entry */
 
-const duePage = z.object({
+const page = z.object({
   total: z.int().nonnegative(),
   returned: z.int().nonnegative(),
   truncated: z.boolean(),
@@ -20,73 +22,78 @@ const duePage = z.object({
     todo_id: z.int().positive(),
     file_path: z.string().min(1),
     line: z.int().positive(),
-    term: z.string(),
+    term: z.string().min(1),
     comment: z.string(),
     condition_raw: z.string().nullable(),
-    is_expired: z.literal(1),
-    is_resolved: z.literal(0),
+    is_expired: z.union([z.literal(0), z.literal(1)]),
+    is_resolved: z.union([z.literal(0), z.literal(1)]),
   })),
 });
 
 /**
- * @param {z.infer<typeof duePage>['entries'][number]} row
- * @returns {Reminder}
+ * @param {z.infer<typeof page>['entries'][number]} row
+ * @returns {Entry}
  */
-function reminder (row) {
+function entryOf (row) {
   return {
     id: row.todo_id,
     term: row.term,
-    title: row.comment,
+    title: row.comment || row.term,
     condition: row.condition_raw,
+    isDue: row.is_expired === 1,
     source: { file: row.file_path, line: row.line },
   };
 }
 
 /**
- * @typedef {{name:'due_todos',arguments:{limit:number,offset:number}}} DueRequest
- * @param {{callTool:(request: DueRequest) => Promise<unknown>}} client
- * @returns {Promise<{reminders:Reminder[],coverage:'complete'|'partial'}>}
+ * Every comment on file that is not resolved. This is the only thing that knows how Liggare is asked.
+ *
+ * @typedef {{name:'list_todos',arguments:{limit:number,offset:number}}} ListRequest
+ * @param {{callTool:(request: ListRequest) => Promise<unknown>}} client
+ * @returns {Promise<{entries:Entry[],coverage:'complete'|'partial'}>}
  */
-export async function readDueResult (client) {
-  const due = [];
+export async function readEntries (client) {
+  /** @type {Entry[]} */
+  const entries = [];
   /** @type {Set<number>} */
   const ids = new Set();
   let total;
   let capped = false;
   do {
     const result = await client.callTool({
-      name: 'due_todos',
-      arguments: { limit: 50, offset: due.length },
+      name: 'list_todos',
+      arguments: { limit: 1000, offset: ids.size },
     });
     const envelope = z.object({ isError: z.boolean().optional(), structuredContent: z.unknown() }).parse(result);
-    if (envelope.isError) throw new Error('due_todos failed');
-    const page = duePage.parse(envelope.structuredContent);
-    if (page.entries.length !== page.returned ||
-        page.total < due.length + page.returned ||
-        page.truncated !== (due.length + page.returned < page.total) ||
-        (page.truncated && !page.returned)) {
-      throw new Error('Incomplete or invalid due_todos page');
+    if (envelope.isError) throw new Error('list_todos failed');
+    const answer = page.parse(envelope.structuredContent);
+    if (answer.entries.length !== answer.returned ||
+        answer.total < ids.size + answer.returned ||
+        answer.truncated !== (ids.size + answer.returned < answer.total) ||
+        (answer.truncated && !answer.returned)) {
+      throw new Error('Incomplete or invalid list_todos page');
     }
-    total ??= page.total;
-    capped ||= page.capped ?? false;
-    if (total !== page.total) throw new Error('Liggare result count changed during paging');
-    for (const row of page.entries) {
-      const item = reminder(row);
-      if (ids.has(item.id)) throw new Error('Repeated Liggare ID during paging');
-      ids.add(item.id);
-      due.push(item);
+    total ??= answer.total;
+    capped ||= answer.capped ?? false;
+    if (total !== answer.total) throw new Error('Liggare result count changed during paging');
+    for (const row of answer.entries) {
+      if (ids.has(row.todo_id)) throw new Error('Repeated Liggare ID during paging');
+      ids.add(row.todo_id);
+      if (!row.is_resolved) entries.push(entryOf(row));
     }
-  } while (due.length < total);
-  return { reminders: due, coverage: capped ? 'partial' : 'complete' };
+  } while (ids.size < total);
+  return { entries, coverage: capped ? 'partial' : 'complete' };
 }
 
 /**
- * @param {{callTool:(request: DueRequest) => Promise<unknown>}} client
- * @returns {Promise<Reminder[]>}
+ * A FIXME says that something is wrong now, and a TODO that is due has waited long enough. Both are
+ * work. The rest are only there to be reminded of.
+ *
+ * @param {Entry} entry
+ * @returns {boolean}
  */
-export async function readDue (client) {
-  const result = await readDueResult(client);
-  return result.reminders;
+function isWork ({ isDue, term }) {
+  return isDue || term.toUpperCase() === 'FIXME';
 }
 
 /**
@@ -98,12 +105,24 @@ function ledgerPath (root) {
 }
 
 /**
+ * The ledger has absolute paths, and Diarie shows them from the project's root.
+ *
+ * @param {string} root
+ * @param {string} file
+ * @returns {string}
+ */
+function inProject (root, file) {
+  const path = relative(root, resolve(root, file));
+  return path === '..' || path.startsWith(`..${sep}`) || isAbsolute(path) ? file : path;
+}
+
+/**
  * @typedef {{root:string,signal?:AbortSignal|undefined,version?:string|undefined}} ReadContext
  */
 
 /**
  * @param {ReadContext} context
- * @returns {Promise<{reminders:Reminder[],coverage:'complete'|'partial'}>}
+ * @returns {Promise<{entries:Entry[],coverage:'complete'|'partial'}>}
  */
 async function readLiggare ({ root, signal, version = 'unknown' }) {
   const ledger = ledgerPath(root);
@@ -124,7 +143,8 @@ async function readLiggare ({ root, signal, version = 'unknown' }) {
   signal?.addEventListener('abort', stop, { once: true });
   try {
     await client.connect(transport);
-    return await readDueResult(client);
+    const { coverage, entries } = await readEntries(client);
+    return { coverage, entries: entries.map(entry => ({ ...entry, source: { ...entry.source, file: inProject(root, entry.source.file) } })) };
   } finally {
     signal?.removeEventListener('abort', stop);
     await client.close();
@@ -138,7 +158,7 @@ async function readLiggare ({ root, signal, version = 'unknown' }) {
  */
 function coverageOf (state, root) {
   const scope = ledgerPath(root);
-  const claim = 'all due unresolved TODOs reported by the current ledger pagination';
+  const claim = 'the unresolved comments on file in the Liggare ledger';
   return [state === 'partial'
     ? { scope, claim, state, reason: 'the Liggare posting was capped before its full scope was available' }
     : { scope, claim, state }];
@@ -156,7 +176,7 @@ async function readSnapshot (context) {
       ? 'ENOSOURCE'
       : 'EREAD';
     throw Object.assign(
-      new Error(`Cannot read Liggare checklist: ${String(cause)}`, { cause }),
+      new Error(`Cannot read the Liggare ledger: ${String(cause)}`, { cause }),
       { code }
     );
   });
@@ -164,14 +184,14 @@ async function readSnapshot (context) {
     protocol: 1,
     provider: providerId('liggare'),
     scope: ledgerPath(root),
-    facts: result.reminders.map(item => ({
+    facts: result.entries.filter(item => isWork(item)).map(item => ({
       kind: /** @type {const} */ ('observation'),
       role: /** @type {const} */ ('checklist'),
       nativeId: nativeId(String(item.id)),
       payload: {
         title: item.title,
         checked: false,
-        headings: ['Due in Liggare'],
+        headings: ['Liggare', item.isDue ? 'Due' : item.term],
         links: [],
         issueRefs: [],
       },
@@ -183,18 +203,20 @@ async function readSnapshot (context) {
   };
 }
 
-/** @satisfies {SourcePlugin & ContributorPlugin} */
+/** @satisfies {ExtensionPlugin} */
 const liggare = {
   name: 'liggare',
   displayName: 'Liggare',
-  description: 'Due code TODOs from a Liggare ledger.',
+  description: 'FIXMEs and due TODOs in the code as open work, and other TODOs as reminders.',
   url: 'https://github.com/voxpelli/diarie/tree/main/packages/diarie-liggare#readme',
   how ({ root }) {
     return {
-      covers: [`Uses due, unresolved code TODOs from the existing Liggare ledger at ${ledgerPath(root)}.`],
+      covers: [
+        `Reads the unresolved comments in the existing Liggare ledger at ${ledgerPath(root)}.`,
+        'FIXMEs and TODOs that are due are open candidates. Other comments are reminders.',
+      ],
       limitations: [
-        { description: 'future or resolved TODOs, which the due view excludes.' },
-        { description: 'changes since the last ledger update. Diarie uses the read-only due view.' },
+        { description: 'changes since the last `liggare scan`. Diarie only reads the ledger.' },
       ],
     };
   },
@@ -202,13 +224,16 @@ const liggare = {
   lintSnapshot: readSnapshot,
   /**
    * @param {ReadContext} context
-   * @returns {Promise<{due: Reminder[], coverage: Coverage[]}>}
+   * @returns {Promise<{reminders: Omit<Entry, 'isDue'>[], coverage: Coverage[]}>}
    */
   async contribute (context) {
     const result = await readLiggare(context).catch(cause => {
       throw Object.assign(new Error(cause instanceof Error ? cause.message : String(cause), { cause }), { code: 'ELIGGARE' });
     });
-    return { due: result.reminders, coverage: coverageOf(result.coverage, context.root) };
+    return {
+      reminders: result.entries.filter(entry => !isWork(entry)).map(({ isDue: _, ...reminder }) => reminder),
+      coverage: coverageOf(result.coverage, context.root),
+    };
   },
 };
 

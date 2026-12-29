@@ -16,7 +16,7 @@ import { TRACKER_DIRS } from '../lib/extensions/diarium/schema.js';
 import { computeReady } from '../lib/project-compute.js';
 import { ANSWER_RE } from '../lib/schema.js';
 
-/** @import { ContributorPlugin, EvidenceObservation } from 'diarie/extensions' */
+/** @import { ExtensionPlugin, EvidenceObservation } from 'diarie/extensions' */
 
 const root = tmpdir();
 
@@ -55,7 +55,7 @@ function work (status, { checked, url, ...fields } = {}) {
 /**
  * @param {string} [id]
  * @param {Partial<Pick<EvidenceObservation, 'at'> & EvidenceObservation['payload']>} [options]
- * @returns {ContributorPlugin}
+ * @returns {ExtensionPlugin}
  */
 function witness (id = 'A', { at = { revision: 'abcdef1234567' }, ...payload } = {}) {
   /** @type {EvidenceObservation} */
@@ -98,10 +98,10 @@ test('evidence is worth checking while its task is open, until the task answers 
     /** @type {Parameters<typeof work>[1]} */
     const fields = 'answered' in options ? { answered: [...options.answered] } : options;
     const source = work(status, fields);
-    const project = await loadProject({ root, sources: [source], extensions: [witness('A', evidence)] });
+    const project = await loadProject({ root, only: [source, witness('A', evidence)] });
     assert.equal(project.contributions[0]?.error, undefined);
     assert.equal(worthChecking(project).length, expected, JSON.stringify([status, options, evidence]));
-    const without = await loadProject({ root, sources: [source], extensions: [] });
+    const without = await loadProject({ root, only: [source] });
     assert.deepEqual(computeReady(project), computeReady(without));
   }
 });
@@ -111,7 +111,7 @@ test('evidence is worth checking while its task is open, until the task answers 
  * @returns {Promise<ReturnType<typeof worthChecking>>}
  */
 async function doubtsOf (checked) {
-  return worthChecking(await loadProject({ root, sources: [work('pending', { checked })], extensions: [] }));
+  return worthChecking(await loadProject({ root, only: [work('pending', { checked })] }));
 }
 
 test('a checked item about an open task is worth checking too', async () => {
@@ -122,13 +122,13 @@ test('a checked item about an open task is worth checking too', async () => {
 });
 
 test('evidence about a task that no source declares is the extension\'s mistake', async () => {
-  const { contributions } = await loadProject({ root, sources: [work('pending')], extensions: [witness('GONE')] });
-  assert.match(contributions[0]?.error ?? '', /evidence about "n\/GONE", which no source declares/);
+  const { contributions } = await loadProject({ root, only: [work('pending'), witness('GONE')] });
+  assert.match(contributions[0]?.error ?? '', /evidence about "n\/GONE", which no extension declares/);
 });
 
 test('evidence has to say where it was looked for, above all when there is none', async () => {
   const quiet = { name: 'quiet', contribute: async () => ({ observations: [] }) };
-  const { contributions } = await loadProject({ root, sources: [work('pending')], extensions: [quiet] });
+  const { contributions } = await loadProject({ root, only: [work('pending'), quiet] });
   assert.match(contributions[0]?.error ?? '', /Evidence needs coverage/);
 });
 
@@ -137,7 +137,7 @@ test('evidence has to have a name that a task can answer', async () => {
     [{ revision: 'abcdef1' }, true], [{ revision: 'r1234' }, false], [{ revision: 'abcdef' }, false],
     [{ url: "https://example.com/it's" }, true], [{ url: 'https://example.com/a b' }, false],
   ])) {
-    const { contributions } = await loadProject({ root, sources: [work('pending')], extensions: [witness('A', { at })] });
+    const { contributions } = await loadProject({ root, only: [work('pending'), witness('A', { at })] });
     assert.equal(contributions[0]?.error === undefined, valid, JSON.stringify(at));
     assert.equal(ANSWER_RE.test(`${'url' in at ? at.url : at.revision} why`), valid || 'url' in at, 'what is allowed can be answered');
   }

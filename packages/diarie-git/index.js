@@ -4,7 +4,7 @@ import { promisify } from 'node:util';
 
 import { nativeId } from 'diarie/extensions';
 
-/** @import { ContributorPlugin, Coverage, DeclarationFact, EvidenceObservation, Fact } from 'diarie/extensions' */
+/** @import { Coverage, DeclarationFact, EvidenceObservation, ExtensionPlugin, Fact } from 'diarie/extensions' */
 
 const run = promisify(execFile);
 
@@ -240,7 +240,7 @@ function tasksByName (facts) {
   return names;
 }
 
-/** @type {ContributorPlugin} */
+/** @type {ExtensionPlugin} */
 const extension = {
   name: 'git',
   displayName: 'Git',
@@ -251,7 +251,7 @@ const extension = {
       covers: [
         'Finds commits, reachable from HEAD, that say they close, fix or complete a task that is still open.',
         'Reads "Closes <id>", "Fixes <id>" and "Completes <id>" anywhere in a commit message.',
-        'Reads "Fixes #1", "Fixes owner/repo#1" and GitHub\'s other words for it, when a source has the issues.',
+        'Reads "Fixes #1", "Fixes owner/repo#1" and GitHub\'s other words for it, when another extension has the issues.',
       ],
       limitations: [
         { description: 'whether the work is done. A commit message is a claim, so look before you close a task.' },

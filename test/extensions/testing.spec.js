@@ -14,7 +14,7 @@ import { TRACKER_DIRS } from '../../lib/extensions/diarium/schema.js';
 import helloWorld from '../../lib/extensions/hello-world/index.js';
 import roadmap from '../../lib/extensions/roadmap/index.js';
 
-/** @import { SourceContext, SourcePlugin } from 'diarie/extensions' */
+/** @import { ExtensionContext, ExtensionPlugin } from 'diarie/extensions' */
 
 const root = mkdtempSync(join(tmpdir(), 'diarie-testing-'));
 after(() => rmSync(root, { force: true, recursive: true }));
@@ -23,13 +23,13 @@ writeFileSync(join(root, 'ROADMAP.md'), '# Plan\n\n- [ ] One #1\n- [x] Two\n');
 writeFileSync(join(root, TRACKER_DIRS[0], 'tasks', 'tasks-a.yml'), 'tasks:\n  - {id: A, title: One, status: pending, type: task, deps: [B]}\n');
 
 test('the built-in extensions keep to the contract', async () => {
-  assert.deepEqual(await checkExtension(roadmap, { root, source: 'ROADMAP.md' }), []);
+  assert.deepEqual(await checkExtension(roadmap, { root }), []);
   assert.deepEqual(await checkExtension(diarium, { root }), []);
   assert.deepEqual(await checkExtension(helloWorld, { root }), []);
 });
 
 /**
- * @param {Partial<SourceContext>} context
+ * @param {Partial<ExtensionContext>} context
  * @returns {ReturnType<typeof parseSnapshot>}
  */
 function empty (context) {
@@ -39,7 +39,7 @@ function empty (context) {
   });
 }
 
-/** @type {SourcePlugin} */
+/** @type {ExtensionPlugin} */
 const good = { name: 'odd', readSnapshot: async context => empty(context) };
 
 /**
@@ -57,11 +57,10 @@ test('the check names each way to break the contract', async () => {
   assert.match(await problems({ url: 'nowhere' }), /^displayName, description or url:/);
   assert.match(await problems({ readSnapshot: async () => ({}) }), /^readSnapshot\(\):/);
   assert.match(await problems({ how: () => 'hi' }), /^how\(\):/);
-  assert.match(await problems({ detect: () => 'yes' }), /^detect\(\):/);
   assert.match(await problems({ readSnapshot: async () => empty({}) }), /does not exist/);
 
   assert.match(await problems({
-    readSnapshot: async (/** @type {SourceContext} */ context) => ({
+    readSnapshot: async (/** @type {ExtensionContext} */ context) => ({
       ...empty(context),
       facts: [{ kind: 'declaration', entity: 'task', key: { namespace: 'n', id: 'A' }, payload: {}, at: { file: 'lost.yml' } }],
     }),
@@ -69,7 +68,7 @@ test('the check names each way to break the contract', async () => {
 
   let reads = 0;
   assert.match(await problems({
-    readSnapshot: async (/** @type {SourceContext} */ context) => ({ ...empty(context), scope: String(reads++) }),
+    readSnapshot: async (/** @type {ExtensionContext} */ context) => ({ ...empty(context), scope: String(reads++) }),
   }), /two reads .* differ/);
 
   assert.match(await problems({
@@ -90,4 +89,10 @@ test('the check names each way to break the contract', async () => {
   assert.match(await problems({ contribute: async () => ({ error: 'spoofed' }) }), /^contribute\(\):/);
   assert.match(await problems({ contribute: async () => ({}), lintTasks: () => 'fine' }), /^lintTasks\(\):/);
   assert.deepEqual(await checkExtension(/** @type {any} */ ({ name: 'odd' }), { root }), ['has neither readSnapshot() nor contribute()']);
+});
+
+test('settings are parsed as they are for a project', async () => {
+  assert.deepEqual(await checkExtension(roadmap, { root, settings: { files: ['ROADMAP.md'] } }), []);
+  assert.match((await checkExtension(roadmap, { root, settings: { file: 'ROADMAP.md' } })).join('\n'), /^parseSettings\(\):/);
+  assert.match((await checkExtension(good, { root, settings: {} })).join('\n'), /takes no settings/);
 });

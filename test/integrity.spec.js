@@ -19,6 +19,7 @@ import { lintProject, loadProject } from 'diarie';
 import { parseSnapshot } from 'diarie/extensions';
 import { TRACKER_DIRS } from '../lib/extensions/diarium/schema.js';
 import { computeReady } from '../lib/project-compute.js';
+import { resolveProject } from '../lib/project.js';
 
 /** @import { TestContext } from 'node:test' */
 
@@ -185,7 +186,7 @@ test('validate sees what only shows once sources are combined', async () => {
     ]],
   ]);
   for (const [expected, sources] of cases) {
-    const options = { root: tmpdir(), sources: [...sources], extensions: [] };
+    const options = { root: tmpdir(), only: [...sources] };
     const project = await loadProject(options);
     assert.match(project.validation.errors.join('\n'), expected);
     const report = await lintProject(options);
@@ -199,14 +200,14 @@ test('a task with two parents is held back by both, and holds both back', async 
     [[...parents, declare('P2'), relate('contains', 'P2', 'C')], ['n/C']],
     [[...parents, relate('contains', 'Z', 'C')], []],
   ])) {
-    const project = await loadProject({ root: tmpdir(), sources: [source('one', [...facts])], extensions: [] });
+    const project = await loadProject({ root: tmpdir(), only: [source('one', [...facts])] });
     assert.deepEqual(computeReady(project).ready.map(({ id }) => id), expected);
   }
 });
 
 test('a task is not ready when something inside it is stated but never declared', async () => {
   const project = await loadProject({
-    root: tmpdir(), sources: [source('one', [declare('A'), relate('contains', 'A', 'Z'), declare('B')])], extensions: [],
+    root: tmpdir(), only: [source('one', [declare('A'), relate('contains', 'A', 'Z'), declare('B')])],
   });
   const { needsAttention, ready } = computeReady(project);
   assert.deepEqual(ready.map(({ id }) => id), ['n/B']);
@@ -218,7 +219,7 @@ test('a cycle inside one custom source is reported', async () => {
     declare('A'), declare('B'), declare('C'),
     relate('depends-on', 'A', 'B'), relate('depends-on', 'B', 'A'), relate('depends-on', 'C', 'A'),
   ]);
-  const options = { root: tmpdir(), sources: [cyclic], extensions: [] };
+  const options = { root: tmpdir(), only: [cyclic] };
   const project = await loadProject(options);
   assert.match(project.validation.errors.join('\n'), /graph cycle involving declaration "n\/[AB]"/);
   const report = await lintProject(options);
@@ -234,7 +235,7 @@ test('a cycle Diarium already reported is not reported twice, and does not hide 
   const alone = await lintProject({ root, extensions: [] });
   assert.equal(alone.errors.filter(error => /cycle/.test(error)).length, 1);
   const other = source('one', [declare('X'), declare('Y'), relate('depends-on', 'X', 'Y'), relate('depends-on', 'Y', 'X')]);
-  const both = await lintProject({ root, sources: ['diarium', other], extensions: [] });
+  const both = await lintProject({ root, extensions: [other] });
   assert.equal(both.errors.filter(error => /cycle/.test(error)).length, 2);
 });
 
@@ -244,13 +245,13 @@ test('a long dependency chain is not a cycle and does not exhaust the stack', as
     ...ids.map(id => declare(id)),
     ...ids.slice(1).map((id, i) => relate('depends-on', ids[i] ?? '', id)),
   ]);
-  const report = await lintProject({ root: tmpdir(), sources: [chain], extensions: [] });
+  const report = await lintProject({ root: tmpdir(), only: [chain] });
   assert.deepEqual(report.errors, []);
 });
 
 test('an offset span gives no line, rather than a wrong one', async () => {
   const project = await loadProject({
-    root: tmpdir(), sources: [source('one', ['utf8', 'utf16', 'line'].map(unit => observe(unit)))], extensions: [],
+    root: tmpdir(), only: [source('one', ['utf8', 'utf16', 'line'].map(unit => observe(unit)))],
   });
   assert.deepEqual(project.items.map(item => item.source), [{ file: 'a.md' }, { file: 'a.md' }, { file: 'a.md', line: 500 }]);
   const { checklistLines } = await import('../lib/source-links.js');
@@ -273,7 +274,7 @@ test('a path that cannot be inspected is EREAD with a JSON answer', t => {
 });
 
 test('an epic declaration is a container without also needing the label', async () => {
-  const project = await loadProject({ root: tmpdir(), sources: [source('one', [declare('E', 'epic')])], extensions: [] });
+  const project = await loadProject({ root: tmpdir(), only: [source('one', [declare('E', 'epic')])] });
   assert.deepEqual(computeReady(project).ready, []);
 });
 
@@ -283,7 +284,7 @@ test('a contribution can say it is partial, and strict listens', async t => {
   const extension = {
     name: 'capped',
     contribute: async () => ({
-      due: [],
+      reminders: [],
       coverage: [{ scope: 'ledger', claim: 'all', state: /** @type {const} */ ('partial'), reason: 'capped' }],
     }),
   };
@@ -291,7 +292,7 @@ test('a contribution can say it is partial, and strict listens', async t => {
   assert.equal(project.contributions[0]?.coverage?.[0]?.state, 'partial');
   const { contributionLines } = await import('../lib/source-links.js');
   assert.match(contributionLines(root, project.contributions).join('\n'), /Incomplete \(partial\) — ledger: capped/);
-  const work = await doTheWork({ root, extensions: /** @type {string[]} */ (/** @type {unknown} */ ([extension])), filter: undefined });
+  const work = await doTheWork({ project: await resolveProject({ root, extensions: [extension] }), filter: undefined });
   assert.equal(work.unsound, true);
 });
 
@@ -310,7 +311,7 @@ test('a missing diarie-liggare names the package to install', t => {
   for (const [args, status] of /** @type {const} */ ([
     [['ready', '--json'], 0],
     [['ready', '--json', '--extension', 'liggare'], 1],
-    [['ready', '--json', '--source', 'liggare'], 1],
+    [['ready', '--json', '--only', 'liggare'], 1],
   ])) {
     const result = spawnSync(process.execPath, ['--import', hook, cli, ...args, '--root', root], { encoding: 'utf8' });
     assert.equal(result.status, status, result.stdout + result.stderr);

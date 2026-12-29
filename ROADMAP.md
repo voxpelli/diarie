@@ -48,9 +48,10 @@ These examples support keeping open candidates distinct from verified readiness.
 ## Next — decisions to make from use
 
 * Explore [authored IDs, lifecycle state, ownership and epics](./lib/extensions/roadmap/ROADMAP.md).
-* Try the [extension contract experiments](./lib/extensions/EXPERIMENTS.md) on real mixed-source fixtures.
+* Try the [extension contract experiments](./lib/extensions/EXPERIMENTS.md) on real mixed fixtures.
 * [x] Keep protocol `FactKey` identity structured while preserving `namespace/id`
   display, and report display collisions instead of merging distinct keys.
+* [x] Have one kind of extension, with settings in the config, that states tasks, adds information or both.
 * [x] Load any installed `diarie-*` package as an extension, and check, freeze and time-limit
   what it does.
 * [ ] Find out whether [evidence from Git](./packages/diarie-git/README.md) and

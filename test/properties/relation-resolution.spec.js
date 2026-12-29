@@ -41,7 +41,7 @@ async function project (rows, edges) {
       coverage: [{ scope: 'work', claim: 'all', state: 'complete' }],
     }),
   };
-  const loaded = await loadProject({ root: tmpdir(), sources: [source], extensions: [] });
+  const loaded = await loadProject({ root: tmpdir(), only: [source] });
   return { errors: loaded.validation.errors, ready: computeReady(loaded).ready.map(task => String(task.id)) };
 }
 

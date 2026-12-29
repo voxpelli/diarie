@@ -12,7 +12,7 @@ import { parseContribution, parseSnapshot } from 'diarie/extensions';
 
 import { computeReady } from '../../lib/project-compute.js';
 
-/** @import { ContributorPlugin, Snapshot, SourcePlugin } from 'diarie/extensions' */
+/** @import { ExtensionPlugin, Snapshot } from 'diarie/extensions' */
 
 const root = tmpdir();
 const at = { file: 'work.yml', start: 1, end: 1, unit: 'line' };
@@ -40,17 +40,17 @@ function snapshot (name, overrides) {
   });
 }
 
-/** @type {SourcePlugin} */
+/** @type {ExtensionPlugin} */
 const work = { name: 'work', readSnapshot: async () => snapshot('work') };
 
 /**
  * Stands in for an extension written without types.
  *
  * @param {unknown} output
- * @returns {ContributorPlugin}
+ * @returns {ExtensionPlugin}
  */
 function returning (output) {
-  /** @type {ContributorPlugin} */
+  /** @type {ExtensionPlugin} */
   const extension = { name: 'odd', contribute: async () => ({}) };
   Reflect.set(extension, 'contribute', async () => output);
   return extension;
@@ -59,7 +59,7 @@ function returning (output) {
 test('a contributor cannot change what is ready', async () => {
   /** @type {string[]} */
   const refused = [];
-  /** @type {ContributorPlugin} */
+  /** @type {ExtensionPlugin} */
   const meddler = {
     name: 'meddler',
     async contribute ({ facts, items, tasks }) {
@@ -75,7 +75,7 @@ test('a contributor cannot change what is ready', async () => {
       return {};
     },
   };
-  const project = await loadProject({ root, sources: [work], extensions: [meddler] });
+  const project = await loadProject({ root, only: [work, meddler] });
   assert.equal(refused.length, 5);
   assert.deepEqual(computeReady(project).ready.map(({ id }) => id), ['work/A']);
   assert.equal(project.facts[0]?.kind, 'declaration');
@@ -83,10 +83,10 @@ test('a contributor cannot change what is ready', async () => {
 
 test('a contribution of the wrong shape is reported beside an intact answer', async () => {
   for (const output of [
-    undefined, 'text', [], { due: 'abc' }, { due: [{}] }, { coverage: 'x' }, { coverage: [{ state: 'great' }] },
+    undefined, 'text', [], { reminders: 'abc' }, { reminders: [{}] }, { coverage: 'x' }, { coverage: [{ state: 'great' }] },
     { messages: [1] }, { error: 'spoofed' }, { name: 'someone-else' }, { ready: ['x/EVIL'] },
   ]) {
-    const project = await loadProject({ root, sources: [work], extensions: [returning(output)] });
+    const project = await loadProject({ root, only: [work, returning(output)] });
     const [entry] = project.contributions;
     assert.equal(entry?.name, 'odd');
     assert.equal(entry?.error && 'code' in entry && entry.code, 'EEXTENSION', JSON.stringify(output));
@@ -105,7 +105,7 @@ async function codeOf (fields) {
     /** @returns {Promise<never>} */
     async contribute () { throw Object.assign(new Error('no'), fields); },
   };
-  const { contributions: [entry] } = await loadProject({ root, sources: [work], extensions: [extension] });
+  const { contributions: [entry] } = await loadProject({ root, only: [work, extension] });
   return entry?.error === undefined ? undefined : entry.code;
 }
 
@@ -130,18 +130,18 @@ test('a contributor whose check fails leaves validation incomplete, never passed
   for (const lintTasks of [boom, () => {}, () => ({ errors: 'none' })]) {
     const extension = returning({});
     Reflect.set(extension, 'lintTasks', lintTasks);
-    const report = await lintProject({ root, sources: [work], extensions: [extension] });
+    const report = await lintProject({ root, only: [work, extension] });
     assert.match(report.incomplete?.join('\n') ?? '', /^odd: its check failed/);
   }
 });
 
 test('guidance that fails is contained for a contributor and fatal for a source', async () => {
-  const report = await howProject({ root, sources: [work], extensions: [{ ...returning({}), how: boom }] });
-  assert.deepEqual(report.extensions, [{ name: 'odd', error: 'Error: boom' }]);
-  await assert.rejects(howProject({ root, sources: [{ ...work, how: boom }], extensions: [] }), { code: 'EREAD' });
+  const report = await howProject({ root, only: [work, { ...returning({}), how: boom }] });
+  assert.deepEqual(report.extensions.slice(1), [{ name: 'odd', provides: ['information'], error: 'Error: boom' }]);
+  await assert.rejects(howProject({ root, only: [{ ...work, how: boom }] }), { code: 'EREAD' });
   const junk = { ...work };
   Reflect.set(junk, 'how', () => 'hi');
-  await assert.rejects(howProject({ root, sources: [junk], extensions: [] }), { code: 'ECONFIG' });
+  await assert.rejects(howProject({ root, only: [junk] }), { code: 'ECONFIG' });
 });
 
 test('an extension that never answers is given up on, and told so', async () => {
@@ -158,27 +158,27 @@ test('an extension that never answers is given up on, and told so', async () => 
       return forever();
     },
   };
-  const project = await loadProject({ root, sources: [work], extensions: [extension], timeout: 20 });
+  const project = await loadProject({ root, only: [work, extension], timeout: 20 });
   assert.match(project.contributions[0]?.error ?? '', /no answer within 20 ms/);
   assert.equal(signals[0]?.aborted, true);
   assert.equal(computeReady(project).ready.length, 1);
 
   await assert.rejects(
-    loadProject({ root, sources: [{ name: 'slow', readSnapshot: forever }], extensions: [], timeout: 20 }),
-    { code: 'EREAD', message: /source "slow".*no answer within 20 ms/ }
+    loadProject({ root, only: [{ name: 'slow', readSnapshot: forever }], timeout: 20 }),
+    { code: 'EREAD', message: /tasks of "slow".*no answer within 20 ms/ }
   );
 });
 
 test('a source that throws is unreadable, and one that answers wrongly is misconfigured', async () => {
   await assert.rejects(
-    loadProject({ root, sources: [work, { name: 'broken', readSnapshot: async () => boom() }], extensions: [] }),
-    { code: 'EREAD', message: /Cannot read source "broken": Error: boom/ }
+    loadProject({ root, only: [work, { name: 'broken', readSnapshot: async () => boom() }] }),
+    { code: 'EREAD', message: /Cannot read the tasks of "broken": Error: boom.*--only/ }
   );
   const wrong = { ...work };
   Reflect.set(wrong, 'readSnapshot', async () => ({ ...snapshot('work'), extra: true }));
   await assert.rejects(
-    loadProject({ root, sources: [wrong], extensions: [] }),
-    { code: 'ECONFIG', message: /"work" returned an invalid answer:\n.*Unrecognized key: "extra"/ }
+    loadProject({ root, only: [wrong] }),
+    { code: 'ECONFIG', message: /"work" gave an invalid answer:\n.*Unrecognized key: "extra"/ }
   );
 });
 
@@ -215,7 +215,7 @@ test('an item about a task that does not exist is an error', async () => {
     name: 'dangling',
     readSnapshot: async () => snapshot('dangling', { facts: [checkbox('1', { about: { namespace: 'n', id: 'GONE' } })] }),
   };
-  const project = await loadProject({ root, sources: [source], extensions: [] });
+  const project = await loadProject({ root, only: [source] });
   assert.match(project.validation.errors.join('\n'), /^work\.yml:1: observation references missing declaration/);
   assert.equal(project.items[0]?.about, undefined);
 });
@@ -240,7 +240,7 @@ test('one reported error does not hide the problems a source did not report', as
       name: 'odd',
       readSnapshot: async () => snapshot('odd', { facts, diagnostics, metadata: { validatesGraph } }),
     };
-    const { errors } = await lintProject({ root, sources: [source], extensions: [] });
+    const { errors } = await lintProject({ root, only: [source] });
     return errors.length;
   };
   assert.equal(await errorsOf(false), 2);
@@ -253,7 +253,7 @@ test('only a warning with an effect reaches the answer', async () => {
     name: 'warns',
     readSnapshot: async () => snapshot('warns', { diagnostics: [{ ...warning, effect: 'omitted' }, warning] }),
   };
-  const project = await loadProject({ root, sources: [source], extensions: [] });
+  const project = await loadProject({ root, only: [source] });
   assert.equal(project.warnings.length, 1);
   assert.equal(project.validation.warnings.length, 1);
 });
@@ -261,18 +261,18 @@ test('only a warning with an effect reaches the answer', async () => {
 test('what an extension says about itself is optional, but never misleading', async () => {
   const about = { displayName: 'Odd One', description: 'Does odd things.', url: 'https://example.com/odd' };
   const odd = returning({});
-  const fine = await howProject({ root, sources: [work], extensions: [{ ...odd, ...about }] });
-  assert.deepEqual(fine.extensions, [{ name: 'odd', ...about, guidance: undefined }]);
+  const fine = await howProject({ root, only: [work, { ...odd, ...about }] });
+  assert.deepEqual(fine.extensions.slice(1), [{ name: 'odd', provides: ['information'], ...about, guidance: undefined }]);
 
   for (const wrong of [
     { displayName: '' }, { displayName: 'Odd\nSource diarium (Diarium)' }, { description: ' ' },
     { url: 'javascript:alert(1)' }, { url: 'file:///etc/passwd' }, { url: 'example.com' },
   ]) {
-    const { extensions: [entry] } = await howProject({ root, sources: [work], extensions: [{ ...odd, ...wrong }] });
+    const { extensions: [, entry] } = await howProject({ root, only: [work, { ...odd, ...wrong }] });
     assert.match(entry?.error ?? '', /^invalid answer/, JSON.stringify(wrong));
-    await assert.rejects(howProject({ root, sources: [{ ...work, ...wrong }], extensions: [] }), { code: 'ECONFIG' });
+    await assert.rejects(howProject({ root, only: [{ ...work, ...wrong }] }), { code: 'ECONFIG' });
     // It is only for show, so it takes nothing else down.
-    const project = await loadProject({ root, sources: [work], extensions: [{ ...odd, ...wrong }] });
+    const project = await loadProject({ root, only: [work, { ...odd, ...wrong }] });
     assert.equal(project.contributions[0]?.error, undefined);
   }
 });
