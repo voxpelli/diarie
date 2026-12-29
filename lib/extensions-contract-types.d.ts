@@ -15,9 +15,13 @@ declare const providerIdBrand: unique symbol;
 declare const namespaceBrand: unique symbol;
 declare const nativeIdBrand: unique symbol;
 
-export type ProviderId = string & { readonly [providerIdBrand]: true };
-export type FactNamespace = string & { readonly [namespaceBrand]: true };
-export type NativeId = string & { readonly [nativeIdBrand]: true };
+export type ProviderId<T extends string = string> = T & { readonly [providerIdBrand]: true };
+export type FactNamespace<T extends string = string> = T & { readonly [namespaceBrand]: true };
+export type NativeId<T extends string = string> = T & { readonly [nativeIdBrand]: true };
+
+export declare function providerId <T extends string> (value: T): ProviderId<T>;
+export declare function factNamespace <T extends string> (value: T): FactNamespace<T>;
+export declare function nativeId <T extends string> (value: T): NativeId<T>;
 
 export interface FactKey {
   namespace: FactNamespace

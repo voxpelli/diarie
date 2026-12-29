@@ -33,9 +33,10 @@ import {
   after, before, describe, it,
 } from 'node:test';
 
+import { isObject, isStringArray } from '@voxpelli/typed-utils';
 import { load } from 'js-yaml';
 
-import { isStatus, isTaskType } from '../lib/schema.js';
+import { isPriority, isStatus, isTaskType } from '../lib/schema.js';
 import {
   CONSUMED_BD_FIELDS, parseBdExport, projectRecords, STATUS_MAP, TYPE_MAP,
 } from '../lib/extensions/diarium/migrate/bd-map.js';
@@ -179,7 +180,7 @@ describe('projectRecords (the read-only spike — @planned)', () => {
     // `BdIssue` under exactOptionalPropertyTypes, and an absent key is the honest input anyway.
     const { loss, tasks } = projectRecords([{ id: 'p-1', title: 't', status: 'open', issue_type: 'task' }]);
     assert.equal(tasks[0]?.priority, 'medium');
-    const reported = /** @type {{ priorityDefaultedIds: Array<{ id: string }> }} */ (loss).priorityDefaultedIds;
+    const reported = loss.priorityDefaultedIds;
     assert.ok(reported.some(({ id }) => id === 'p-1'));
   });
 });
@@ -642,9 +643,33 @@ function migrateOne (t, issue, args = [], viaCli = false) {
  */
 function rowsIn (dir) {
   const doc = load(readFileSync(join(dir, 'diarium', 'tasks', 'tasks-backlog.yml'), 'utf8'));
-  return /** @type {TaskRow[]} */ (
-    /** @type {{tasks: unknown}} */ (doc).tasks
-  );
+  assert.ok(isObject(doc));
+  assert.ok(Array.isArray(doc['tasks']));
+  assert.ok(doc['tasks'].every(row => isTaskRow(row)));
+  return doc['tasks'];
+}
+
+/**
+ * @param {unknown} value
+ * @returns {value is TaskRow}
+ */
+function isTaskRow (value) {
+  if (!isObject(value) ||
+      typeof value['id'] !== 'string' ||
+      typeof value['status'] !== 'string' ||
+      !isStatus(value['status'])) {
+    return false;
+  }
+
+  for (const key of ['title', 'parent', 'agent', 'updated', 'description']) {
+    if (value[key] !== undefined && typeof value[key] !== 'string') return false;
+  }
+  for (const key of ['deps', 'labels', 'acceptance_criteria']) {
+    if (value[key] !== undefined && !isStringArray(value[key])) return false;
+  }
+  if (value['priority'] !== undefined && !isPriority(value['priority'])) return false;
+  if (value['type'] !== undefined && !isTaskType(value['type'])) return false;
+  return true;
 }
 
 describe('the field census (transparency: nothing is discarded quietly)', () => {
@@ -1098,11 +1123,13 @@ describe('a numeric bd id (the parse boundary)', () => {
     assert.equal(JSON.stringify(r?.id), 'null');
   });
 
-  for (const [label, json, check] of /** @type {[string, string, (v: unknown) => boolean][]} */ ([
+  /** @type {[string, string, (v: unknown) => boolean][]} */
+  const cases = [
     ['a boolean', '{"_type":"issue","id":true}', v => v === true],
     ['an object', '{"_type":"issue","id":{"a":1}}', v => typeof v === 'object' && v !== null && !Array.isArray(v)],
     ['an array', '{"_type":"issue","id":["x"]}', v => Array.isArray(v)],
-  ])) {
+  ];
+  for (const [label, json, check] of cases) {
     it(`passes ${label} id through UNCHANGED — refusing is the refusal's job, not the boundary's`, () => {
       // Deliberate, and it stays correct after the refusal exists. The boundary's contract is
       // "coerce numbers, launder nothing else"; turning `true` into `'true'` here would invent an
@@ -1163,15 +1190,19 @@ describe('a numeric bd id (the parse boundary)', () => {
 /**
  * A bd record whose id is whatever you hand it — including shapes `BdIssue` forbids.
  *
- * The cast is the point: `BdIssue.id` is typed `string`, which is exactly the promise that was
- * never checked at runtime, so the cases below cannot be written without stepping around it.
+ * JSON is passed through the real parse boundary so the malformed id has the same
+ * representation as an external bd export.
  *
  * @param {unknown} id
  * @returns {BdIssue}
  */
-const withId = (id) => /** @type {BdIssue} */ (
-  /** @type {unknown} */ ({ id, title: 't', status: 'open', issue_type: 'task', priority: 2 })
-);
+const withId = (id) => {
+  const [issue] = parseBdExport(`${JSON.stringify({
+    _type: 'issue', id, title: 't', status: 'open', issue_type: 'task', priority: 2,
+  })}\n`);
+  assert.ok(issue);
+  return issue;
+};
 
 /**
  * The same, as a `decision` — which routes to `decisions/<id>.md`, where the id becomes a
@@ -1197,11 +1228,13 @@ describe('a bd id that is not a usable id is REFUSED, not written', () => {
   // `id: true` is the one that matters: every gate in the product called that store fine.
   const liveIds = new Set(['p-1']);
 
-  for (const [label, id] of /** @type {[string, unknown][]} */ ([
+  /** @type {[string, unknown][]} */
+  const malformedIds = [
     ['a boolean', true],
     ['an object', { a: 1 }],
     ['an array', ['x']],
-  ])) {
+  ];
+  for (const [label, id] of malformedIds) {
     it(`${label} id is refused rather than reaching a task row`, () => {
       assert.throws(() => projectLive(withId(id), liveIds, []), /unusable id/);
     });
@@ -1224,10 +1257,14 @@ describe('a bd id that is not a usable id is REFUSED, not written', () => {
   it('a non-string `depends_on_id` is a MALFORMED edge, not a liveness claim', () => {
     /** @type {string[]} */
     const dropped = [];
+    const [malformed] = parseBdExport(`${JSON.stringify({
+      ...withId('p-1'),
+      _type: 'issue',
+      dependencies: [{ depends_on_id: { a: 1 }, type: 'blocks' }],
+    })}\n`);
+    assert.ok(malformed);
     const t = projectLive(
-      /** @type {BdIssue} */ (/** @type {unknown} */ ({
-        ...withId('p-1'), dependencies: [{ depends_on_id: { a: 1 }, type: 'blocks' }],
-      })),
+      malformed,
       liveIds,
       dropped
     );

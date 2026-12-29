@@ -49,6 +49,8 @@ These examples support keeping open candidates distinct from verified readiness.
 
 * Explore [authored IDs, lifecycle state, ownership and epics](./lib/extensions/roadmap/ROADMAP.md).
 * Try the [extension contract experiments](./lib/extensions/EXPERIMENTS.md) on real mixed-source fixtures.
+* [x] Keep protocol `FactKey` identity structured while preserving `namespace/id`
+  display, and report display collisions instead of merging distinct keys.
 * [ ] Decide whether init and migrate still need a separate YAML store.
 * [ ] Test whether related notes from md-wiki-vec help explain work.
 * [x] Explain the active setup and cite Markdown coverage gaps with `diarie how`.

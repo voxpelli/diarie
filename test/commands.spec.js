@@ -31,6 +31,7 @@ import { fileURLToPath } from 'node:url';
 import {
   existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync,
 } from 'node:fs';
+import { isErrorWithCode } from '@voxpelli/typed-utils';
 
 import { doTheWork as readyWork } from '../lib/commands/ready.js';
 import { doTheWork as statsWork } from '../lib/commands/stats.js';
@@ -264,7 +265,10 @@ describe('init — initStore', () => {
 
     assert.equal(fulfilled.length, 1);
     assert.equal(rejected.length, 1);
-    assert.equal(/** @type {PromiseRejectedResult} */ (rejected[0]).reason.code, 'EEXIST');
+    const [rejection] = rejected;
+    assert.ok(rejection);
+    assert.ok(isErrorWithCode(rejection.reason));
+    assert.equal(rejection.reason.code, 'EEXIST');
     const files = readdirSync(join(root, 'diarium', 'tasks'));
     assert.equal(files.length, 1);
   });
@@ -282,7 +286,10 @@ describe('init — initStore', () => {
 
     assert.equal(fulfilled.length, 1);
     assert.equal(rejected.length, 1);
-    assert.equal(/** @type {PromiseRejectedResult} */ (rejected[0]).reason.code, 'EEXIST');
+    const [rejection] = rejected;
+    assert.ok(rejection);
+    assert.ok(isErrorWithCode(rejection.reason));
+    assert.equal(rejection.reason.code, 'EEXIST');
     assert.notEqual(
       existsSync(join(root, 'diarium')) && existsSync(join(root, '.diarium')),
       true,

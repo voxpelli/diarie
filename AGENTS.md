@@ -36,6 +36,16 @@ contribution workflow and [ROADMAP.md](./ROADMAP.md) for current plans.
 * Use ESM and JSDoc types. Follow the repository ESLint configuration and
   narrow `unknown` with type guards. Put Node tests in `test/**/*.spec.js`
   and extension tests under `test/extensions/`.
+* Phantom string brands are minted, not detected at runtime. A branded value
+  must go through one validated mint function that returns the
+  literal-preserving generic type, with the one unavoidable JSDoc cast and
+  narrowly explained `ast-grep-ignore` kept inside that function. Call sites
+  must use the mint function; do not add inline casts or name a non-emptiness
+  check `isBrandedValue`, since runtime validation cannot prove nominal
+  provenance.
+  Diarium `nsId` minting and protocol `FactKey` display minting are distinct
+  boundaries: protocol identity uses the structured `{ namespace, id }` pair,
+  while `namespace/id` remains a human-facing display.
 * `lib/project.js` resolves source selection and composition. The Markdown
   provider reads checkboxes and follows links to local nested roadmaps. Source
   and contribution extensions share the contract in `lib/extensions.js`,

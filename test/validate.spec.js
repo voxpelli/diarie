@@ -56,6 +56,13 @@ describe('lintTasks — Pass 1 (structural)', () => {
     assert.ok(lint([ok({ id: 'bad id!' })]).errors.some(e => /invalid id/.test(e)));
   });
 
+  for (const id of ['', '/bad', 'bad/']) {
+    it(`invalid id ${JSON.stringify(id)} is reported without crashing`, () => {
+      const result = lint([ok({ id })]);
+      assert.ok(result.errors.some(error => /invalid id|missing required field: id/.test(error)));
+    });
+  }
+
   it('duplicate id within file errors', () => {
     assert.ok(lint([ok({ id: 'T-1' }), ok({ id: 'T-1' })]).errors.some(e => /duplicate id/.test(e)));
   });
@@ -106,6 +113,15 @@ describe('lintTasks — Pass 3 (transition sanity)', () => {
   it('agent set on a pending task is a ghost-claim warning', () => {
     assert.ok(lint([ok({ id: 'T-1', status: 'pending', agent: 'loop-1' })]).warnings.some(w => /ghost claim/.test(w)));
   });
+
+  for (const dep of ['', '/bad', 'bad/', 42, undefined, { id: 'bad' }]) {
+    it(`malformed dependency ${JSON.stringify(dep)} does not crash transition checks`, () => {
+      const rows = [ok({ id: 'T-1', status: 'in_progress', deps: [dep] })];
+      assert.doesNotThrow(() => lint(rows));
+      const result = lint(rows);
+      assert.ok(result.errors.some(error => /not a usable id/.test(error)));
+    });
+  }
 });
 
 describe('lintTasks — Pass 4 (test-ratchet)', () => {

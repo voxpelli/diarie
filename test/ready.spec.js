@@ -19,22 +19,16 @@ import { computeReady, computeStats, nsId } from 'diarie';
  */
 
 /**
- * Mint a fixture id.
- *
- * `nsId()` is the only thing that mints a `GlobalId` in production, and it always
- * NAMESPACES (`T-1` → `alpha/T-1`). These fixtures deliberately use BARE ids: the walk
- * requires only ONE CONSISTENT id-space, not a particular one, and bare ids keep the
- * cases legible. So the brand is applied by hand — here, in a fixture, which is the one
- * place entitled to.
- *
- * The brand still earns its keep everywhere else: it is what stops production code
- * globalizing `id` in one place and forgetting `parent` in another, which is the bug it
- * exists for.
+ * Mint a fixture id through the production authority.
  *
  * @param {string} id
  * @returns {GlobalId}
  */
-const gid = (id) => /** @type {GlobalId} */ (id);
+/**
+ * @param {string} id
+ * @returns {GlobalId}
+ */
+const gid = id => nsId(id, 'fixture');
 
 /**
  * A LOADED task, as `loadTasks` would hand it to the walk.
@@ -54,28 +48,47 @@ const gid = (id) => /** @type {GlobalId} */ (id);
  * @param {string} [row.updated]
  * @returns {Task}
  */
-const task = ({ deps = [], id, parent, ...rest }) => /** @type {Task} */ ({
-  // The cast is on the OUTPUT only. Spreading `...rest` widens each optional to
-  // `T | undefined`, which `exactOptionalPropertyTypes` rejects — a quirk of the spread,
-  // not of the data. The INPUT stays fully type-checked, and that is the half that
-  // matters: it is what refuses a bad `status`, a bad `type`, or a missing `id`.
-  ...rest,
-  id: gid(id),
-  deps: deps.map(d => gid(d)),
-  ...(parent === undefined ? {} : { parent: gid(parent) }),
-});
+const task = ({ deps = [], id, parent, ...rest }) => {
+  const { labels, priority, status, type, updated } = rest;
+  return {
+    id: gid(id),
+    status,
+    deps: deps.map(dep => gid(dep)),
+    ...(type === undefined ? {} : { type }),
+    ...(priority === undefined ? {} : { priority }),
+    ...(labels === undefined ? {} : { labels }),
+    ...(updated === undefined ? {} : { updated }),
+    ...(parent === undefined ? {} : { parent: gid(parent) }),
+  };
+};
 
 /**
  * A DELIBERATELY malformed row.
  *
  * The robustness cases feed the walk values the schema forbids — that is their whole
- * point, and they cannot be built by `task()` because `task()` type-checks. The cast is
- * the assertion: this is NOT a valid Task, and the walk must survive it anyway.
+ * point, and they cannot be built by `task()` because `task()` requires a status. This
+ * helper constructs the otherwise-valid row while deliberately omitting that field.
  *
  * @param {Record<string, unknown>} row
  * @returns {Task}
  */
-const bad = (row) => /** @type {Task} */ (/** @type {unknown} */ (row));
+/**
+ * @param {{
+ *   id: string,
+ *   title?: string,
+ *   type?: TaskType,
+ *   deps: string[],
+ *   parent?: string
+ * }} row
+ * @returns {Task}
+ */
+const bad = ({ deps, id, parent, title, type }) => ({
+  id: gid(id),
+  deps: deps.map(dep => gid(dep)),
+  ...(title === undefined ? {} : { title }),
+  ...(type === undefined ? {} : { type }),
+  ...(parent === undefined ? {} : { parent: gid(parent) }),
+});
 
 describe('computeReady', () => {
   it('pending with no deps is ready', () => {
@@ -86,7 +99,7 @@ describe('computeReady', () => {
     assert.ok(computeReady([
       task({ id: 'T-1', status: 'completed', type: 'task' }),
       task({ id: 'T-2', status: 'pending', type: 'task', deps: ['T-1'] }),
-    ]).ready.some(t => t.id === 'T-2'));
+    ]).ready.some(t => t.id === gid('T-2')));
   });
 
   it('pending dep blocks (T-2 blocked, not ready)', () => {
@@ -94,7 +107,8 @@ describe('computeReady', () => {
       task({ id: 'T-1', status: 'pending', type: 'task' }),
       task({ id: 'T-2', status: 'pending', type: 'task', deps: ['T-1'] }),
     ]);
-    assert.ok(r.blocked.some(t => t.id === 'T-2') && !r.ready.some(t => t.id === 'T-2'));
+    assert.ok(r.blocked.some(t => t.id === gid('T-2')) &&
+      !r.ready.some(t => t.id === gid('T-2')));
   });
 
   it('blocked task records its blocker id', () => {
@@ -102,14 +116,14 @@ describe('computeReady', () => {
       task({ id: 'T-1', status: 'pending', type: 'task' }),
       task({ id: 'T-2', status: 'pending', type: 'task', deps: ['T-1'] }),
     ]);
-    assert.equal(r.blocked.find(t => t.id === 'T-2')?.blockers.includes('T-1'), true);
+    assert.equal(r.blocked.find(t => t.id === gid('T-2'))?.blockers.includes(gid('T-1')), true);
   });
 
   it('in_progress dep blocks', () => {
     assert.ok(computeReady([
       task({ id: 'T-1', status: 'in_progress', type: 'task' }),
       task({ id: 'T-2', status: 'pending', type: 'task', deps: ['T-1'] }),
-    ]).blocked.some(t => t.id === 'T-2'));
+    ]).blocked.some(t => t.id === gid('T-2')));
   });
 
   it('failed dep → needs attention, not ready/blocked', () => {
@@ -117,7 +131,8 @@ describe('computeReady', () => {
       task({ id: 'T-1', status: 'failed', type: 'task' }),
       task({ id: 'T-2', status: 'pending', type: 'task', deps: ['T-1'] }),
     ]);
-    assert.ok(r.needsAttention.some(t => t.id === 'T-2') && !r.ready.length && !r.blocked.length);
+    assert.ok(r.needsAttention.some(t => t.id === gid('T-2')) &&
+      !r.ready.length && !r.blocked.length);
   });
 
   it('deferred dep → needs attention, not ready/blocked (deferred never resolves a dep)', () => {
@@ -125,7 +140,8 @@ describe('computeReady', () => {
       task({ id: 'T-1', status: 'deferred', type: 'task' }),
       task({ id: 'T-2', status: 'pending', type: 'task', deps: ['T-1'] }),
     ]);
-    assert.ok(r.needsAttention.some(t => t.id === 'T-2' && t.reason.includes('deferred')) && !r.ready.length && !r.blocked.length);
+    assert.ok(r.needsAttention.some(t => t.id === gid('T-2') && t.reason.includes('deferred')) &&
+      !r.ready.length && !r.blocked.length);
   });
 
   it('a deferred task is never ready (only pending is)', () => {
@@ -145,7 +161,7 @@ describe('computeReady', () => {
       task({ id: 'T-low', status: 'pending', type: 'task', priority: 'low' }),
       task({ id: 'T-crit', status: 'pending', type: 'task', priority: 'critical' }),
     ]);
-    assert.equal(r.ready[0]?.id, 'T-crit');
+    assert.equal(r.ready[0]?.id, gid('T-crit'));
   });
 });
 
@@ -173,7 +189,7 @@ describe('computeReady — type gate (decision vp-beads-etm)', () => {
       task({ id: 'D-1', status: 'pending', type: 'doc' }),
       task({ id: 'M-1', status: 'pending', type: 'milestone' }),
     ]);
-    assert.ok(r.ready.length === 1 && r.ready[0]?.id === 'T-1');
+    assert.ok(r.ready.length === 1 && r.ready[0]?.id === gid('T-1'));
   });
 });
 
@@ -190,22 +206,22 @@ describe('computeReady — containers (vp-beads-epc)', () => {
       task({ id: 'P', status: 'pending', type: 'task' }),
       task({ id: 'C', status: 'pending', type: 'task', parent: 'P' }),
     ]);
-    assert.ok(!r.ready.some(t => t.id === 'P') &&
-      r.blocked.find(t => t.id === 'P')?.children?.includes('C') === true);
+    assert.ok(!r.ready.some(t => t.id === gid('P')) &&
+      r.blocked.find(t => t.id === gid('P'))?.children?.includes(gid('C')) === true);
   });
 
   it('the CHILD stays ready (you work the children, not the container)', () => {
     assert.ok(computeReady([
       task({ id: 'P', status: 'pending', type: 'task' }),
       task({ id: 'C', status: 'pending', type: 'task', parent: 'P' }),
-    ]).ready.some(t => t.id === 'C'));
+    ]).ready.some(t => t.id === gid('C')));
   });
 
   it('children go in `children`, never in `blockers` (a dep must FINISH FIRST; a child is CONTAINED)', () => {
     const p = computeReady([
       task({ id: 'P', status: 'pending', type: 'task' }),
       task({ id: 'C', status: 'pending', type: 'task', parent: 'P' }),
-    ]).blocked.find(t => t.id === 'P');
+    ]).blocked.find(t => t.id === gid('P'));
     assert.ok(p?.blockers.length === 0 && p?.children?.length === 1);
   });
 
@@ -213,7 +229,7 @@ describe('computeReady — containers (vp-beads-epc)', () => {
     assert.ok(computeReady([
       task({ id: 'P', status: 'pending', type: 'task' }),
       task({ id: 'C', status: 'completed', type: 'task', parent: 'P' }),
-    ]).ready.some(t => t.id === 'P'));
+    ]).ready.some(t => t.id === gid('P')));
   });
 
   // The DECLARATIVE predicate, isolated from the structural one. In the live store these
@@ -229,14 +245,15 @@ describe('computeReady — containers (vp-beads-epc)', () => {
       task({ id: 'E', status: 'pending', type: 'task', labels: ['epic'] }),
       task({ id: 'C', status: 'completed', type: 'task', parent: 'E' }),
     ]);
-    assert.ok(!r.ready.some(t => t.id === 'E') && r.needsAttention.some(t => t.id === 'E'));
+    assert.ok(!r.ready.some(t => t.id === gid('E')) &&
+      r.needsAttention.some(t => t.id === gid('E')));
   });
 
   it('an in_progress child still counts as OPEN (a claimed child is not a finished one)', () => {
     assert.ok(computeReady([
       task({ id: 'P', status: 'pending', type: 'task' }),
       task({ id: 'C', status: 'in_progress', type: 'task', parent: 'P' }),
-    ]).blocked.some(t => t.id === 'P'));
+    ]).blocked.some(t => t.id === gid('P')));
   });
 
   it('a task can be blocked by deps AND by children at once, reported separately', () => {
@@ -244,8 +261,9 @@ describe('computeReady — containers (vp-beads-epc)', () => {
       task({ id: 'D', status: 'pending', type: 'task' }),
       task({ id: 'P', status: 'pending', type: 'task', deps: ['D'] }),
       task({ id: 'C', status: 'pending', type: 'task', parent: 'P' }),
-    ]).blocked.find(t => t.id === 'P');
-    assert.ok(p?.blockers.includes('D') === true && p?.children?.includes('C') === true);
+    ]).blocked.find(t => t.id === gid('P'));
+    assert.ok(p?.blockers.includes(gid('D')) === true &&
+      p?.children?.includes(gid('C')) === true);
   });
 
   it('a CANCELLED child does not entomb its parent in `blocked` — it needs a human, like a cancelled DEP', () => {
@@ -256,7 +274,8 @@ describe('computeReady — containers (vp-beads-epc)', () => {
     // The bug this pins: "open child" was once `status !== 'completed'`, which swept the
     // terminal statuses into ACTIVE and left the parent blocked forever, by a dead child,
     // in the bucket nobody reads. A cancelled DEP had always routed to needsAttention.
-    assert.ok(!r.blocked.some(t => t.id === 'P') && r.needsAttention.some(t => t.id === 'P' && /cancelled/.test(t.reason)));
+    assert.ok(!r.blocked.some(t => t.id === gid('P')) &&
+      r.needsAttention.some(t => t.id === gid('P') && /cancelled/.test(t.reason)));
   });
 
   it('a MILESTONE child never blocks its parent (it is never worked, so it never completes)', () => {
@@ -267,14 +286,15 @@ describe('computeReady — containers (vp-beads-epc)', () => {
     // A milestone lives in tasks-*.yml (unlike a decision), has "no effort, no assignment",
     // and therefore never reaches `completed`. Counting it as an open child would have held
     // its parent hostage forever.
-    assert.ok(r.ready.some(t => t.id === 'P'));
+    assert.ok(r.ready.some(t => t.id === gid('P')));
   });
 
   it('a DANGLING parent surfaces the child (the tripwire for an id-space divergence)', () => {
     const r = computeReady([task({ id: 'C', status: 'pending', type: 'task', parent: 'NOPE' })]);
     // If `id` and `parent` ever fall into different id-spaces again, EVERY parent dangles
     // and every row lands here at once — instead of every epic silently becoming workable.
-    assert.ok(!r.ready.some(t => t.id === 'C') && r.needsAttention.some(t => /parent NOPE \(missing\)/.test(t.reason)));
+    assert.ok(!r.ready.some(t => t.id === gid('C')) &&
+      r.needsAttention.some(t => /parent fixture\/NOPE \(missing\)/.test(t.reason)));
   });
 });
 
@@ -304,11 +324,11 @@ describe('computeStats', () => {
   });
 
   it('stats flags an old in_progress task as stale', () => {
-    assert.ok(s.stale.includes('T-4'));
+    assert.ok(s.stale.includes(gid('T-4')));
   });
 
   it('stats does not flag a recent task as stale', () => {
-    assert.ok(!computeStats(tasks, 30, new Date('2026-01-15T00:00:00Z')).stale.includes('T-4'));
+    assert.ok(!computeStats(tasks, 30, new Date('2026-01-15T00:00:00Z')).stale.includes(gid('T-4')));
   });
 });
 
@@ -355,14 +375,15 @@ describe('computeReady — the pinned key order', () => {
 describe('computeStats — robustness', () => {
   it('a malformed updated date lands in malformedDates, not stale', () => {
     const s = computeStats([task({ id: 'T-x', status: 'in_progress', updated: 'yesterday' })], 30, new Date('2026-06-09T00:00:00Z'));
-    assert.ok(s.malformedDates.includes('T-x') && !s.stale.includes('T-x'));
+    assert.ok(s.malformedDates.includes(gid('T-x')) && !s.stale.includes(gid('T-x')));
   });
 
   it('a prototype-name status does not pollute byStatus', () => {
-    // `bad()`, not `task()`: `toString` is not a Status, and that is the entire point —
-    // the row is a prototype-pollution probe. `task()` REFUSES to build it, which is
-    // `task()` working; the cast is how the test says "yes, I mean an invalid row".
-    const s = computeStats([bad({ id: 'T-x', status: 'toString', type: 'task', priority: 'medium' })], 30, new Date('2026-06-09T00:00:00Z'));
+    // Mutate after construction: the fixture starts type-correct, then models the
+    // prototype-name value the runtime boundary must survive.
+    const malformed = task({ id: 'T-x', status: 'pending', type: 'task', priority: 'medium' });
+    Reflect.set(malformed, 'status', 'toString');
+    const s = computeStats([malformed], 30, new Date('2026-06-09T00:00:00Z'));
     assert.ok(!('toString' in s.byStatus));
   });
 });
@@ -436,9 +457,7 @@ describe('a row with NO USABLE STATUS is surfaced, not dropped', () => {
     ]);
 
     assert.equal(r.ready.length, 1);
-    // `gid()` is identity in this suite, so the id is bare — the namespacing happens in the
-    // loader, which these unit tests deliberately do not go through.
-    assert.equal(r.ready[0]?.id, 'T-2');
+    assert.equal(r.ready[0]?.id, gid('T-2'));
   });
 
   it('renders as a WORD in a blocker line, never as an empty parenthesis', () => {

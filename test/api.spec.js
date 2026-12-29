@@ -72,8 +72,11 @@ const PUBLIC_EXTENSION_API = [
   'PROTOCOL_VERSION',
   'assertNever',
   'assertSnapshot',
+  'factNamespace',
   'isSnapshot',
+  'nativeId',
   'parseSnapshot',
+  'providerId',
 ];
 
 describe('the published surface is an allowlist, not an accident', () => {

@@ -15,7 +15,9 @@
  */
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+
 import opentype from 'opentype.js';
+import { messageWithCauses } from 'pony-cause';
 
 /**
  * @import { Font } from 'opentype.js'
@@ -115,7 +117,7 @@ async function main () {
     try {
       stamped = spliceStamp(html, svg);
     } catch (err) {
-      throw new Error(`${file}: ${/** @type {Error} */ (err).message}`, { cause: err });
+      throw new Error(`Cannot update stamp in ${file}`, { cause: err });
     }
     await writeFile(url, stamped);
     console.log(`${file}: stamped INKOM ${date} · dnr ${version}`);
@@ -125,5 +127,10 @@ async function main () {
 // Run only when executed directly — importing the module (e.g. from a test)
 // must not read fonts or write HTML.
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  await main();
+  try {
+    await main();
+  } catch (err) {
+    console.error(err instanceof Error ? messageWithCauses(err) : String(err));
+    process.exitCode = 1;
+  }
 }

@@ -155,6 +155,212 @@ test('trusted source root hints and partial coverage affect strict reads', async
   assert.equal(work.unsound, true);
 });
 
+test('structured keys preserve slash-containing display components', async t => {
+  const root = mkdtempSync(join(tmpdir(), 'diarie-source-key-components-'));
+  t.after(() => rmSync(root, { force: true, recursive: true }));
+  const source = {
+    name: 'slash-components',
+    async readSnapshot () {
+      return parseSnapshot({
+        protocol: 1,
+        provider: 'slash-components',
+        scope: root,
+        facts: [{
+          kind: 'declaration',
+          entity: 'task',
+          key: { namespace: '/team/project', id: 'issues/T-1' },
+          payload: { status: 'pending', type: 'task' },
+          at: { file: 'issues.yml', start: 1, end: 1, unit: 'line' },
+        }, {
+          kind: 'observation',
+          role: 'checklist',
+          nativeId: 'observation:1',
+          about: { namespace: '/team/project', id: 'issues/T-1' },
+          payload: {
+            title: 'Slash-containing key',
+            checked: false,
+            headings: [],
+            links: [],
+            issueRefs: [],
+          },
+          at: { file: 'issues.md', start: 1, end: 1, unit: 'line' },
+        }],
+        diagnostics: [],
+        coverage: [{ scope: root, claim: 'all records', state: 'complete' }],
+      });
+    },
+  };
+
+  const project = await loadProject({ root, sources: [source], extensions: [] });
+  assert.equal(project.tasks[0]?.id, '/team/project/issues/T-1');
+  assert.equal(project.items[0]?.about, '/team/project/issues/T-1');
+  assert.deepEqual(project.validation.errors, []);
+});
+
+test('display collisions between distinct structured keys are reported as ambiguous', async t => {
+  const root = mkdtempSync(join(tmpdir(), 'diarie-source-key-collision-'));
+  t.after(() => rmSync(root, { force: true, recursive: true }));
+  const source = {
+    name: 'collision',
+    async readSnapshot () {
+      return parseSnapshot({
+        protocol: 1,
+        provider: 'collision',
+        scope: root,
+        facts: [
+          {
+            kind: 'declaration',
+            entity: 'task',
+            key: { namespace: 'a/b', id: 'c' },
+            payload: { status: 'pending', type: 'task' },
+            at: { file: 'first.yml', start: 1, end: 1, unit: 'line' },
+          },
+          {
+            kind: 'declaration',
+            entity: 'task',
+            key: { namespace: 'a', id: 'b/c' },
+            payload: { status: 'pending', type: 'task' },
+            at: { file: 'second.yml', start: 1, end: 1, unit: 'line' },
+          },
+        ],
+        diagnostics: [],
+        coverage: [{ scope: root, claim: 'all records', state: 'complete' }],
+      });
+    },
+  };
+
+  const project = await loadProject({ root, sources: [source], extensions: [] });
+  assert.deepEqual(project.tasks, []);
+  assert.equal(project.validation.errors.length, 1);
+  assert.match(project.validation.errors[0] ?? '', /display id "a\/b\/c" is ambiguous/);
+  assert.match(project.validation.errors[0] ?? '', /"namespace":"a\/b","id":"c"/);
+  assert.match(project.validation.errors[0] ?? '', /"namespace":"a","id":"b\/c"/);
+});
+
+test('structured keys resolve dependencies without conflating component boundaries', async t => {
+  const root = mkdtempSync(join(tmpdir(), 'diarie-source-key-relations-'));
+  t.after(() => rmSync(root, { force: true, recursive: true }));
+  const source = {
+    name: 'key-relations',
+    async readSnapshot () {
+      return parseSnapshot({
+        protocol: 1,
+        provider: 'key-relations',
+        scope: root,
+        facts: [{
+          kind: 'declaration',
+          entity: 'task',
+          key: { namespace: 'a/b', id: 'c' },
+          payload: { status: 'completed', type: 'task' },
+          at: { file: 'relations.yml', start: 1, end: 1, unit: 'line' },
+        }, {
+          kind: 'declaration',
+          entity: 'task',
+          key: { namespace: 'a', id: 'b/d' },
+          payload: { status: 'pending', type: 'task' },
+          at: { file: 'relations.yml', start: 2, end: 2, unit: 'line' },
+        }, {
+          kind: 'relation',
+          relation: 'depends-on',
+          from: { namespace: 'a', id: 'b/d' },
+          to: { namespace: 'a/b', id: 'c' },
+          at: { file: 'relations.yml', start: 3, end: 3, unit: 'line' },
+        }],
+        diagnostics: [],
+        coverage: [{ scope: root, claim: 'all records', state: 'complete' }],
+      });
+    },
+  };
+
+  const project = await loadProject({ root, sources: [source], extensions: [] });
+  assert.equal(project.validation.errors.length, 0);
+  assert.deepEqual(project.tasks.find(task => task.id === 'a/b/d')?.deps, ['a/b/c']);
+});
+
+test('relations do not resolve a missing structured key by display collision', async t => {
+  const root = mkdtempSync(join(tmpdir(), 'diarie-source-key-missing-relation-'));
+  t.after(() => rmSync(root, { force: true, recursive: true }));
+  const source = {
+    name: 'missing-key-relation',
+    async readSnapshot () {
+      return parseSnapshot({
+        protocol: 1,
+        provider: 'missing-key-relation',
+        scope: root,
+        facts: [{
+          kind: 'declaration',
+          entity: 'task',
+          key: { namespace: 'a/b', id: 'c' },
+          payload: { status: 'completed', type: 'task' },
+          at: { file: 'relations.yml', start: 1, end: 1, unit: 'line' },
+        }, {
+          kind: 'declaration',
+          entity: 'task',
+          key: { namespace: 'worker', id: 'T-1' },
+          payload: { status: 'pending', type: 'task' },
+          at: { file: 'relations.yml', start: 2, end: 2, unit: 'line' },
+        }, {
+          kind: 'relation',
+          relation: 'depends-on',
+          from: { namespace: 'worker', id: 'T-1' },
+          to: { namespace: 'a', id: 'b/c' },
+          at: { file: 'relations.yml', start: 3, end: 3, unit: 'line' },
+        }],
+        diagnostics: [],
+        coverage: [{ scope: root, claim: 'all records', state: 'complete' }],
+      });
+    },
+  };
+
+  const project = await loadProject({ root, sources: [source], extensions: [] });
+  assert.equal(project.validation.errors.length, 1);
+  assert.match(project.validation.errors[0] ?? '', /refers to a different structured key/);
+  assert.deepEqual(project.tasks.find(task => task.id === 'worker/T-1')?.deps, []);
+});
+
+test('observations do not resolve a different structured key by display collision', async t => {
+  const root = mkdtempSync(join(tmpdir(), 'diarie-source-key-observation-'));
+  t.after(() => rmSync(root, { force: true, recursive: true }));
+  const source = {
+    name: 'observation-key',
+    async readSnapshot () {
+      return parseSnapshot({
+        protocol: 1,
+        provider: 'observation-key',
+        scope: root,
+        facts: [{
+          kind: 'declaration',
+          entity: 'task',
+          key: { namespace: 'a/b', id: 'c' },
+          payload: { status: 'pending', type: 'task' },
+          at: { file: 'observation.yml', start: 1, end: 1, unit: 'line' },
+        }, {
+          kind: 'observation',
+          role: 'checklist',
+          nativeId: 'checklist:1',
+          about: { namespace: 'a', id: 'b/c' },
+          payload: {
+            title: 'Wrong structured identity',
+            checked: false,
+            headings: [],
+            links: [],
+            issueRefs: [],
+          },
+          at: { file: 'observation.md', start: 1, end: 1, unit: 'line' },
+        }],
+        diagnostics: [],
+        coverage: [{ scope: root, claim: 'all records', state: 'complete' }],
+      });
+    },
+  };
+
+  const project = await loadProject({ root, sources: [source], extensions: [] });
+  assert.equal(project.items.length, 1);
+  assert.equal(project.items[0]?.about, undefined);
+  assert.equal(project.validation.errors.length, 1);
+  assert.match(project.validation.errors[0] ?? '', /refers to a different structured key/);
+});
+
 test('invalid trusted source snapshots fail as configuration errors before composition', async t => {
   const root = mkdtempSync(join(tmpdir(), 'diarie-source-invalid-'));
   t.after(() => rmSync(root, { force: true, recursive: true }));
@@ -163,14 +369,14 @@ test('invalid trusted source snapshots fail as configuration errors before compo
     sources: [{
       name: 'broken',
       async readSnapshot () {
-        return /** @type {never} */ ({
-          protocol: 1,
-          provider: 'broken',
-          scope: root,
-          facts: [{ kind: 'unknown' }],
-          diagnostics: [],
-          coverage: [],
-        });
+        return JSON.parse(`{
+          "protocol": 1,
+          "provider": "broken",
+          "scope": ${JSON.stringify(root)},
+          "facts": [{ "kind": "unknown" }],
+          "diagnostics": [],
+          "coverage": []
+        }`);
       },
     }],
     extensions: [],

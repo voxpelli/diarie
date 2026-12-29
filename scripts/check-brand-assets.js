@@ -29,6 +29,7 @@ import { readFile, stat } from 'node:fs/promises';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
+import { isObject } from '@voxpelli/typed-utils';
 import { fromHtml } from 'hast-util-from-html';
 
 const DIST = new URL('../brand-dist/', import.meta.url);
@@ -85,13 +86,12 @@ function cssRefs (css) {
  * @returns {void}
  */
 function collectRefs (node, refs) {
-  if (typeof node !== 'object' || node === null) return;
+  if (!isObject(node)) return;
 
-  const { children, properties, tagName, type } =
-    /** @type {{ type?: unknown, properties?: unknown, children?: unknown, tagName?: unknown }} */ (node);
+  const { children, properties, tagName, type } = node;
 
-  if (type === 'element' && typeof properties === 'object' && properties !== null) {
-    const props = /** @type {Record<string, unknown>} */ (properties);
+  if (type === 'element' && isObject(properties)) {
+    const props = properties;
 
     for (const name of URL_PROPERTIES) {
       const raw = props[name];
@@ -120,7 +120,8 @@ function collectRefs (node, refs) {
   // check fails on a deploy that is fine.
   if (type === 'element' && tagName === 'style' && Array.isArray(children)) {
     for (const child of children) {
-      const { value } = /** @type {{ value?: unknown }} */ (child ?? {});
+      if (!isObject(child)) continue;
+      const { value } = child;
       if (typeof value === 'string') {
         for (const ref of cssRefs(value)) refs.add(ref);
       }

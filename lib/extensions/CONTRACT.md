@@ -35,6 +35,12 @@ Every fact carries a source span. A provider must preserve conflicting assertion
 their locations; later source order is never a conflict-resolution policy. Do not derive
 a durable key from a title, heading, file/line location, or provider-local observation ID.
 
+`FactKey` identity is the pair of `namespace` and `id`, not the concatenated
+`namespace/id` string. Components may contain `/`; protocol 1 does not reserve it.
+Diarie may display the pair as `namespace/id`, but internally compares and resolves the
+structured components. If two different pairs produce the same display string, Diarie
+reports an ambiguous projection rather than silently treating them as one declaration.
+
 ## Diagnostics and coverage
 
 Snapshots carry native diagnostics with `error`, `warning`, or `notice` severity.

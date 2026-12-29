@@ -4,9 +4,10 @@ import { resolve } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { isErrorWithCode } from '@voxpelli/typed-utils';
+import { nativeId, providerId } from 'diarie/extensions';
 import { z } from 'zod';
 
-/** @import { NativeId, ProviderId, Snapshot, SourcePlugin } from 'diarie/extensions' */
+/** @import { Snapshot, SourcePlugin } from 'diarie/extensions' */
 
 /** @typedef {{id:number,title:string,term:string,condition:string|null,source:{file:string,line:number}}} Reminder */
 
@@ -135,12 +136,12 @@ async function readSnapshot (root, version) {
   });
   return {
     protocol: 1,
-    provider: /** @type {ProviderId} */ ('liggare'),
+    provider: providerId('liggare'),
     scope: ledgerPath(root),
     facts: result.reminders.map(item => ({
       kind: /** @type {const} */ ('observation'),
       role: /** @type {const} */ ('checklist'),
-      nativeId: /** @type {NativeId} */ (String(item.id)),
+      nativeId: nativeId(String(item.id)),
       payload: {
         title: item.title,
         checked: false,
