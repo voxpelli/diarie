@@ -295,11 +295,11 @@ describe('diarie.dev quotes the REAL answers for a roadmap and for `reconcile`',
 describe('the command reference on diarie.dev matches the CLI', () => {
   const entries = [...html.matchAll(/<dt>diarie ([a-z]+)<\/dt>\s*<dd>([\s\S]*?)<\/dd>/g)];
 
-  it('lists every command, and no other', () => {
+  it('lists every command, and no other, in the order of `--help`', () => {
     const { out } = run(['--help']);
     const real = [...(out.split('  Commands\n')[1]?.split('\n\n')[0] ?? '').matchAll(/^ {4}([a-z]+) /gm)].map(m => m[1]);
     assert.ok(real.length > 0, 'found no commands in `diarie --help`');
-    assert.deepEqual(entries.map(m => m[1]).toSorted(), real.toSorted());
+    assert.deepEqual(entries.map(m => m[1]), real);
   });
 
   it('names only flags that the command has', () => {

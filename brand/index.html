@@ -767,19 +767,6 @@ footer .fine a{padding:.45rem .1rem}
       Each has
       <code style="white-space:nowrap">--help</code> and <code style="white-space:nowrap">--json</code>.</p>
       <dl class="cmds">
-        <div><dt>diarie ready</dt>
-          <dd>What can be started now. <code>--blocked</code> shows what waits, and for what.
-          <code>--filter</code> shows one status. <code>--strict</code> exits 2 when the
-          answer cannot be trusted.</dd></div>
-        <div><dt>diarie stats</dt>
-          <dd>Counts, and claims nobody has touched for 30 days. <code>--days</code> changes
-          the limit, <code>--stale</code> lists only those.</dd></div>
-        <div><dt>diarie validate</dt>
-          <dd>Everything that is wrong with what was read: dangling dependencies, cycles,
-          unknown values, stray files.</dd></div>
-        <div><dt>diarie reconcile</dt>
-          <dd>Where tasks disagree with other evidence, and what to edit. <code>--all</code>
-          includes the settled ones, <code>--strict</code> exits 2 on a disagreement.</dd></div>
         <div><dt>diarie how</dt>
           <dd>What is read here, by which extensions, and what they leave out. A good first
           command for an agent.</dd></div>
@@ -789,8 +776,21 @@ footer .fine a{padding:.45rem .1rem}
         <div><dt>diarie migrate</dt>
           <dd>Turns a Beads export into a store, once. It checks everything before it writes,
           and refuses to lose data unless you say <code>--lossy</code>.</dd></div>
+        <div><dt>diarie ready</dt>
+          <dd>What can be started now. <code>--blocked</code> shows what waits, and for what.
+          <code>--filter</code> shows one status. <code>--strict</code> exits 2 when the
+          answer cannot be trusted.</dd></div>
+        <div><dt>diarie reconcile</dt>
+          <dd>Where tasks disagree with other evidence, and what to edit. <code>--all</code>
+          includes the settled ones, <code>--strict</code> exits 2 on a disagreement.</dd></div>
+        <div><dt>diarie stats</dt>
+          <dd>Counts, and claims nobody has touched for 30 days. <code>--days</code> changes
+          the limit, <code>--stale</code> lists only those.</dd></div>
+        <div><dt>diarie validate</dt>
+          <dd>Everything that is wrong with what was read: dangling dependencies, cycles,
+          unknown values, stray files.</dd></div>
       </dl>
-      <p class="muted measure">The first five also take file names, <code>--extension</code>,
+      <p class="muted measure">The five that read also take file names, <code>--extension</code>,
       <code>--only</code> and <code>--no-extensions</code>. All seven take
       <code>--root</code>.</p>
     </div>
