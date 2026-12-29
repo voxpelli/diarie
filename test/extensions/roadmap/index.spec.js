@@ -64,6 +64,21 @@ test('reads actual checkboxes with location, heading context and written referen
   ]);
 });
 
+test('coverage gaps distinguish raw HTML and YAML frontmatter', () => {
+  const parsed = parseRoadmap('ROADMAP.md', [
+    '---',
+    'project: true',
+    '---',
+    '<aside>Raw</aside>',
+    '- [ ]',
+  ].join('\n'), true);
+  assert.deepEqual(parsed.gaps.map(gap => gap.description), [
+    'YAML front matter',
+    'raw HTML blocks',
+  ]);
+  assert.deepEqual(parsed.items, []);
+});
+
 const cli = fileURLToPath(new URL('../../../cli.js', import.meta.url));
 
 test('CLI reports selected checkboxes without writes and distinguishes absent sources from empty ones', t => {

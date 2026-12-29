@@ -6,7 +6,7 @@ import { test } from 'node:test';
 
 import { lintProject, loadProject } from 'diarie';
 import {
-  isSnapshot, parseSnapshot, PROTOCOL_VERSION,
+  assertNever, assertSnapshot, isSnapshot, parseSnapshot, PROTOCOL_VERSION,
 } from 'diarie/extensions';
 
 import { doTheWork as doReady } from '../../lib/commands/ready.js';
@@ -90,6 +90,7 @@ function graphSource (provider, id, dependency) {
 
 test('the protocol subpath validates and preserves discriminated snapshots', () => {
   assert.equal(PROTOCOL_VERSION, 1);
+  assert.doesNotThrow(() => assertSnapshot(validSnapshotInput));
   assert.equal(isSnapshot(validSnapshot), true);
   assert.deepEqual(parseSnapshot(validSnapshot), validSnapshot);
   assert.equal(isSnapshot({ ...validSnapshotInput, protocol: 2 }), false);
@@ -101,6 +102,11 @@ test('the protocol subpath validates and preserves discriminated snapshots', () 
     ...validSnapshotInput,
     coverage: [{ scope: 'fixture', claim: 'scan', state: 'partial' }],
   }), /reason/i);
+  assert.throws(() => assertSnapshot({
+    ...validSnapshotInput,
+    provider: '',
+  }), /provider/i);
+  assert.throws(() => Reflect.apply(assertNever, undefined, [{ kind: 'future' }]), /Unhandled discriminant/);
 });
 
 test('trusted source objects project declarations and observations without using repository imports', async t => {
