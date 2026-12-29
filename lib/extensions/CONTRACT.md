@@ -160,6 +160,7 @@ It checks the shapes above, and that the extension:
 * answers the same way twice;
 * names only files that exist, with paths from the project root;
 * states the same facts in `lintSnapshot()` as in `readSnapshot()`;
+* contributes evidence only about tasks declared in the facts passed to `contribute()`;
 * does not claim to have read all of a project that does not exist;
 * stops when its signal is aborted.
 

@@ -6,7 +6,7 @@ import {
   mkdirSync, mkdtempSync, rmSync, writeFileSync,
 } from 'node:fs';
 
-import { parseSnapshot } from 'diarie/extensions';
+import { factNamespace, nativeId, parseSnapshot } from 'diarie/extensions';
 import { checkExtension } from 'diarie/extensions/testing';
 
 import diarium from '../../lib/extensions/diarium/index.js';
@@ -157,6 +157,45 @@ test('the conformance check gives a dual-role extension its own frozen snapshot'
       assert.equal(items.length, 2);
       return { messages: [snapshot.scope] };
     },
+  };
+  assert.deepEqual(await checkExtension(both, { root }), []);
+});
+
+test('the conformance check verifies evidence against the actual structured keys', async () => {
+  const about = { namespace: factNamespace('repo/a'), id: 'B' };
+  /** @type {ExtensionPlugin} */
+  const witness = {
+    name: 'witness',
+    async contribute () {
+      return {
+        observations: [{
+          kind: 'observation',
+          role: 'evidence',
+          nativeId: nativeId('commit'),
+          about,
+          at: { revision: 'abcdef1' },
+          payload: { title: 'Done', claim: 'completes' },
+        }],
+        coverage: [{ scope: 'log', claim: 'all', state: 'complete' }],
+      };
+    },
+  };
+  const declared = {
+    kind: /** @type {const} */ ('declaration'),
+    entity: /** @type {const} */ ('task'),
+    key: about,
+    payload: {},
+    at: { file: 'ROADMAP.md' },
+  };
+  const other = { ...declared, key: { namespace: factNamespace('repo'), id: 'a/B' } };
+  for (const facts of [[], [other]]) {
+    const errors = await checkExtension(witness, { root, facts });
+    assert.match(errors.join('\n'), /contribute\(\).*repo\/a\/B.*no extension declares/);
+  }
+  assert.deepEqual(await checkExtension(witness, { root, facts: [declared] }), []);
+  const both = {
+    ...witness,
+    readSnapshot: async (/** @type {ExtensionContext} */ context) => ({ ...empty(context), facts: [declared] }),
   };
   assert.deepEqual(await checkExtension(both, { root }), []);
 });
