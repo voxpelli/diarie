@@ -141,7 +141,10 @@ async function readLiggare ({ root, signal, version = 'unknown' }) {
   });
   // `client.close()` waits for the server to end by itself, and Diarie will not wait for that. The
   // server only reads, so stopping it at once loses nothing.
-  const stop = () => { if (transport.pid) process.kill(transport.pid, 'SIGKILL'); };
+  const stop = () => {
+    // It can have ended already. An error thrown in here would end Diarie.
+    try { if (transport.pid) process.kill(transport.pid, 'SIGKILL'); } catch {}
+  };
   signal?.throwIfAborted();
   signal?.addEventListener('abort', stop, { once: true });
   try {

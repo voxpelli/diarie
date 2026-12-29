@@ -113,6 +113,28 @@ test('a server that hangs is stopped as soon as Diarie gives up', async t => {
   assert.ok(performance.now() - start < 1500, 'it waited for the server to end by itself');
 });
 
+test('a server that ended, but left its output open, does not take Diarie down', async t => {
+  const root = project(t, `
+    const { spawn } = await import('node:child_process');
+    spawn(process.execPath, ['-e', 'setTimeout(() => {}, 3000)'], { stdio: ['ignore', 'inherit', 'ignore'] });
+    process.exit(0);
+  `);
+  const controller = new AbortController();
+  const answered = liggare.contribute({ ...asked(root), signal: controller.signal });
+  answered.catch(() => {});
+  for (let ended = false; !ended;) {
+    await delay(20);
+    try {
+      process.kill(Number(readFileSync(join(root, 'pid'), 'utf8')), 0);
+    } catch (err) {
+      ended = err instanceof Error && 'code' in err && err.code === 'ESRCH';
+    }
+  }
+  // What the listener throws would be an uncaught exception, which fails the test.
+  controller.abort();
+  await assert.rejects(answered, { code: 'ELIGGARE' });
+});
+
 test('a missing ledger or server names itself', async t => {
   const root = project(t, answer);
   await assert.rejects(liggare.contribute(asked(join(root, 'bin'))), { code: 'ELIGGARE', message: /ledger\.sqlite/ });
