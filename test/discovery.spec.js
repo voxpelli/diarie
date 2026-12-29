@@ -127,6 +127,20 @@ describe('which project a plain command reads', () => {
     assert.equal(JSON.parse(run(cwd, 'how', '--json').stdout).notRead, undefined);
   });
 
+  it('how reports a broken roadmap it passed over without losing the selected project', { skip: process.platform === 'win32' }, t => {
+    const base = tree(t, { r: ['store', 'roadmap', 'git'], 'r/pkg': [] });
+    const cwd = join(base, 'r/pkg');
+    symlinkSync('moved.md', join(cwd, 'ROADMAP.md'));
+    const result = run(cwd, 'how', '--json');
+    assert.equal(result.status, 0, result.stderr);
+    const { notRead, root } = JSON.parse(result.stdout);
+    assert.equal(root, join(base, 'r'));
+    assert.deepEqual(notRead, [join('pkg', 'ROADMAP.md')]);
+    const selected = run(cwd, 'how', 'ROADMAP.md', '--json');
+    assert.equal(selected.status, 1);
+    assert.equal(JSON.parse(selected.stdout).code, 'ENOSOURCE');
+  });
+
   it('a roadmap inside an installed plugin is refused, unless --root names it', t => {
     const base = tree(t, { 'git/skills': [], git: ['roadmap', 'git'], 'plain/skills': [], plain: ['roadmap'] });
     for (const name of ['git', 'plain']) {
