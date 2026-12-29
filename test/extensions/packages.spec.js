@@ -58,17 +58,16 @@ test('a name stands for one package, and never for a path', () => {
   assert.equal(extensionPackage('foo'), 'diarie-foo');
   assert.equal(extensionPackage('diarie-foo'), 'diarie-foo');
   assert.equal(extensionPackage('@me'), '@me/diarie');
-  assert.equal(extensionPackage('@me/diarie'), '@me/diarie');
-  assert.equal(extensionPackage('@me/diarie-foo'), '@me/diarie-foo');
+  for (const name of ['@me/diarie', '@me/diarie-foo']) assert.equal(extensionPackage(name), name, 'a full name is itself');
   for (const name of [
     '', '.', '..', './foo', '../foo', '/foo', 'foo/bar', 'diarie-../../evil', 'diarie-x/../evil', String.raw`diarie-x\..\evil`,
-    '@me/foo', '@me/diariefoo', '@me/diarie-../evil', '@../diarie-foo', 'FOO', ' foo', 'foo ', 'foo\n', 'file:///foo', 'node:fs', 'foo?x', '%2e%2e',
+    '@me/foo', '@me/diariefoo', '@me/diarie/foo', '@me/diarie-../evil', '@../diarie-foo', 'FOO', ' foo', 'foo ', 'foo\n', 'file:///foo', 'node:fs', 'foo?x', '%2e%2e',
   ]) assert.equal(extensionPackage(name), undefined, JSON.stringify(name));
 });
 
-test('only a full package name is a package source, so files keep their names', () => {
-  for (const source of ['diarie-foo', '@me/diarie-foo']) assert.equal(isPackageSource(source), true, source);
-  for (const source of ['foo', 'ROADMAP.md', 'diarie-notes.md', './diarie-foo', 'docs/diarie-foo', '@me']) {
+test('only a full package name or a scope is a package source, so files keep their names', () => {
+  for (const source of ['diarie-foo', '@me', '@me/diarie', '@me/diarie-foo']) assert.equal(isPackageSource(source), true, source);
+  for (const source of ['foo', 'ROADMAP.md', 'diarie-notes.md', './diarie-foo', 'docs/diarie-foo', './@me', '@', '@me/foo', '@me.md']) {
     assert.equal(isPackageSource(source), false, source);
   }
 });
@@ -76,11 +75,10 @@ test('only a full package name is a package source, so files keep their names', 
 test('the CLI loads an extension that Diarie has never heard of', t => {
   const root = project(t);
   install(root, 'diarie-foo');
-  install(root, '@acme/diarie-bar');
   install(root, '@acme/diarie', { name: '@acme' });
   assert.deepEqual(ready(root, '--extension', 'foo').messages, ['from diarie-foo']);
   assert.deepEqual(ready(root, '--extension', 'foo', '--extension', 'diarie-foo').messages, ['from diarie-foo']);
-  assert.deepEqual(ready(root, '--extension', '@acme/diarie-bar').messages, ['from @acme/diarie-bar']);
+  assert.deepEqual(ready(root, '--extension', '@acme', '--extension', '@acme/diarie').messages, ['from @acme/diarie']);
   writeFileSync(join(root, 'diarie.config.json'), '{"extensions":["foo","@acme"]}');
   assert.deepEqual(ready(root).messages, ['from diarie-foo', 'from @acme/diarie']);
   assert.deepEqual(ready(root, '--no-extensions').messages, []);
@@ -96,6 +94,19 @@ test('a package can be a source', t => {
   });
   const result = ready(root, '--source', 'diarie-foo', '--strict');
   assert.equal(result.status, 2);
+
+  install(root, '@acme/diarie', {
+    body: `export default { name: '@acme', async readSnapshot ({ root }) { return {
+      protocol: 1, provider: '@acme', scope: root, facts: [], diagnostics: [],
+      coverage: [{ scope: root, claim: 'all', state: 'complete' }],
+    }; } };`,
+  });
+  for (const name of ['@acme', '@acme/diarie']) assert.equal(ready(root, '--source', name, '--strict').status, 0, name);
+  assert.match(ready(root, '--source', '@gone').error ?? '', /npm install --save-dev @gone\/diarie$/);
+  mkdirSync(join(root, '@acme'));
+  writeFileSync(join(root, '@acme', 'ROADMAP.md'), '- [ ] In a directory\n');
+  assert.equal(ready(root, '--source', './@acme/ROADMAP.md', '--strict').status, 0);
+
   const missing = ready(root, '--source', 'diarie-gone');
   assert.equal(missing.code, 'ECONFIG');
   assert.match(missing.error ?? '', /npm install --save-dev diarie-gone/);

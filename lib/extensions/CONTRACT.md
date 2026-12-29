@@ -139,7 +139,7 @@ A contributor can be given `tasks`, `items` and `facts` to work with. The built-
 
 ## Package boundary
 
-An extension package is named `diarie-<name>`, or `@scope/diarie-<name>`, and is selected by that
+An extension package is named `diarie-<name>`, or `@scope/diarie`, and is selected by that
 name. It must:
 
 * import the public `diarie/extensions` contract and never import Diarie repository paths;
