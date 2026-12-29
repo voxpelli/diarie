@@ -18,7 +18,7 @@ const BATCH = 8;
 const MAX_FOLLOWED = 10;
 
 /** A partial clone adds its filter at the end of the line, as in `(fetch) [blob:none]`. */
-const REMOTE = /^(\S+)\t(?:https?:\/\/(?:[^@/]+@)?|ssh:\/\/git@|git:\/\/|git@)github\.com[/:]([\w.-]+)\/([\w.-]+?)(?:\.git)?\/? \(fetch\)(?: \[[^\]\n]*\])?$/gm;
+const REMOTE = /^(\S+)\t(?:https?:\/\/(?:[^@/]+@)?|ssh:\/\/git@|git:\/\/|git@)github\.com[/:]([\w-]+)\/(?!\.{1,2}(?:\.git)?\/? )([\w.-]+?)(?:\.git)?\/? \(fetch\)(?: \[[^\]\n]*\])?$/gm;
 
 const issue = z.object({
   number: z.int().positive(),
@@ -27,7 +27,7 @@ const issue = z.object({
   state_reason: z.string().nullish(),
   updated_at: z.iso.datetime(),
   html_url: z.url(),
-  repository_url: z.string().regex(/\/repos\/[^/]+\/[^/]+$/),
+  repository_url: z.string().regex(/^https:\/\/api\.github\.com\/repos\/[\w-]+\/(?!\.{1,2}$)[\w.-]+$/),
   labels: z.array(z.union([z.string(), z.object({ name: z.string().nullish() })])),
   pull_request: z.unknown().optional(),
   issue_dependencies_summary: z.object({ blocked_by: z.int().nonnegative() }).nullish(),
@@ -47,6 +47,46 @@ const events = z.array(z.object({ event: z.string(), created_at: z.iso.datetime(
  */
 function noSource (message, cause) {
   return Object.assign(new Error(message, { cause }), { code: 'ENOSOURCE' });
+}
+
+/** What GitHub will not say about one issue. It says nothing about the others. */
+class Refusal extends Error {
+  /**
+   * @param {string} message
+   * @param {number} status
+   */
+  constructor (message, status) {
+    super(message);
+    this.status = status;
+  }
+}
+
+/** Not a server error, a refused key or a rate limit: those hold for the next request too. */
+const REFUSED = new Set([403, 404, 410, 451]);
+
+/**
+ * GitHub may slow a client down with a 403 that only the text tells from a refusal.
+ *
+ * @param {Response} response
+ * @returns {Promise<boolean>}
+ */
+async function isLimited (response) {
+  const { headers, status } = response;
+  if (status === 429) return true;
+  if (status !== 403) return false;
+  return headers.get('x-ratelimit-remaining') === '0' || headers.has('retry-after') || /rate limit/i.test(await response.text());
+}
+
+/**
+ * @template T
+ * @param {Promise<T>} answer
+ * @returns {Promise<T|Refusal>}
+ */
+function orRefusal (answer) {
+  return answer.catch(err => {
+    if (err instanceof Refusal) return err;
+    throw err;
+  });
 }
 
 /**
@@ -75,17 +115,26 @@ async function repositoryOf (root, signal) {
  * @param {Response} response
  * @param {string} path
  * @param {boolean} authorized
+ * @param {boolean} limited
  * @returns {string}
  */
-function refusal ({ headers, status }, path, authorized) {
+function refusal ({ headers, status }, path, authorized, limited) {
   const hint = authorized ? '' : ' Set GITHUB_TOKEN to read with your own access.';
   if ((status === 403 || status === 429) && headers.get('x-ratelimit-remaining') === '0') {
     const reset = Number(headers.get('x-ratelimit-reset'));
     return `GitHub's rate limit is used up${reset ? ` until ${new Date(reset * 1000).toISOString()}` : ''}.${hint}`;
   }
+  if (limited) return `GitHub asks to slow down. Try again in ${Number(headers.get('retry-after')) || 60} seconds.${hint}`;
   if (status === 401 && authorized) return 'GitHub refused the key in GITHUB_TOKEN or GH_TOKEN. Public repositories need none.';
   if (status === 404) return `GitHub has no ${path}, or it is private.${hint}`;
   return `GitHub answered ${status} for ${path}.${hint}`;
+}
+
+/**
+ * @returns {string|undefined}
+ */
+function tokenOf () {
+  return process.env['GITHUB_TOKEN'] || process.env['GH_TOKEN'];
 }
 
 /**
@@ -96,7 +145,7 @@ function refusal ({ headers, status }, path, authorized) {
  * @returns {Promise<{found:T[],more:boolean}>}
  */
 async function list (path, schema, signal) {
-  const token = process.env['GITHUB_TOKEN'] || process.env['GH_TOKEN'];
+  const token = tokenOf();
   /** @type {T[]} */
   const found = [];
   for (let page = 1; page <= MAX_PAGES; page++) {
@@ -111,7 +160,11 @@ async function list (path, schema, signal) {
       },
       ...(signal && { signal }),
     });
-    if (!response.ok) throw new Error(refusal(response, path, Boolean(token)));
+    if (!response.ok) {
+      const limited = await isLimited(response);
+      const message = refusal(response, path, Boolean(token), limited);
+      throw REFUSED.has(response.status) && !limited ? new Refusal(message, response.status) : new Error(message);
+    }
     found.push(...schema.parse(await response.json()));
     if (!/rel="next"/.test(response.headers.get('link') ?? '')) return { found, more: false };
   }
@@ -124,6 +177,23 @@ async function list (path, schema, signal) {
  */
 function keyOf ({ number, repository_url: repository }) {
   return { namespace: factNamespace(repository.split('/').slice(-2).join('/')), id: `#${number}` };
+}
+
+/**
+ * @param {Issue} entry
+ * @returns {string}
+ */
+function displayOf (entry) {
+  const { id, namespace } = keyOf(entry);
+  return `${namespace}${id}`;
+}
+
+/**
+ * @param {string[]} names
+ * @returns {string}
+ */
+function some (names) {
+  return names.slice(0, 3).join(', ') + (names.length > 3 ? `, and ${names.length - 3} more` : '');
 }
 
 /**
@@ -179,27 +249,29 @@ function counts ({ issue_dependencies_summary: dependencies, sub_issues_summary:
  * @param {boolean} followed Whether to ask also where GitHub gave no count. In the list of the
  *   repository that would take a request for every issue.
  * @param {AbortSignal|undefined} signal
- * @returns {Promise<{blockers:Issue[],children:Issue[],unseenBlocker:boolean,unseenChild:boolean}>}
+ * @returns {Promise<{blockers:Issue[],children:Issue[],refused:number|undefined,unseenBlocker:boolean,unseenChild:boolean}>}
  */
 async function waitsFor (entry, followed, signal) {
   const { namespace } = keyOf(entry);
   const { blockedBy = followed ? 1 : 0, openParts = followed ? 1 : 0 } = counts(entry);
   const path = `repos/${namespace}/issues/${entry.number}`;
-  const [blockers, children] = await Promise.all([
-    blockedBy > 0 ? list(`${path}/dependencies/blocked_by`, issues, signal) : undefined,
-    openParts > 0 ? list(`${path}/sub_issues`, issues, signal) : undefined,
+  const answers = await Promise.all([
+    blockedBy > 0 ? orRefusal(list(`${path}/dependencies/blocked_by`, issues, signal)) : undefined,
+    openParts > 0 ? orRefusal(list(`${path}/sub_issues`, issues, signal)) : undefined,
   ]);
+  const [blockers, children] = answers.map(answer => answer instanceof Refusal ? undefined : answer);
   const open = (blockers?.found ?? []).filter(({ state }) => state === 'open');
   const openChildren = (children?.found ?? []).filter(({ state }) => state === 'open');
   // A count can be higher than the list, for example if a blocker is in a repository you cannot see.
   return {
     blockers: open,
     children: openChildren,
-    unseenBlocker: open.length < (entry.issue_dependencies_summary?.blocked_by ?? 0),
+    refused: answers.find(answer => answer instanceof Refusal)?.status,
+    unseenBlocker: answers[0] instanceof Refusal || open.length < (entry.issue_dependencies_summary?.blocked_by ?? 0),
     // GitHub does not say if "completed" includes what was closed as not planned. So the count alone
     // proves nothing, unless a sub-issue is missing from the list as well.
-    unseenChild: (children?.found.length ?? 0) < (entry.sub_issues_summary?.total ?? 0) &&
-      openChildren.length < (counts(entry).openParts ?? 0),
+    unseenChild: answers[1] instanceof Refusal || ((children?.found.length ?? 0) < (entry.sub_issues_summary?.total ?? 0) &&
+      openChildren.length < (counts(entry).openParts ?? 0)),
   };
 }
 
@@ -229,15 +301,22 @@ async function readSnapshot ({ root, signal }) {
     const key = keyOf(entry);
     relations.push({ kind: 'relation', relation, from: key, to: { ...key, id: `${key.id}-${what}` }, at: { url: entry.html_url } });
   };
+  // To ask about each would take a request for every issue, so the answer says that it does not know.
+  const uncounted = open.filter(entry => Object.values(counts(entry)).includes(undefined)).length;
   let followed = 0;
   let unfollowed = 0;
+  /** @type {string[]} */
+  const unanswered = [];
+  /** @type {string[]} */
+  const undated = [];
   const waiting = open
     .filter(entry => Object.values(counts(entry)).some(count => count !== undefined && count > 0))
     .map(entry => ({ entry, found: false }));
   while (waiting.length) {
     const batch = waiting.splice(0, BATCH);
     const answers = await Promise.all(batch.map(async ({ entry, found: also }) => ({ entry, ...await waitsFor(entry, also, signal) })));
-    for (const { blockers, children, entry, unseenBlocker, unseenChild } of answers) {
+    for (const { blockers, children, entry, refused, unseenBlocker, unseenChild } of answers) {
+      if (refused) unanswered.push(`${displayOf(entry)} (${refused})`);
       const at = { url: entry.html_url };
       const key = keyOf(entry);
       for (const other of [...blockers, ...children]) {
@@ -265,7 +344,11 @@ async function readSnapshot ({ root, signal }) {
   const reopened = new Map();
   const again = [...declared.values()].filter(({ state, state_reason: reason }) => state === 'open' && reason === 'reopened');
   for (let start = 0; start < again.length; start += BATCH) {
-    await Promise.all(again.slice(start, start + BATCH).map(async entry => { reopened.set(entry, await reopenedOn(entry, signal)); }));
+    await Promise.all(again.slice(start, start + BATCH).map(async entry => {
+      const day = await orRefusal(reopenedOn(entry, signal));
+      if (day instanceof Refusal) undated.push(`${displayOf(entry)} (${day.status})`);
+      else reopened.set(entry, day);
+    }));
   }
 
   const scope = `https://github.com/${repository}/issues`;
@@ -273,10 +356,14 @@ async function readSnapshot ({ root, signal }) {
   const reasons = [
     ...(more ? [`only the first ${MAX_PAGES * PAGE_SIZE} issues and pull requests were read`] : []),
     ...(unfollowed ? [`what blocks ${unfollowed} of the issues found as blockers or sub-issues was not read`] : []),
+    ...(uncounted ? [`GitHub did not say what blocks ${uncounted} of the issues`] : []),
+    ...(unanswered.length ? [`GitHub refused to say what holds back ${some(unanswered)}`] : []),
+    ...(undated.length ? [`GitHub refused to say when these were opened again: ${some(undated)}`] : []),
   ];
+  const hint = (unanswered.length || undated.length) && !tokenOf() ? '. Set GITHUB_TOKEN to read with your own access' : '';
   /** @type {Coverage} */
   const coverage = reasons.length
-    ? { scope, claim, state: 'partial', reason: reasons.join(', and ') }
+    ? { scope, claim, state: 'partial', reason: reasons.join(', and ') + hint }
     : { scope, claim, state: 'complete' };
   return {
     protocol: 1,

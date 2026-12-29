@@ -134,6 +134,8 @@ test('what cannot be read is an error, never an empty answer', async t => {
     [[], 'https://tangled.org/login', /answered 307/],
     [[], `http://knot.example.com/${DID}/info/refs`, /answered 307/],
     [[], `https://localhost/${DID}/info/refs`, /answered 307/],
+    ...['127.0.0.1', '127.1', '0x7f.1', '10.0.0.1', '169.254.169.254', '[::1]', 'router.local', 'x.LOCALHOST', 'metadata.google.internal'].map(host =>
+      /** @type {const} */ ([[], `https://${host}/${DID}/info/refs`, /answered 307 .* without naming a public server/])),
     [new Response('', { status: 503 }), HOME, /knot\.example\.com answered 503/],
     [Response.json({}), HOME, /expected array/],
     [[ticket('1', { state: 'odd' })], HOME, /"open"/],
@@ -161,6 +163,8 @@ test('finds the project from the remotes, and nowhere else', async t => {
   for (const [remotes, message] of /** @type {const} */ ([
     [{}, /No Git remote is on tangled\.org/],
     [{ origin: 'https://tangled.org.evil.example/me/app' }, /No Git remote/],
+    ...['../..', '../app', 'me/..', './app', 'me/.', 'me/...git', `${DID}/..`].map(project =>
+      /** @type {const} */ ([{ origin: `https://tangled.org/${project}` }, /No Git remote/])),
     [{ a: 'https://tangled.org/me/app', b: 'https://tangled.org/you/app' }, /Several Git remotes.*me\/app, you\/app/],
   ])) {
     await assert.rejects(read(checkout(t, remotes)), { code: 'ENOSOURCE', message });

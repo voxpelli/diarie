@@ -21,7 +21,8 @@ shown as worth checking while the issue is still open.
 
 Tangled keeps the issues of a project in the project's own account, on its knot. The extension
 asks tangled.org where the project is, in the way that Git does, and then asks that server for
-the issues. That is two requests for a project with fewer than 100 issues and pull requests.
+the issues. It refuses a server with an IP address or a local name, but a public name can still lead to
+a private address. That is two requests for a project with fewer than 100 issues and pull requests.
 
 ## Limits
 

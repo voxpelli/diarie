@@ -228,6 +228,8 @@ test('finds the repository from the remotes, and nowhere else', async t => {
     [{ origin: 'git@github.com:me/app.git' }, 'me/app'],
     [{ origin: 'ssh://git@github.com/me/app' }, 'me/app'],
     [{ origin: 'https://user:secret@github.com/me/a.b.git/' }, 'me/a.b'],
+    [{ origin: 'https://github.com/me/.github.git' }, 'me/.github'],
+    [{ origin: 'https://github.com/me/..a' }, 'me/..a'],
     [{ origin: 'https://github.com/fork/app', upstream: 'https://github.com/me/app' }, 'me/app'],
     [{ origin: 'https://tangled.org/me/app', github: 'https://github.com/me/app' }, 'me/app'],
   ])) {
@@ -241,6 +243,8 @@ test('finds the repository from the remotes, and nowhere else', async t => {
     [{}, /No Git remote is on github\.com/],
     [{ origin: 'https://github.com.evil.example/me/app' }, /No Git remote/],
     [{ origin: 'https://evil.example/github.com/me/app' }, /No Git remote/],
+    ...['../..', '../user', 'me/..', './app', 'me/.', 'me/..git', 'me/...git', 'me/../'].map(repository =>
+      /** @type {const} */ ([{ origin: `https://github.com/${repository}` }, /No Git remote/])),
     [{ a: 'https://github.com/me/app', b: 'https://github.com/you/app' }, /Several Git remotes.*me\/app, you\/app/],
   ])) {
     await assert.rejects(read(checkout(t, remotes)), { code: 'ENOSOURCE', message });
@@ -325,4 +329,62 @@ test('an open sub-issue that you may not see holds its parent back', async t => 
     const { ready } = await readiness(await read(checkout(t)));
     assert.deepEqual(ready, expected);
   }
+});
+
+test('a refusal about one issue holds back that issue only', async t => {
+  const parts = { sub_issues_summary: { total: 1, completed: 0 } };
+  for (const status of [403, 404, 410, 451]) {
+    const refused = new Response('{"message":"Resource not accessible"}', { status });
+    /** @type {[Record<string, object[]|Response>, string][]} */
+    const cases = [
+      [{ 'me/app/issues/1/dependencies/blocked_by': [issue(9, blocked, 'x/y')], 'x/y/issues/9/dependencies/blocked_by': refused }, 'x/y#9'],
+      [{ 'me/app/issues/1/dependencies/blocked_by': refused }, 'me/app#1'],
+      [{ 'me/app/issues/1/dependencies/blocked_by': [issue(9, parts, 'x/y')], 'x/y/issues/9/sub_issues': refused }, 'x/y#9'],
+    ];
+    for (const [answers, reason] of cases) {
+      t.mock.restoreAll();
+      answer(t, { 'me/app/issues': [issue(1, blocked), issue(2)], ...answers });
+      const snapshot = await read(checkout(t));
+      const [coverage] = snapshot.coverage;
+      assert.equal(coverage && 'reason' in coverage && coverage.reason, `GitHub refused to say what holds back ${reason} (${status}). Set GITHUB_TOKEN to read with your own access`);
+      const { ready } = await readiness(snapshot);
+      assert.deepEqual(ready, ['me/app/#2']);
+    }
+  }
+  t.mock.restoreAll();
+  answer(t, { 'me/app/issues': [1, 2, 3, 4, 5].map(number => issue(number, blocked)) });
+  const { coverage: [coverage] } = await read(checkout(t));
+  assert.match(String(coverage && 'reason' in coverage && coverage.reason), /me\/app#3 \(404\), and 2 more/);
+});
+
+test('what holds for the next request too stops the run', async t => {
+  const root = checkout(t);
+  for (const [response, message] of /** @type {const} */ ([
+    [new Response('{}', { status: 401 }), /answered 401/],
+    [new Response('{}', { status: 403, headers: { 'x-ratelimit-remaining': '0' } }), /rate limit is used up/],
+    [new Response('{}', { status: 429, headers: { 'retry-after': '30' } }), /slow down\. Try again in 30 seconds/],
+    [new Response('{}', { status: 403, headers: { 'retry-after': '30' } }), /slow down/],
+    [new Response('{"message":"You have exceeded a secondary rate limit"}', { status: 403 }), /slow down\. Try again in 60 seconds/],
+    [new Response('{}', { status: 502 }), /answered 502/],
+    [new Response('<html>'), /JSON/],
+    [Response.json([issue(3, { repository_url: 'https://api.github.com/repos/me/..' })]), /repository_url/],
+  ])) {
+    t.mock.restoreAll();
+    answer(t, { 'me/app/issues': [issue(1, blocked), issue(2)], 'me/app/issues/1/dependencies/blocked_by': response });
+    await assert.rejects(read(root), { message });
+  }
+});
+
+test('an issue that GitHub will not date is still there', async t => {
+  answer(t, { 'me/app/issues': [issue(1, { state_reason: 'reopened' })], 'me/app/issues/1/events': new Response('{}', { status: 403 }) });
+  const snapshot = await read(checkout(t));
+  const { ready } = await readiness(snapshot);
+  assert.deepEqual(ready, ['me/app/#1']);
+  assert.match(JSON.stringify(snapshot.coverage), /"partial".*refused to say when these were opened again: me\/app#1 \(403\)/);
+});
+
+test('a count that GitHub left out is not zero', async t => {
+  answer(t, { 'me/app/issues': [issue(1, { issue_dependencies_summary: undefined }), issue(2), issue(3, { pull_request: {}, sub_issues_summary: undefined })] });
+  const { coverage } = await read(checkout(t));
+  assert.match(JSON.stringify(coverage), /"partial".*did not say what blocks 1 of the issues/);
 });

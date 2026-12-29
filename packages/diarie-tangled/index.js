@@ -15,14 +15,19 @@ const PAGE_SIZE = 100;
 const MAX_PAGES = 20;
 
 /** `owner/name`, or the DID of the project itself. */
-const PROJECT = String.raw`did:[a-z]+:[\w.:%-]+|(?:did:[a-z]+:[\w.:%-]+|[\w.-]+)\/[\w.-]+?`;
+const PROJECT = String.raw`did:[a-z]+:[\w.:%-]+|(?:did:[a-z]+:[\w.:%-]+|(?!\.{1,2}\/)[\w.-]+)\/(?!\.{1,2}(?:\.git)?\/? )[\w.-]+?`;
 /** A partial clone adds its filter at the end of the line, as in `(fetch) [blob:none]`. */
 const REMOTE = new RegExp(
   String.raw`^(\S+)\t(?:https?://(?:[^@/]+@)?|ssh://git@|git@)tangled\.(?:org|sh)[/:](${PROJECT})(?:\.git)?/? \(fetch\)(?: \[[^\]\n]*\])?$`,
   'gm'
 );
-/** Where Tangled sends Git: the server that has the project, called a knot, and the project's DID. */
-const HOME = /^https:\/\/([\w-]+(?:\.[\w-]+)+)\/(did:[a-z]+:[\w.:%-]+)\/info\/refs(?:\?|$)/;
+/**
+ * Where Tangled sends Git: the server that has the project, called a knot, and the project's DID.
+ *
+ * Not an IP address or a name that only a local network has. That is a check of the name only: a public
+ * name can still lead to a private address.
+ */
+const HOME = /^https:\/\/((?:[\w-]+\.)+(?!(?:local|localhost|internal|arpa)\/)[a-z][\w-]*)\/(did:[a-z]+:[\w.:%-]+)\/info\/refs(?:\?|$)/i;
 
 const page = z.object({
   cursor: z.string().min(1).nullish(),
@@ -82,9 +87,8 @@ async function homeOf (project, signal) {
   });
   const [, knot, did] = HOME.exec(headers.get('location') ?? '') ?? [];
   if (knot && did) return { did, knot };
-  throw new Error(status === 404
-    ? `Tangled has no project ${project}, or it is private`
-    : `Tangled answered ${status} for ${project}, without saying where it is`);
+  if (status === 404) throw new Error(`Tangled has no project ${project}, or it is private`);
+  throw new Error(`Tangled answered ${status} for ${project}, without naming a public server that has it`);
 }
 
 /**
