@@ -347,14 +347,14 @@ function installSource (root, provider, facts) {
 test('file declarations keep both key components and only get edits for their own format', t => {
   const root = project(t, ['id: T-1, status: pending']);
   const file = 'notes.md';
-  writeFileSync(join(root, file), '# Work\nA/B is pending\nC is done\n');
+  writeFileSync(join(root, file), '# Work\nA/B is pending\nC is done\nC still depends on A/B\n');
   const first = { namespace: 'org/team', id: 'A/B' };
   const last = { namespace: 'org/team', id: 'C' };
   const at = (/** @type {number} */ line) => ({ file, unit: 'line', start: line, end: line });
   installSource(root, 'notes', [
     { kind: 'declaration', entity: 'task', key: first, payload: { type: 'task', status: 'pending' }, at: at(2) },
     { kind: 'declaration', entity: 'task', key: last, payload: { type: 'task', status: 'completed' }, at: at(3) },
-    { kind: 'relation', relation: 'depends-on', from: last, to: first, at: at(3) },
+    { kind: 'relation', relation: 'depends-on', from: last, to: first, at: at(4) },
     {
       kind: 'observation',
       role: 'checklist',
@@ -368,6 +368,7 @@ test('file declarations keep both key components and only get edits for their ow
   assert.equal(code, 0, out);
   assert.match(out, /See notes\.md:2, A\/B$/m);
   assert.match(out, /See notes\.md:3, C$/m);
+  assert.match(out, /depends on org\/team\/A\/B.*notes\.md:4/);
   assert.doesNotMatch(out, /status:|deps:|answered:/);
   const { disagreements } = JSON.parse(run(root, '--extension', 'notes', '--json').out);
   assert.deepEqual(disagreements[0].key, { namespace: 'org/team', id: 'A/B' });
