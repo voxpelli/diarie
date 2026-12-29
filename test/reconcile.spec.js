@@ -221,3 +221,23 @@ test('an extension that fails is an error, beside what core could still find', t
   assert.match(out, /^Disagrees \(1\)$/m);
   assert.match(out, /^git unavailable — /m);
 });
+
+test('strict mode preserves operational failures and their codes alongside partial results', t => {
+  const root = project(t, ['id: T-1, status: pending']);
+  rmSync(join(root, '.git'), { force: true, recursive: true });
+  writeFileSync(join(root, 'ROADMAP.md'), '- [ ] Check the draft\n\n[Missing](other/ROADMAP.md)\n');
+
+  for (const command of ['ready', 'reconcile']) {
+    const { status, stdout } = spawnSync(process.execPath, [
+      CLI, command, '--root', root, '--extension', 'git', '--strict', '--json',
+    ], { encoding: 'utf8' });
+    const answer = JSON.parse(stdout);
+    assert.equal(status, 1, command);
+    const [failure] = command === 'ready' ? answer.contributions : answer.unavailable;
+    assert.equal(failure.name, 'git');
+    assert.equal(failure.code, 'EGIT');
+    assert.match(failure.error, /Cannot read the Git history/);
+    assert.ok(answer.warnings.length, 'the missing roadmap must still be reported');
+    if (command === 'ready') assert.equal(answer.ready[0].id, 'a/T-1');
+  }
+});

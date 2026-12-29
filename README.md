@@ -173,8 +173,9 @@ partial or missing, so in CI it needs the full Git history.
 An extension with tasks that cannot be read stops the run, since the answer would be missing them.
 So one that needs the network, named in the config, needs it in every run. Use `--only` to go
 without it. When an extension only fails to add its information, the answer stands, with the error
-beside it and exit code 1. In JSON the information is in `contributions`, and such an error has the
-code `EEXTENSION`, or one of the extension's own, such as `ELIGGARE`.
+beside it and exit code 1, even with `--strict`. In JSON, `ready` reports these failures in
+`contributions` and `reconcile` in `unavailable`. Each includes the extension name, the error and
+a code such as `EEXTENSION` or the extension's own `ELIGGARE`.
 
 ### Use the library
 
