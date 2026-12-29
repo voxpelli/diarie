@@ -206,3 +206,32 @@ test('ready shows evidence from Git without letting it change the answer, --stri
   assert.equal(doubts[0].id, 'a/T-1');
   assert.deepEqual(rest, JSON.parse(ready('--json').stdout));
 });
+
+test('one abbreviated answer cannot settle two revisions of the same task', async () => {
+  const first = 'abcdef123456';
+  const second = 'abcdef198765';
+  const a = witness('A', { at: { revision: first } });
+  const b = { ...witness('A', { at: { revision: second } }), name: 'other' };
+  const task = work('pending', { answered: ['ABCDEF1 still unfinished'] });
+  for (const only of [[task, a, b], [task, b, a]]) {
+    const project = await loadProject({ root, only });
+    assert.equal(worthChecking(project)[0]?.evidence.length, 2);
+    const { disagreements, settled } = reconcileProject(project);
+    assert.deepEqual(settled, []);
+    const [claim] = disagreements;
+    assert.ok(claim?.kind === 'claimed-done');
+    assert.deepEqual(claim.ambiguous, ['ABCDEF1 still unfinished']);
+    assert.equal(claim.unmatched, undefined);
+  }
+
+  const same = { ...witness('A', { at: { revision: first.toUpperCase() } }), name: 'again' };
+  const repeated = reconcileProject(await loadProject({ root, only: [task, a, same] }));
+  assert.deepEqual(repeated.disagreements, []);
+  assert.equal(repeated.settled[0]?.evidence.length, 2);
+  const specific = work('pending', { answered: ['abcdef12 still unfinished'] });
+  const result = reconcileProject(await loadProject({ root, only: [specific, a, b] }));
+  assert.deepEqual(result.settled[0]?.evidence[0]?.at, { revision: first });
+  const [remaining] = result.disagreements;
+  assert.ok(remaining?.kind === 'claimed-done');
+  assert.deepEqual(remaining.evidence[0]?.at, { revision: second });
+});

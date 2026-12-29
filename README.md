@@ -161,6 +161,10 @@ answered:
   - 'c2d9e77816 the mistyped key is left'   # the commit or address, then why it is still open
 ```
 
+Keep earlier answers when adding a new one. Use at least seven hexadecimal digits for a commit.
+If the prefix matches several distinct revisions about the same task, Diarie leaves the claims
+open and reports the answer under `ambiguous` in JSON. Give enough digits to distinguish them.
+
 An answer settles that claim only, so a later one is raised again. So is the same one after a squash
 merge or a rebase, since the commit then has a new name. `reconcile` shows the old answer beside it,
 and what to change it to. An issue on GitHub has no such

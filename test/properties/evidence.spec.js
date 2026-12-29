@@ -8,6 +8,7 @@ import * as fc from 'fast-check';
 
 import { worthChecking } from '../../lib/evidence.js';
 import { computeReady, computeStats } from '../../lib/project-compute.js';
+import { revisionNames } from '../../lib/source-links.js';
 import { propertyParameters } from './helpers/fast-check.js';
 
 /** @import { ExtensionPlugin } from 'diarie/extensions' */
@@ -59,4 +60,25 @@ test('valid evidence never changes what is ready, and only ever doubts open task
       assert.deepEqual(worthChecking(project).map(({ id }) => id), open.map(({ id }) => id));
     }
   ), propertyParameters());
+});
+
+test('every suggested revision answers exactly one distinct commit about the task', async () => {
+  // Include prefixes that are all a contributor knows, and full hashes that need
+  // more than the usual ten digits. The same hash can be reported in either case.
+  const revision = fc.tuple(
+    fc.constantFrom('abcdef0', 'ABCDEF0', '7654321'),
+    fc.constantFrom('', '123', '123' + 'a'.repeat(30), '123' + 'b'.repeat(30), '0'.repeat(57))
+  ).map(parts => parts.join(''));
+
+  await fc.assert(fc.property(fc.array(revision, { minLength: 1, maxLength: 20 }), revisions => {
+    const evidence = revisions.map(hash => ({ at: { revision: hash }, from: 'witness', title: 'Done' }));
+    const distinct = [...new Set(revisions.map(hash => hash.toLowerCase()))];
+    const names = revisionNames(evidence);
+    assert.deepEqual(names, revisionNames(evidence.toReversed()));
+    for (const hash of distinct) {
+      const name = names.get(hash);
+      if (name === undefined) assert.ok(distinct.some(other => other !== hash && other.startsWith(hash)));
+      else assert.deepEqual(distinct.filter(other => other.startsWith(name)), [hash]);
+    }
+  }), propertyParameters());
 });

@@ -83,7 +83,7 @@ test('an open task that a commit says is done comes with both edits, and nothing
   assert.equal(lines[1], '  a/T-1 is pending');
   assert.match(lines[2] ?? '', /^ {4}but git [\da-f]{10} \(2026-05-05\) says it is done: feat: done$/);
   assert.equal(lines[3], `    If it is done:    ${FILE}, T-1, status: completed`);
-  assert.match(lines[4] ?? '', /T-1, answered: \['[\da-f]{10} <what is left>'\]$/);
+  assert.match(lines[4] ?? '', /T-1, add to answered: \['[\da-f]{10} <what is left>'\]$/);
   assert.equal(lines[6], 'Compared with: git');
   assert.equal(run(root, '--extension', 'git', '--strict').code, 2);
   assert.equal(readFileSync(join(root, FILE), 'utf8'), before);
@@ -279,4 +279,39 @@ test('the library and CLI account for missing task sources as well as missing ev
   assert.deepEqual(failed.compared, []);
   assert.equal(failed.unavailable[0]?.code, 'EGIT');
   assert.deepEqual(JSON.parse(run(root, '--extension', 'git', '--json').out).unavailable, failed.unavailable);
+});
+
+test('suggested answers distinguish commits that share the usual ten digits', t => {
+  const root = project(t, ["id: T-1, status: pending, answered: ['abcdef1234 still open']"]);
+  const dir = join(root, 'node_modules', 'diarie-claims');
+  const first = 'abcdef1234' + '1'.repeat(30);
+  const second = 'abcdef1234' + '2'.repeat(30);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'diarie-claims', type: 'module', exports: './index.js' }));
+  writeFileSync(join(dir, 'index.js'), `export default {
+    name: 'claims',
+    async contribute () {
+      return {
+        observations: ['${first}', '${second}'].map(revision => ({
+          kind: 'observation', role: 'evidence', nativeId: revision,
+          at: { revision }, about: { namespace: 'a', id: 'T-1' },
+          payload: { title: 'Closes T-1', claim: 'completes' },
+        })),
+        coverage: [{ scope: 'log', claim: 'all', state: 'complete' }],
+      };
+    },
+  };`);
+  const { code, out } = run(root, '--extension', 'claims', '--strict');
+  assert.equal(code, 2, out);
+  assert.match(out, /answer matches several commits.*abcdef1234 still open/);
+  assert.ok(out.includes(`'${first} <what is left>'`), out);
+  assert.ok(out.includes(`'${second} <what is left>'`), out);
+  const file = join(root, FILE);
+  const original = readFileSync(file, 'utf8');
+  writeFileSync(file, original.replace('abcdef1234', first));
+  const next = run(root, '--extension', 'claims', '--strict');
+  assert.equal(next.code, 2);
+  assert.ok(next.out.includes(`add to answered: ['${second} <what is left>']`), next.out);
+  writeFileSync(file, original.replace('abcdef1234 still open', `${first} first', '${second} second`));
+  assert.equal(run(root, '--extension', 'claims', '--strict').code, 0);
 });
