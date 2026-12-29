@@ -85,7 +85,8 @@ export async function readDueResult (client) {
  * @returns {Promise<Reminder[]>}
  */
 export async function readDue (client) {
-  return (await readDueResult(client)).reminders;
+  const result = await readDueResult(client);
+  return result.reminders;
 }
 
 /**
@@ -184,9 +185,11 @@ const liggare = {
   lintSnapshot: ({ root, version = 'unknown' }) => readSnapshot(root, version),
   /**
    * @param {{root:string,version?:string}} context
+   * @returns {Promise<{due: Reminder[]}>}
    */
   async contribute ({ root, version = 'unknown' }) {
-    return { due: (await readLiggare(root, version)).reminders };
+    const result = await readLiggare(root, version);
+    return { due: result.reminders };
   },
 };
 

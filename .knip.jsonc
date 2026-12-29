@@ -1,9 +1,14 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
 
-  // The built-in modules are imported at runtime by plugin-importer.
-  "entry": ["lib/extensions/*/index.js"],
-  "project": ["lib/**/*.js", "brand/*.js"],
+  "workspaces": {
+    // The built-in modules are imported at runtime by plugin-importer.
+    ".": {
+      "entry": ["lib/extensions/*/index.js"],
+      "project": ["lib/**/*.js", "brand/*.js"]
+    },
+    "packages/*": {}
+  },
 
   // Three deps knip cannot trace, each for a DIFFERENT reason — and the reasons decide whether the
   // entry is permanent or has a removal trigger. An ignore with no stated expiry is how a
