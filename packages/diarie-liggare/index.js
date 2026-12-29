@@ -193,7 +193,9 @@ const liggare = {
    * @returns {Promise<{due: Reminder[], coverage: Coverage[]}>}
    */
   async contribute ({ root, version = 'unknown' }) {
-    const result = await readLiggare(root, version);
+    const result = await readLiggare(root, version).catch(cause => {
+      throw Object.assign(new Error(cause instanceof Error ? cause.message : String(cause), { cause }), { code: 'ELIGGARE' });
+    });
     return { due: result.reminders, coverage: coverageOf(result.coverage, root) };
   },
 };

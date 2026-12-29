@@ -35,8 +35,9 @@ import process, { argv, stderr } from 'node:process';
 import { messageWithCauses, stackWithCauses } from 'pony-cause';
 
 import { cli } from './lib/cli.js';
+import { hasTimedOut } from './lib/extensions-limit.js';
 import { InputError, ResultError } from './lib/utils/errors.js';
-import { exitResultError } from './lib/utils/exit.js';
+import { exitOnceWritten, exitResultError } from './lib/utils/exit.js';
 
 try {
   await cli(argv.slice(2));
@@ -95,3 +96,5 @@ try {
     }
   }
 }
+
+if (hasTimedOut()) exitOnceWritten();

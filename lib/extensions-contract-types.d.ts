@@ -1,6 +1,6 @@
 import type { PluginDefinition } from 'plugin-importer';
 
-import type { Task } from './extensions.js';
+import type { ChecklistItem, Task } from './extensions.js';
 
 export type SourceSpanUnit = 'utf8' | 'utf16' | 'line';
 
@@ -146,39 +146,83 @@ export interface Snapshot<
   metadata?: TMetadata | undefined
 }
 
-export interface SourceContext<TOptions = Record<string, never>> {
+export interface SourceContext {
   root: string
   source: string
+  /** Canonical paths already read in this project load. */
   visitedFiles?: Set<string> | undefined
   version?: string | undefined
   rootOrigin?: 'flag' | 'environment' | 'discovered' | undefined
-  options?: TOptions | undefined
+  /** Aborted when Diarie stops waiting. Close connections and child processes then. */
+  signal?: AbortSignal | undefined
 }
 
 export interface HowLimitation {
   description: string
-  locations?: Array<{ file: string; line: number }>
-  additionalLocations?: number
+  locations?: Array<{ file: string; line: number }> | undefined
+  additionalLocations?: number | undefined
 }
 
 export interface HowDescription {
   covers: string[]
   limitations: HowLimitation[]
-  files?: string[]
+  files?: string[] | undefined
 }
 
-export interface SourcePlugin<
-  TSnapshot extends Snapshot = Snapshot,
-  TOptions = Record<string, never>
-> extends PluginDefinition {
+export interface SourcePlugin<TSnapshot extends Snapshot = Snapshot> extends PluginDefinition {
   name: string
-  detect?: (context: SourceContext<TOptions>) => boolean | Promise<boolean>
-  rootHint?: (context: Pick<SourceContext<TOptions>, 'root'>) => string | undefined
-  readSnapshot: (context: SourceContext<TOptions>) => Promise<TSnapshot>
-  how?: (
-    context: SourceContext<TOptions>
-  ) => HowDescription | Promise<HowDescription>
-  lintSnapshot?: (context: SourceContext<TOptions>) => Promise<TSnapshot>
+  detect?: (context: SourceContext) => boolean | Promise<boolean>
+  rootHint?: (context: Pick<SourceContext, 'root'>) => string | undefined
+  readSnapshot: (context: SourceContext) => Promise<TSnapshot>
+  how?: (context: SourceContext) => HowDescription | Promise<HowDescription>
+  lintSnapshot?: (context: SourceContext) => Promise<TSnapshot>
+}
+
+export interface Reminder {
+  id: number
+  title: string
+  term: string
+  condition: string | null
+  source: { file: string; line: number }
+}
+
+/** What a contributor adds beside the answer. It cannot change the answer. */
+export interface ContributorOutput {
+  /** Due reminders with source locations. */
+  due?: Reminder[] | undefined
+  /** What the output covers. Anything but complete is reported. */
+  coverage?: Coverage[] | undefined
+  /** Plain text to show alongside the readiness result. */
+  messages?: string[] | undefined
+}
+
+/** A frozen copy of what the sources stated. */
+export interface ContributorContext {
+  root: string
+  version?: string | undefined
+  sources: readonly string[]
+  tasks: readonly Task[]
+  items: readonly ChecklistItem[]
+  facts: readonly Fact[]
+  /** Aborted when Diarie stops waiting. Close connections and child processes then. */
+  signal: AbortSignal
+}
+
+export interface LintResult {
+  errors: string[]
+  warnings: string[]
+  notices: string[]
+  fileCount: number
+  incomplete?: string[] | undefined
+}
+
+export interface ContributorPlugin extends PluginDefinition {
+  name: string
+  contribute: (context: ContributorContext) => Promise<ContributorOutput>
+  how?: (context: { root: string; signal: AbortSignal }) => HowDescription | Promise<HowDescription>
+  lintTasks?: (
+    context: { root: string; sources: readonly string[]; signal: AbortSignal }
+  ) => LintResult | Promise<LintResult>
 }
 
 export type ParsedSnapshot = Snapshot;
@@ -188,6 +232,7 @@ export type Projection<Kind extends 'graph' | 'checklist'> =
 
 export declare const PROTOCOL_VERSION: 1;
 export declare function parseSnapshot (value: unknown): ParsedSnapshot;
+export declare function parseContribution (value: unknown): ContributorOutput;
 export declare function assertSnapshot (value: unknown): asserts value is ParsedSnapshot;
 export declare function isSnapshot (value: unknown): value is ParsedSnapshot;
 export declare function assertNever (value: never): never;

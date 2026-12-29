@@ -75,6 +75,7 @@ const PUBLIC_EXTENSION_API = [
   'factNamespace',
   'isSnapshot',
   'nativeId',
+  'parseContribution',
   'parseSnapshot',
   'providerId',
 ];
