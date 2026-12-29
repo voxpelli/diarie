@@ -18,6 +18,11 @@ export interface SourceFile {
 
 export type SourceLocation = SourceSpan | SourceFile;
 
+/** For what lives at an `http` or `https` address and not in a file, such as an issue. */
+export interface UrlLocation {
+  url: string
+}
+
 declare const providerIdBrand: unique symbol;
 declare const namespaceBrand: unique symbol;
 declare const nativeIdBrand: unique symbol;
@@ -42,7 +47,7 @@ export interface TaskDeclaration {
   entity: 'task'
   key: FactKey
   payload: TaskPayload
-  at: SourceLocation
+  at: SourceLocation | UrlLocation
 }
 
 export interface EpicDeclaration {
@@ -50,7 +55,7 @@ export interface EpicDeclaration {
   entity: 'epic'
   key: FactKey
   payload: TaskPayload
-  at: SourceLocation
+  at: SourceLocation | UrlLocation
 }
 
 export type DeclarationFact = TaskDeclaration | EpicDeclaration;
@@ -96,7 +101,7 @@ export interface EvidenceObservation {
   nativeId: NativeId
   about: FactKey
   payload: EvidencePayload
-  at: SourceLocation | RevisionLocation
+  at: SourceLocation | UrlLocation | RevisionLocation
 }
 
 export interface DependencyRelation {
@@ -104,7 +109,7 @@ export interface DependencyRelation {
   relation: 'depends-on'
   from: FactKey
   to: FactKey
-  at: SourceLocation
+  at: SourceLocation | UrlLocation
 }
 
 export interface ContainmentRelation {
@@ -112,7 +117,7 @@ export interface ContainmentRelation {
   relation: 'contains'
   from: FactKey
   to: FactKey
-  at: SourceLocation
+  at: SourceLocation | UrlLocation
 }
 
 export interface NavigationRelation {
@@ -120,7 +125,7 @@ export interface NavigationRelation {
   relation: 'links-to'
   fromScope: string
   toScope: string
-  at: SourceLocation
+  at: SourceLocation | UrlLocation
 }
 
 export type RelationFact =
@@ -156,7 +161,7 @@ export interface SnapshotDiagnostic {
   severity: 'error' | 'warning' | 'notice'
   code: string
   message: string
-  at?: SourceLocation
+  at?: SourceLocation | UrlLocation
   /** The input was changed or left out, so the answer differs from the source. `ready` and `stats` say so. */
   effect?: 'changed' | 'omitted'
 }

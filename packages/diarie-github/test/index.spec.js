@@ -1,0 +1,227 @@
+/**
+ * Real Git remotes, and a GitHub that answers from a list of issues.
+ */
+
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, test } from 'node:test';
+
+import github from 'diarie-github';
+import { checkExtension } from 'diarie/extensions/testing';
+
+/** @import { TestContext } from 'node:test' */
+/** @import { Snapshot } from 'diarie/extensions' */
+
+const { GH_TOKEN, GITHUB_TOKEN } = process.env;
+beforeEach(() => {
+  delete process.env['GITHUB_TOKEN'];
+  delete process.env['GH_TOKEN'];
+});
+afterEach(() => {
+  if (GITHUB_TOKEN !== undefined) process.env['GITHUB_TOKEN'] = GITHUB_TOKEN;
+  if (GH_TOKEN !== undefined) process.env['GH_TOKEN'] = GH_TOKEN;
+});
+
+/**
+ * @param {TestContext} t
+ * @param {Record<string, string>} [remotes]
+ * @returns {string}
+ */
+function checkout (t, remotes) {
+  const root = mkdtempSync(join(tmpdir(), 'diarie-github-'));
+  t.after(() => rmSync(root, { force: true, recursive: true }));
+  execFileSync('git', ['init', '--quiet', root]);
+  for (const [name, url] of Object.entries(remotes ?? { origin: 'https://github.com/me/app.git' })) execFileSync('git', ['-C', root, 'remote', 'add', name, url]);
+  return root;
+}
+
+/**
+ * @param {number} number
+ * @param {object} [overrides]
+ * @param {string} [repository]
+ * @returns {object}
+ */
+function issue (number, overrides, repository = 'me/app') {
+  return {
+    number,
+    title: `Issue ${number}`,
+    state: 'open',
+    updated_at: '2026-05-05T10:00:00Z',
+    html_url: `https://github.com/${repository}/issues/${number}`,
+    repository_url: `https://api.github.com/repos/${repository}`,
+    labels: [],
+    issue_dependencies_summary: { blocked_by: 0 },
+    sub_issues_summary: { total: 0, completed: 0 },
+    unknown_future_field: true,
+    ...overrides,
+  };
+}
+
+/**
+ * @param {TestContext} t
+ * @param {Record<string, object[]|Response>} answers By path, without paging.
+ * @returns {{url:string,authorization:string|undefined}[]} What was asked for.
+ */
+function answer (t, answers) {
+  /** @type {{url:string,authorization:string|undefined}[]} */
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (/** @type {string} */ url, /** @type {RequestInit} */ { headers, signal }) => {
+    signal?.throwIfAborted();
+    calls.push({ url, authorization: new Headers(headers).get('authorization') ?? undefined });
+    const { hostname, pathname, searchParams } = new URL(url);
+    assert.equal(hostname, 'api.github.com');
+    const found = answers[pathname.replace('/repos/', '')];
+    if (!found) return new Response('{}', { status: 404 });
+    if (found instanceof Response) return found.clone();
+    const page = Number(searchParams.get('page'));
+    const more = found.length > page * 100;
+    return Response.json(found.slice((page - 1) * 100, page * 100), { headers: more ? { link: '<https://api.github.com/x>; rel="next"' } : {} });
+  });
+  return calls;
+}
+
+/**
+ * @param {string} root
+ * @returns {Promise<Snapshot>}
+ */
+function read (root) {
+  return github.readSnapshot({ root, source: 'diarie-github' });
+}
+
+/**
+ * @param {Snapshot} snapshot
+ * @returns {string[]}
+ */
+function summary ({ facts }) {
+  return facts.map(fact => {
+    if (fact.kind === 'declaration') return `${fact.key.namespace}${fact.key.id} ${fact.payload.status}`;
+    if (fact.kind === 'relation' && fact.relation !== 'links-to') return `${fact.from.id} ${fact.relation} ${fact.to.namespace}${fact.to.id}`;
+    return fact.kind;
+  });
+}
+
+test('keeps to the extension contract', async t => {
+  answer(t, { 'me/app/issues': [issue(1)] });
+  assert.deepEqual(await checkExtension(github, { root: checkout(t), source: 'diarie-github' }), []);
+});
+
+test('open issues are tasks, and pull requests are not', async t => {
+  const calls = answer(t, {
+    'me/app/issues': [issue(2, { labels: [{ name: 'bug' }, 'old', {}] }), issue(1, { pull_request: {} })],
+  });
+  const { coverage, facts } = await read(checkout(t));
+  assert.deepEqual(facts, [{
+    kind: 'declaration',
+    entity: 'task',
+    key: { namespace: 'me/app', id: '#2' },
+    payload: { title: 'Issue 2', status: 'pending', type: 'task', labels: ['bug', 'old'], updated: '2026-05-05' },
+    at: { url: 'https://github.com/me/app/issues/2' },
+  }]);
+  assert.equal(coverage[0]?.state, 'complete');
+  assert.deepEqual(calls.map(({ authorization }) => authorization), [undefined], 'a public repository needs no key, and one request');
+});
+
+test('blockers and open sub-issues hold an issue back, also from another repository', async t => {
+  answer(t, {
+    'me/app/issues': [
+      issue(1, { issue_dependencies_summary: { blocked_by: 2 } }),
+      issue(2, { sub_issues_summary: { total: 2, completed: 1 } }),
+      issue(3),
+      issue(4, { sub_issues_summary: { total: 1, completed: 1 } }),
+    ],
+    'me/app/issues/1/dependencies/blocked_by': [issue(3), issue(9, {}, 'other/lib'), issue(8, { state: 'closed' })],
+    'me/app/issues/2/sub_issues': [issue(3), issue(7, { state: 'closed' })],
+  });
+  assert.deepEqual(summary(await read(checkout(t))), [
+    'me/app#1 pending', 'me/app#2 pending', 'me/app#3 pending', 'me/app#4 pending', 'other/lib#9 pending',
+    '#1 depends-on me/app#3', '#1 depends-on other/lib#9', '#2 contains me/app#3',
+  ]);
+});
+
+test('a blocker that you may not see still blocks', async t => {
+  answer(t, {
+    'me/app/issues': [issue(1, { issue_dependencies_summary: { blocked_by: 1 } })],
+    'me/app/issues/1/dependencies/blocked_by': [],
+  });
+  assert.deepEqual(summary(await read(checkout(t))), ['me/app#1 pending', '#1 depends-on me/app#1-unseen-blocker']);
+});
+
+/**
+ * @param {number} length
+ * @returns {object[]}
+ */
+function many (length) {
+  return Array.from({ length }, (_, index) => issue(index + 1));
+}
+
+test('reads every page, and says when it stopped', async t => {
+  const root = checkout(t);
+  answer(t, { 'me/app/issues': many(250) });
+  const all = await read(root);
+  assert.deepEqual([all.facts.length, all.coverage[0]?.state], [250, 'complete']);
+  t.mock.restoreAll();
+  answer(t, { 'me/app/issues': many(1001) });
+  const some = await read(root);
+  assert.deepEqual([some.facts.length, some.coverage[0]?.state], [1000, 'partial']);
+});
+
+test('what GitHub refuses is an error that says what to do', async t => {
+  const root = checkout(t);
+  for (const [response, message] of /** @type {const} */ ([
+    [new Response('{}', { status: 404 }), /has no repos\/me\/app\/issues.*or it is private\. Set GITHUB_TOKEN/],
+    [
+      new Response('{}', { status: 403, headers: { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '1800000000' } }),
+      /rate limit is used up until 2027-01-15T08:00:00\.000Z\. Set GITHUB_TOKEN/,
+    ],
+    [new Response('{}', { status: 410 }), /answered 410/],
+    [new Response('<html>'), /JSON/],
+    [Response.json({ message: 'odd' }), /expected array/],
+  ])) {
+    t.mock.restoreAll();
+    answer(t, { 'me/app/issues': response });
+    await assert.rejects(read(root), { message });
+  }
+});
+
+test('a key is used when there is one, and never shown', async t => {
+  process.env['GITHUB_TOKEN'] = 'not-a-real-token';
+  const root = checkout(t);
+  const calls = answer(t, {});
+  await assert.rejects(read(root), err => {
+    assert.ok(err instanceof Error);
+    assert.doesNotMatch(err.message, /not-a-real-token|Set GITHUB_TOKEN/);
+    return true;
+  });
+  assert.equal(calls[0]?.authorization, 'Bearer not-a-real-token');
+
+  t.mock.restoreAll();
+  answer(t, { 'me/app/issues': new Response('{}', { status: 401 }) });
+  await assert.rejects(read(root), { message: /refused the key in GITHUB_TOKEN/ });
+});
+
+test('finds the repository from the remotes, and nowhere else', async t => {
+  for (const [remotes, expected] of /** @type {const} */ ([
+    [{ origin: 'git@github.com:me/app.git' }, 'me/app'],
+    [{ origin: 'ssh://git@github.com/me/app' }, 'me/app'],
+    [{ origin: 'https://user:secret@github.com/me/a.b.git/' }, 'me/a.b'],
+    [{ origin: 'https://github.com/fork/app', upstream: 'https://github.com/me/app' }, 'me/app'],
+    [{ origin: 'https://tangled.org/me/app', github: 'https://github.com/me/app' }, 'me/app'],
+  ])) {
+    t.mock.restoreAll();
+    const calls = answer(t, { [`${expected}/issues`]: [] });
+    const { facts } = await read(checkout(t, remotes));
+    assert.deepEqual(facts, []);
+    assert.equal(calls.length, 1);
+  }
+  for (const [remotes, message] of /** @type {const} */ ([
+    [{}, /No Git remote is on github\.com/],
+    [{ origin: 'https://github.com.evil.example/me/app' }, /No Git remote/],
+    [{ origin: 'https://evil.example/github.com/me/app' }, /No Git remote/],
+    [{ a: 'https://github.com/me/app', b: 'https://github.com/you/app' }, /Several Git remotes.*me\/app, you\/app/],
+  ])) {
+    await assert.rejects(read(checkout(t, remotes)), { code: 'ENOSOURCE', message });
+  }
+});

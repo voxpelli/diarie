@@ -34,7 +34,8 @@ Protocol 1 has a discriminated `Fact` union:
   graph readiness; `links-to` is navigation only.
 
 Every fact carries a location: a source span, or just `{ file }` when no more is known. Never
-invent a line. Use the `line` unit where you can: Diarie links to the line of a `line` span,
+invent a line. What is not in a file, such as an issue, has `{ url }` instead, though a
+checklist item needs a file. Use the `line` unit where you can: Diarie links to the line of a `line` span,
 counted from 1, and only to the file otherwise. A `nativeId` is unique within one snapshot, and
 promises nothing beyond it. An observation `about` a key that nothing declares is an error.
 
@@ -121,6 +122,7 @@ a project it can read and returns what is wrong with it, as a list that is empty
 It checks the shapes above, and that the extension:
 
 * answers the same way twice;
+* names only files that exist, with paths from the project root;
 * states the same facts in `lintSnapshot()` as in `readSnapshot()`;
 * does not claim to have read all of a project that does not exist;
 * stops when its signal is aborted.

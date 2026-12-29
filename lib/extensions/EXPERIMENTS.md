@@ -54,6 +54,22 @@ finished without any commit saying so. It can only be as good as the habit of wr
 Delete it, and the role with it, if it comes to need an exception in core, if most of what it
 shows turns out to be wrong, or if no second extension has a use for evidence.
 
+## Issues from GitHub
+
+[`diarie-github`](../../packages/diarie-github/README.md) reads open issues as tasks. It is the
+first source on the network, and the second package without an entry in core.
+
+What it changed in protocol 1: the `url` location, since an issue is in no file.
+
+It strains the vision. An issue tracker is not a plain file you own. What keeps it inside is that
+it only reads, stores nothing, and has to be asked for in each run. Caching, writing back or
+reading by default would each cross that line.
+
+An open issue counts as ready when nothing blocks it, though nobody may have agreed to do it. Watch
+whether that makes `ready` worse, and if so, state issues as candidates instead.
+
+Delete it if it needs an exception in core, or if `gh issue list` turns out to be enough.
+
 ## Reopening criteria
 
 Reopen a protocol addition only with a real fixture that shows a current workflow cannot
