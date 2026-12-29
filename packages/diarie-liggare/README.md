@@ -25,6 +25,15 @@ What is resolved in Liggare is left out. The extension calls `list_todos` throug
 stdio session, with scanning and experimental writes disabled. So it shows the code as of the last
 `liggare scan`. The ledger is `.liggare/ledger.sqlite`, or the path in `LIGGARE_LEDGER`.
 
+What Liggare scans is what is shown, example files and test fixtures too. Leave them out in
+every scan, from the first one:
+
+```sh
+liggare scan --exclude 'examples/'
+```
+
+What the ledger already has from an excluded file stays open, and a scan without the option adds it again.
+
 This package is the external-package conformance sample for the `diarie/extensions`
 contract. It has no repository-relative imports into Diarie, declares its runtime
 dependencies explicitly, and Diarie loads it by its package name, as it would any other
