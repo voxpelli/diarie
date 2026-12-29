@@ -87,6 +87,13 @@ The md-wiki-vec [package roadmap][wiki-package] links to a [product roadmap][wik
 Omitting the latter leaves 113 checkboxes. Diarie reports partial coverage, cites the
 link on line 92 of the package roadmap and fails validation.
 
+This also tests what “complete” means. The pinned md-wiki-vec tree has 12 roadmap
+files. Three are reachable by links. Eight more are in other packages and one is
+vendored. [Line 1746][wiki-mention] mentions `packages/retrieval-core/ROADMAP.md`
+in backticks. `how` cites that line on a full checkout. Naming the file alongside
+the root increases the count to 242 boxes, 53 open. Including every roadmap by
+filename would also pick up unrelated work from the vendor directory.
+
 The pi-extensions roster and next steps also use prose and tables. ai-tickvm
 links validation work to issues. md-wiki-vec uses milestone headings with
 status markers and issue-linked prose, plus checkboxes for specific handoffs.
@@ -105,6 +112,8 @@ These examples support keeping open candidates distinct from verified readiness.
 [wiki]: https://github.com/voxpelli/md-wiki-vec/blob/8119a4ef889afbb23037f4559e23bb92121dbd4b/ROADMAP.md
 
 [wiki-package]: https://github.com/voxpelli/md-wiki-vec/blob/8119a4ef889afbb23037f4559e23bb92121dbd4b/packages/code-wiki-vec/ROADMAP.md#L92
+
+[wiki-mention]: https://github.com/voxpelli/md-wiki-vec/blob/8119a4ef889afbb23037f4559e23bb92121dbd4b/ROADMAP.md#L1746
 
 [wiki-product]: https://github.com/voxpelli/md-wiki-vec/blob/8119a4ef889afbb23037f4559e23bb92121dbd4b/docs/code-wiki-vec/ROADMAP.md
 

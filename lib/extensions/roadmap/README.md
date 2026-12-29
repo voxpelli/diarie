@@ -19,6 +19,12 @@ Each roadmap contributes its items before it follows its links in document
 order. Repeated links and cycles visit each file only once, including when a file
 is also selected explicitly.
 
+A path in backticks such as `pkg/ROADMAP.md` does not select another file.
+When it resolves to an existing roadmap inside the project, `diarie how` cites
+the mention unless another path already selected that file. Resolution is relative
+to the file containing the mention. Only the file metadata is checked. To include it,
+link it or name both files explicitly. Diarie does not search the directory tree.
+
 A linked roadmap that is missing, unreadable, or outside the project is skipped with a
 warning that names the target and the linking line, and coverage becomes `partial`.
 Files outside the project are never read through a link. A file named on the command line

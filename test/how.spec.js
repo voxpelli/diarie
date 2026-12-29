@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
-  mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync,
+  mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync,
 } from 'node:fs';
 import { howProject } from 'diarie';
 
@@ -119,4 +119,48 @@ test('how refuses impossible source references and location counts', async t => 
     assert.equal(entry?.code, 'EEXTENSION');
     assert.match(entry?.error ?? '', /invalid answer/);
   }
+});
+
+test('how cites an existing roadmap mentioned in code without adding it to the checklist', async t => {
+  const root = setup(t, [
+    '# Work',
+    '- [ ] Check `other/ROADMAP.md` before release.',
+    '- [ ] See `missing/ROADMAP.md` and `https://example.com/ROADMAP.md`.',
+    '- [ ] See `linked/ROADMAP.md` and [the other plan](linked/ROADMAP.md).',
+  ].join('\n'));
+  for (const dir of ['other', 'linked', 'ignored']) {
+    mkdirSync(join(root, dir));
+    writeFileSync(join(root, dir, 'ROADMAP.md'), '# Work\n- [ ] Next\n');
+  }
+  const other = join('other', 'ROADMAP.md');
+  const linked = join('linked', 'ROADMAP.md');
+  const { extensions: [entry] } = await howProject({ root });
+  assert.deepEqual(entry?.guidance?.files, ['ROADMAP.md', linked]);
+  assert.deepEqual(entry?.guidance?.limitations, [{
+    description: `roadmap mentioned in code but not linked or selected: ${other}`,
+    locations: [{ file: 'ROADMAP.md', line: 2 }],
+  }]);
+  const { extensions: [selected] } = await howProject({ root, files: ['ROADMAP.md', other] });
+  assert.deepEqual(selected?.guidance?.limitations, []);
+  const stats = spawnSync(process.execPath, [cli, 'stats', '--root', root, '--json'], { encoding: 'utf8' });
+  assert.equal(stats.status, 0, stats.stdout);
+  const { candidates, coverage } = JSON.parse(stats.stdout);
+  assert.equal(candidates, 4);
+  assert.equal(coverage[0].state, 'complete', 'the claim is limited to linked roadmaps');
+});
+
+test('how recognises another spelling of a linked roadmap and ignores outside mentions', { skip: process.platform === 'win32' }, async t => {
+  const parent = setup(t, '# Outside\n- [ ] Do not select this\n');
+  const root = join(parent, 'project');
+  mkdirSync(join(root, 'nested'), { recursive: true });
+  symlinkSync('nested', join(root, 'alias'));
+  symlinkSync('..', join(root, 'outside'));
+  writeFileSync(join(root, 'ROADMAP.md'), [
+    '- [ ] Review `alias/ROADMAP.md`, `outside/ROADMAP.md` and `../ROADMAP.md`.',
+    '- [ ] Read [the plan](nested/ROADMAP.md).',
+  ].join('\n'));
+  writeFileSync(join(root, 'nested', 'ROADMAP.md'), '# Work\n- [ ] Task\n');
+  const { extensions: [entry] } = await howProject({ root });
+  assert.deepEqual(entry?.guidance?.files, ['ROADMAP.md', join('nested', 'ROADMAP.md')]);
+  assert.deepEqual(entry?.guidance?.limitations, []);
 });
