@@ -1464,7 +1464,7 @@ tasks:
     updated: '2026-07-29'
   - id: diarie-aim
     title: role="img" on the terminal blocks seals the verbatim CLI bytes from assistive tech
-    status: pending
+    status: completed
     type: task
     priority: high
     labels:
@@ -1487,7 +1487,11 @@ tasks:
 
       axe-core reports 0 violations on this page. role="img" + aria-label is VALID ARIA — checkers
       detect a missing name, never a lying one. Another instance of CLAUDE.md's narrower-question table.
-    updated: '2026-07-29'
+
+      Verified the transcript text in Chromium’s accessibility tree and keyboard scrolling
+      on the built site at five widths from 320 to 1440 pixels. The three source pages and
+      the design example use captions and a single scroll container.
+    updated: '2026-12-29'
   - id: diarie-trg
     title: The refusals promise named revival triggers and name none — and 10 of 15 decision records lack one too
     status: pending
@@ -1620,7 +1624,7 @@ tasks:
     updated: '2026-12-29'
   - id: diarie-pre
     title: brand.spec.js extracts code blocks with a regex; parse them with the parser already installed
-    status: pending
+    status: completed
     type: task
     priority: low
     labels:
@@ -1634,7 +1638,10 @@ tasks:
     description: >-
       Filed 2026-07-29 after the regex failed once for real during a polish pass. Both a maintainer-lens
       and an advocate-lens reviewer reached the same remedy independently.
-    updated: '2026-07-29'
+
+      The HTML parser now checks three source pages. A regression test covers comments,
+      attributes, nested markup and escaped entities.
+    updated: '2026-12-29'
   - id: diarie-snd
     title: '`--strict` fuses a real defect with a normal state, which is why refusing cannot be the DEFAULT — split it'
     status: pending
