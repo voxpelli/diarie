@@ -16,8 +16,8 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
-import opentype from 'opentype.js';
 import { isKeyWithType, isObject } from '@voxpelli/typed-utils';
+import opentype from 'opentype.js';
 import { messageWithCauses } from 'pony-cause';
 
 /**
