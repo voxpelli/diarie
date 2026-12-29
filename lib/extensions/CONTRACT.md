@@ -5,13 +5,15 @@ returns a versioned snapshot; Diarie validates the snapshot before combining it 
 other sources.
 
 ```js
+import { providerId } from 'diarie/extensions';
+
 /** @satisfies {import('diarie/extensions').SourcePlugin} */
 const source = {
   name: 'example',
   async readSnapshot ({ root }) {
     return {
       protocol: 1,
-      provider: 'example',
+      provider: providerId('example'),
       scope: root,
       facts: [],
       diagnostics: [],
@@ -32,7 +34,8 @@ Protocol 1 has a discriminated `Fact` union:
   graph readiness; `links-to` is navigation only.
 
 Every fact carries a source span. A provider must preserve conflicting assertions and
-their locations; later source order is never a conflict-resolution policy. Do not derive
+their locations; later source order is never a conflict-resolution policy. Diarie reports a
+second, different parent for the same child. Do not derive
 a durable key from a title, heading, file/line location, or provider-local observation ID.
 
 `FactKey` identity is the pair of `namespace` and `id`, not the concatenated
@@ -48,6 +51,13 @@ Coverage is a discriminated union of `complete`, `partial`, and `unknown`; the l
 two require a reason. Reading every page of a capped view is not complete coverage of the
 underlying source, and an empty capped view is still incomplete.
 
+`ready` and `stats` repeat error diagnostics, and warnings whose code ends in `_NORMALIZED`
+or `_SKIPPED`. Use those suffixes when input was changed or left out. Other warnings and all
+notices belong to `validate`.
+
+A contributor's output may carry `coverage` in the same form. Partial coverage is shown and
+makes `ready --strict` refuse.
+
 The runtime exports `parseSnapshot()`, `assertSnapshot()`, and `isSnapshot()`. They reject
 unknown protocol versions and unknown fields instead of silently dropping provider input.
 
@@ -62,7 +72,7 @@ An extension package must:
 * report source-read failures with a machine-readable `ENOSOURCE` or `EREAD` code where
   applicable; malformed snapshots are reported as `ECONFIG`.
 
-[`diarie-liggare`](../../packages/diare-liggare/README.md) is the maintained
+[`diarie-liggare`](../../packages/diarie-liggare/README.md) is the maintained
 external-package example.
 
 ## Compatibility

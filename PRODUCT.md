@@ -148,7 +148,7 @@ sound like:
 A **library with a bin**: published to npm as `diarie` (MIT, ESM only, Node
 `^22.22.2 || ^24.15.0 || >=26.0.0` — the range npm itself declares, tracked as
 policy rather than chosen) with both a `diarie` binary and importable exports
-(`diarie` and `diarie/schema`), so the same reader the CLI uses is available to
+(`diarie`, `diarie/schema` and `diarie/extensions`), so the same reader the CLI uses is available to
 a script or an agent.
 
 The default project API reads `ROADMAP.md` checklists without setup and can
@@ -229,7 +229,7 @@ vocabulary for decision records (`diarie-dsv`).
   product decisions are informed by lived experience with a predecessor, which
   is a legitimate claim.
 * Repo documents: `README.md`, `VISION.md`, `ROADMAP.md`, `BRAND.md`,
-  `CONTRIBUTING.md`, and fifteen decision records under `.diarium/decisions/`.
+  `CONTRIBUTING.md`, and sixteen decision records under `.diarium/decisions/`.
 * Brand assets: `brand/diarie-mark.svg`, `diarie-lockup.svg`,
   `diarie-favicon.svg`, `og.png`, plus `tokens.css` / `tokens.json` and
   `brand-book.html`.

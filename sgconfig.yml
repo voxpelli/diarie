@@ -34,7 +34,7 @@
 # because of it. A declared blind spot can be argued with; an emergent one cannot. Deliberately NOT
 # done via a root `.ignore` file: the ignore crate is shared with ripgrep, so that would hide
 # `.design-sync/bundle/*.md` from `rg` too — and those are prose surfaces the doc-grep rule in
-# CLAUDE.md requires be greppable.
+# AGENTS.md requires be greppable.
 #
 # TWO ruleDirs, and the split is the whole point. `@voxpelli/ast-grep-rules` owns the HOUSE
 # conventions (JSDoc/ESM style) — one copy, shared with vp-beads, which cannot drift. `.ast-grep/`

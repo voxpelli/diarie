@@ -47,11 +47,17 @@ npx diarie validate
 npx diarie ready --source ROADMAP.md --source packages/example/ROADMAP.md --json
 ```
 
-Diarie looks for a `ROADMAP.md` or YAML store starting in the current directory.
+Diarie looks for a YAML store or a `ROADMAP.md`, starting in the current directory
+and [searching upward](#choosing-the-project-root).
 Markdown roadmaps follow relative links to nested `ROADMAP.md` files within the project.
 Use `--root` to choose the project and resolve relative sources and configuration.
-If both sources exist at the selected root, choose `--source ROADMAP.md`,
-`--source diarium`, or both. Use repeatable `--source` to combine providers.
+If both exist at the selected root, both are read. Pass `--source diarium` or
+`--source ROADMAP.md` to read only one. Use repeatable `--source` to combine providers.
+
+A linked roadmap that is missing, unreadable, or outside the project is not read. The
+rest of the answer still is, with a warning and `partial` coverage. `validate` and
+`ready --strict` then exit 2. `ready --filter --json` is a bare array with no room for
+either, so use `--strict` there.
 
 ```sh
 diarie ready --source diarium --source ROADMAP.md --source liggare
@@ -59,7 +65,7 @@ diarie ready --source diarium --source ROADMAP.md --source liggare
 
 This shows graph readiness from YAML alongside Markdown checkboxes and due
 code TODOs. In a mixed view, `stats` keeps checklist counts separate from
-graph status and stale claims. See the [roadmap source](lib/extensions/roadmap/README.md)
+graph status and stale claims, and `total` counts graph tasks. See the [roadmap source](lib/extensions/roadmap/README.md)
 and [Diarium source](lib/extensions/diarium/README.md) for their contracts.
 
 `ready` presents unchecked boxes as open candidates. Readiness requires a task
@@ -101,6 +107,9 @@ method is optional. From Node.js, use `howProject()` for the same report.
 
 ### Include due reminders
 
+The Liggare extension is a separate package, so that an ordinary install carries no MCP
+client. Install it next to diarie with `npm install --save-dev diarie-liggare`.
+
 Use `diarie ready --extension liggare` with `liggare-mcp` on PATH and an existing
 ledger. To enable it by default, add `diarie.config.json` in the selected directory.
 
@@ -109,10 +118,12 @@ ledger. To enable it by default, add `diarie.config.json` in the selected direct
 ```
 
 Explicit `--extension` flags replace configured names. `--no-extensions` skips
-configuration. Project config selects registered names. Try `hello-world` for a
+configuration. Project config selects registered names, never paths or commands. A
+committed config that selects `liggare` does make `ready` start the `liggare-mcp` found on
+your PATH, so use `--no-extensions` in a checkout you do not trust. Try `hello-world` for a
 [working example](lib/extensions/hello-world/README.md).
 
-See the [Liggare extension README](packages/diare-liggare/README.md) for setup and usage.
+See the [Liggare extension README](packages/diarie-liggare/README.md) for setup and usage.
 
 The adapter calls `due_todos` over stdio with scanning and experimental writes
 disabled. Results reflect the existing ledger in `.liggare/ledger.sqlite` or the
@@ -141,7 +152,8 @@ can provide a `due` array of reminders or a `messages` array of display text. Th
 
 Trusted source objects implement the public `SourcePlugin` contract. External
 packages such as `diarie-liggare` use `diarie/extensions` and are loaded through
-the same package boundary as built-in named sources.
+the same package boundary as built-in named sources. Only registered names work with
+`--source` and `--extension`. Pass any other extension as an object from the library.
 
 ```js
 import { parseSnapshot } from 'diarie/extensions'
@@ -266,18 +278,19 @@ orientation is the answer in every mode. A **flag standing where a command belon
 silently discarded. `git --short status` refuses for the same reason.
 
 `ready --strict` exits 2 if the store is unsound: the loader rejected a field, a whole **file** went
-unread, a row survived but could not be made sense of, or the queue cannot be walked at all (nothing
-ready while work exists — everything claimed, or a cycle). Use it in a hook or CI step that must not
+unread, a row survived but could not be made sense of, a source covered only part of its input, or
+validation found an error, such as a dangling dep or a cycle. A queue that is empty because
+everything is claimed is fine. Use it in a hook or CI step that must not
 proceed on a store it cannot trust.
 
 A file in `tasks/` that is not named `tasks-<slug>.yml` is one of those: `tasks_backlog.yml` is one
 keystroke from correct and nothing reads it, so its rows are missing from every count. Both readers
 name it, and `--strict` refuses. Prefix the name with a dot to keep a file there and have it ignored.
 
-`--strict` is about **the answer being trustworthy**, not about the store being well-formed. A dangling
-dep or a cycle that still leaves other work ready does not stop `ready` giving a correct answer, so it
-exits 0 — `diarie validate` is the authority on well-formedness and exits 2 for both. Run `validate`
-in CI; run `ready --strict` where something is about to act on the answer.
+`--strict` refuses on a validation error even when other work is ready, so a cycle in one corner is
+not hidden by a healthy one. `diarie validate` reports the same errors, and also lints that do not
+affect readiness. Run `validate` in CI; run `ready --strict` where something is about to act on the
+answer.
 
 ## Migrate a Beads export safely
 
@@ -436,7 +449,8 @@ the choices it does:
 
 * [Backlog.md](https://github.com/MrLesk/Backlog.md) — the nearest neighbour by a wide margin: the
   same "the backlog lives in the repo, shared by humans and agents" thesis, down to the same
-  `task` / `doc` / `decision` / `milestone` type model. The difference is what diarie leaves out.   a tool this central to your work should be simple and stay out of your way, so routine operation is a reader and
+  `task` / `doc` / `decision` / `milestone` type model. The difference is what diarie leaves out. A tool this
+  central to your work should be simple and stay out of your way, so routine operation is a reader and
   nothing else: no board, no wizard editing your agent files, no MCP server telling your agents how to
   work — no opinion about your workflow, only about your data. And it holds exactly one line there: a malformed
   row is represented and reported (`validate`, the `needsAttention` partition), and a missing store is

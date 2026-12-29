@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-import { lintProject, loadProject } from 'diarie';
+import { computeReady, lintProject, loadProject } from 'diarie';
 import {
   assertNever, assertSnapshot, isSnapshot, parseSnapshot, PROTOCOL_VERSION,
 } from 'diarie/extensions';
@@ -236,7 +236,9 @@ test('display collisions between distinct structured keys are reported as ambigu
   };
 
   const project = await loadProject({ root, sources: [source], extensions: [] });
-  assert.deepEqual(project.tasks, []);
+  // Both rows stay, so that core withholds them as duplicates rather than losing them.
+  assert.equal(project.tasks.length, 2);
+  assert.deepEqual(computeReady(project).needsAttention.map(task => task.reason), ['duplicate id', 'duplicate id']);
   assert.equal(project.validation.errors.length, 1);
   assert.match(project.validation.errors[0] ?? '', /display id "a\/b\/c" is ambiguous/);
   assert.match(project.validation.errors[0] ?? '', /"namespace":"a\/b","id":"c"/);

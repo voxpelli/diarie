@@ -10,8 +10,12 @@ diarie ready --source ROADMAP.md --source packages/example/ROADMAP.md
 Markdown sources follow relative links to `ROADMAP.md` files within the project.
 Each roadmap contributes its items before Diarie follows its links in document
 order. Repeated links and cycles visit each file only once, including when a file
-is also selected explicitly. A missing linked roadmap reports both the target
-and the file that linked to it.
+is also selected explicitly.
+
+A linked roadmap that is missing, unreadable, or outside the project is skipped with a
+warning that names the target and the linking line, and coverage becomes `partial`.
+Files outside the project are never read through a link. A file selected with `--source`
+may be outside the project, but its links are held to the same rule.
 
 This extension implements the protocol-1 `readSnapshot()` contract from
 [CONTRACT.md](../CONTRACT.md). It emits checklist observations, provenance and

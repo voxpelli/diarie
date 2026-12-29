@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import {
+  mkdirSync, mkdtempSync, rmSync, writeFileSync,
+} from 'node:fs';
 import { loadProject } from 'diarie';
 import { readDue, readDueResult } from 'diarie-liggare';
 
@@ -92,5 +94,20 @@ test('an explicitly selected missing Liggare source is ENOSOURCE', async (t) => 
   await assert.rejects(
     loadProject({ root, sources: ['liggare'], extensions: [] }),
     { code: 'ENOSOURCE' }
+  );
+});
+
+test('a missing liggare-mcp is EREAD, because the ledger itself is there', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'diarie-liggare-binary-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, '.liggare'));
+  writeFileSync(join(root, '.liggare', 'ledger.sqlite'), 'not empty');
+  const { PATH } = process.env;
+  t.after(() => { process.env['PATH'] = PATH; });
+  process.env['PATH'] = root;
+
+  await assert.rejects(
+    loadProject({ root, sources: ['liggare'], extensions: [] }),
+    { code: 'EREAD' }
   );
 });

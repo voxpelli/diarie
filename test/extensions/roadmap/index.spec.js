@@ -142,7 +142,7 @@ test('library preserves source order and counts every checkbox', async t => {
 
 test('the repository roadmap discovers Liggare checklist items with their original locations', () => {
   const root = fileURLToPath(new URL('../../../', import.meta.url));
-  const file = join('packages', 'diare-liggare', 'ROADMAP.md');
+  const file = join('packages', 'diarie-liggare', 'ROADMAP.md');
   const expected = parseRoadmap(file, readFileSync(join(root, file), 'utf8')).items.filter(item => !item.checked);
   assert.ok(expected.length > 0);
 
@@ -187,14 +187,57 @@ test('linked roadmaps follow document order and skip duplicates, cycles and out-
   assert.equal(computeStats(project).total, 4);
 });
 
-test('a missing linked roadmap identifies the target and linking file', async t => {
-  const root = mkdtempSync(join(tmpdir(), 'diarie-missing-roadmap-'));
+test('an unread linked roadmap is reported and leaves the rest usable', async t => {
+  const sandbox = mkdtempSync(join(tmpdir(), 'diarie-missing-roadmap-'));
+  t.after(() => rmSync(sandbox, { force: true, recursive: true }));
+  const root = join(sandbox, 'project');
+  mkdirSync(root);
+  writeFileSync(join(sandbox, 'ROADMAP.md'), '- [ ] Never shown\n');
+  writeFileSync(join(root, 'ROADMAP.md'), [
+    '- [ ] Kept',
+    '',
+    '[Missing](nested/ROADMAP.md)',
+    '[Outside](../ROADMAP.md)',
+    '[Malformed](%E0%A4/ROADMAP.md)',
+    '[Absolute](/docs/ROADMAP.md)',
+    '[Remote](https://example.com/ROADMAP.md) [Other](notes.md)',
+  ].join('\n'));
+
+  const project = await loadProject({ root, extensions: [] });
+  assert.deepEqual(project.items.map(item => item.title), ['Kept']);
+  assert.equal(project.coverage[0]?.state, 'partial');
+  const warnings = project.warnings.join('\n');
+  assert.equal(project.warnings.length, 4);
+  assert.match(warnings, /^ROADMAP\.md:3: .*nested\/ROADMAP\.md was not read because the file does not exist/m);
+  assert.match(warnings, /^ROADMAP\.md:4: .*outside the project/m);
+  assert.match(warnings, /^ROADMAP\.md:5: .*percent-encoding/m);
+  assert.match(warnings, /^ROADMAP\.md:6: .*absolute/m);
+
+  /**
+   * @param {string[]} args
+   * @returns {SpawnSyncReturns<string>}
+   */
+  const run = (...args) => spawnSync(process.execPath, [cli, ...args, '--root', root], { encoding: 'utf8' });
+  for (const args of [['ready'], ['ready', '--filter', 'pending'], ['stats'], ['stats', '--stale']]) {
+    const result = run(...args);
+    assert.equal(result.status, 0, args.join(' '));
+    assert.match(result.stdout, /^Incomplete \(partial\) — ROADMAP\.md: .*nested\/ROADMAP\.md \(ROADMAP\.md:3\)/m, args.join(' '));
+  }
+  assert.equal(JSON.parse(run('stats', '--stale', '--json').stdout).coverage[0].state, 'partial');
+  assert.equal(run('ready', '--strict').status, 2);
+  assert.equal(run('validate').status, 2);
+  assert.match(run('how').stdout, /nested\/ROADMAP\.md, not read because the file does not exist/);
+});
+
+test('a repeated link is one relation, at the line that wrote it', async t => {
+  const root = mkdtempSync(join(tmpdir(), 'diarie-repeated-link-'));
   t.after(() => rmSync(root, { force: true, recursive: true }));
-  writeFileSync(join(root, 'ROADMAP.md'), '[Missing](nested/ROADMAP.md)\n');
-  await assert.rejects(loadProject({ root, extensions: [] }), {
-    code: 'ENOSOURCE',
-    message: /Cannot read nested[/\\]ROADMAP\.md \(linked from ROADMAP\.md\)/,
-  });
+  mkdirSync(join(root, 'nested'));
+  writeFileSync(join(root, 'ROADMAP.md'), '# Plan\n\n[One](nested/ROADMAP.md)\n[Two](nested/ROADMAP.md)\n');
+  writeFileSync(join(root, 'nested', 'ROADMAP.md'), '- [ ] Item\n');
+  const { facts } = await loadProject({ root, extensions: [] });
+  const links = facts.filter(fact => fact.kind === 'relation');
+  assert.deepEqual(links.map(link => link.at.start), [3]);
 });
 
 test('ready groups items by roadmap and heading path in both text views', t => {

@@ -53,7 +53,7 @@ node_modules/
 # The Litho agent-tooling bundle: `.litho/` is tool state (caches), `litho.docs/` its generated
 # docs. DELIBERATE lint-scope exclusion per the warning above — both are generated, so linting the
 # copies would be noise; but that means a lint rule cannot see them, by design. Same shape as
-# brand-dist/ below. Recorded in CLAUDE.md's lint-scope bullet.
+# brand-dist/ below. Recorded in AGENTS.md.
 .litho/
 litho.docs/
 
@@ -98,7 +98,7 @@ lib/**/*.d.ts.map
 !lib/**/*-types.d.ts
 
 # Personal, per-checkout Claude notes (this clone's remote names + push fan-out, which must NOT go in
-# the committed CLAUDE.md — remote names are local to a clone). The `.claude.local.md` convention.
+# the committed AGENTS.md — remote names are local to a clone). The `.claude.local.md` convention.
 # A DELIBERATE lint-scope exclusion per the warning above: it is personal scratch, not shared prose,
 # so remark (check:md, .gitignore-bounded) should not see it.
 .claude.local.md

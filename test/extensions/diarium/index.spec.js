@@ -39,7 +39,8 @@ const yaml = [
 
 test('YAML and Markdown load together in either order with separate readiness and stats', async t => {
   const root = setup(t, yaml, '- [ ] Candidate\n- [x] Checked\n');
-  await assert.rejects(loadProject({ root }), { code: 'EUSAGE' });
+  const byDefault = await loadProject({ root, extensions: [] });
+  assert.deepEqual(byDefault.sources, ['diarium', 'ROADMAP.md']);
   await assert.rejects(loadProject({ root, sources: ['diarium', 'diarium'] }), { code: 'EUSAGE' });
 
   for (const sources of [['diarium', 'ROADMAP.md'], ['ROADMAP.md', 'diarium']]) {
@@ -51,7 +52,8 @@ test('YAML and Markdown load together in either order with separate readiness an
     assert.deepEqual(blocked.map(task => task.id), ['main/B']);
     assert.deepEqual(candidates?.map(item => item.title), ['Candidate']);
     const stats = computeStats(project);
-    assert.equal(stats.total, 5);
+    assert.equal(stats.total, 3);
+    assert.equal(Object.values(stats.byStatus).reduce((sum, count) => sum + count, 0), stats.total);
     assert.equal(stats.ready, 1);
     assert.equal(stats.byStatus['pending'], 2);
     assert.equal(stats.byStatus['completed'], 0);
@@ -67,7 +69,7 @@ test('YAML and Markdown load together in either order with separate readiness an
     cli, 'stats', '--root', root, '--source', 'diarium', '--source', 'ROADMAP.md',
   ], { encoding: 'utf8' });
   assert.equal(run.status, 0, run.stderr || run.stdout);
-  assert.match(run.stdout, /^total 5 {2}ready 1 {2}blocked 1 {2}stale 1/m);
+  assert.match(run.stdout, /^total 3 {2}ready 1 {2}blocked 1 {2}stale 1/m);
   assert.match(run.stdout, /^checklist 2 {2}open candidates 1 {2}checked 1/m);
 });
 
