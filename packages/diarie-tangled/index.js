@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
-import { promisify } from 'node:util';
+import { isDeepStrictEqual, promisify } from 'node:util';
 
 import { factNamespace, providerId } from 'diarie/extensions';
 import { z } from 'zod';
@@ -124,10 +124,38 @@ async function ticketsOf ({ did, knot, project, signal }) {
     return { next: records.length && next ? next : undefined, records };
   };
 
+  /** @type {Map<string,Ticket>} */
+  const forward = new Map();
+  /** @type {Map<string,Ticket>} */
+  const backward = new Map();
+
+  /**
+   * Seeing the same ticket from both ends is how we know the pages meet. Seeing
+   * it twice from the same end, or with different data, means the read shifted.
+   *
+   * @param {boolean} reverse
+   * @param {Ticket[]} records
+   * @returns {boolean}
+   */
+  const collect = (reverse, records) => {
+    const own = reverse ? backward : forward;
+    const other = reverse ? forward : backward;
+    let overlap = false;
+    for (const record of records) {
+      if (own.has(record.uri)) throw new Error(`${knot} returned ${record.uri} more than once for ${project}. Try again.`);
+      const seen = other.get(record.uri);
+      if (seen) {
+        if (!isDeepStrictEqual(seen, record)) throw new Error(`${record.uri} changed during the read of ${project}. Try again.`);
+        overlap = true;
+      }
+      own.set(record.uri, record);
+    }
+    return overlap;
+  };
   const first = await read(false);
+  collect(false, first.records);
   if (!first.next) return { complete: true, records: first.records };
 
-  const ends = [new Map(first.records.map(record => [record.uri, record])), new Map()];
   let complete = false;
   let stopped = false;
   /**
@@ -137,13 +165,14 @@ async function ticketsOf ({ did, knot, project, signal }) {
    * @returns {Promise<void>}
    */
   const walk = async (reverse, cursor, pages) => {
-    const [own, other] = reverse ? [ends[1], ends[0]] : ends;
     while (!stopped && pages-- > 0) {
       const { next, records } = await read(reverse, cursor);
       // A server that does not know `reverse` starts from the same end. That is not the two meeting.
       if (reverse && !cursor && records[0]?.uri === first.records[0]?.uri) return;
-      for (const record of records) own?.set(record.uri, record);
-      if (!next || records.some(({ uri }) => other?.has(uri))) complete = stopped = true;
+      // A reverse walk that ends without reaching the first page proves nothing
+      // about what is in between. Let the forward walk continue.
+      if (collect(reverse, records) || (!reverse && !next)) complete = stopped = true;
+      if (!next) return;
       cursor = next;
     }
   };
@@ -153,7 +182,6 @@ async function ticketsOf ({ did, knot, project, signal }) {
     stopped = true;
   }
   // In the order of the list, whichever end was faster.
-  const [forward = new Map(), backward = new Map()] = ends;
   return { complete, records: [...new Map([...forward, ...[...backward].toReversed()]).values()] };
 }
 
@@ -188,7 +216,7 @@ async function readSnapshot ({ root, signal }) {
   /** @type {Coverage} */
   const coverage = complete
     ? { scope, claim, state: 'complete' }
-    : { scope, claim, state: 'partial', reason: `the project has more issues and pull requests than the ${MAX_RECORDS} that can be read` };
+    : { scope, claim, state: 'partial', reason: `read ${records.length} issues and pull requests before the page limit. There may be more` };
   return {
     protocol: 1,
     provider: providerId('tangled'),

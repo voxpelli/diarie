@@ -64,10 +64,10 @@ function many (length) {
  * @param {TestContext} t
  * @param {object[]|Response} tickets
  * @param {string|undefined} [location] Where the project is said to live.
- * @param {{failsFromEnd?:boolean,ignoresReverse?:boolean}} [knot]
+ * @param {{failsFromEnd?:boolean,ignoresReverse?:boolean,fromEnd?:object[]}} [knot]
  * @returns {string[]} What was asked for.
  */
-function answer (t, tickets, location = HOME, { failsFromEnd, ignoresReverse } = {}) {
+function answer (t, tickets, location = HOME, { failsFromEnd, fromEnd, ignoresReverse } = {}) {
   /** @type {string[]} */
   const calls = [];
   t.mock.method(globalThis, 'fetch', async (/** @type {string} */ url, /** @type {RequestInit} */ { signal }) => {
@@ -83,7 +83,7 @@ function answer (t, tickets, location = HOME, { failsFromEnd, ignoresReverse } =
     const start = Number(searchParams.get('cursor') ?? 0);
     const reverse = searchParams.has('reverse') && !ignoresReverse;
     if (reverse && failsFromEnd) return new Response('', { status: 503 });
-    const records = (reverse ? tickets.toReversed() : tickets).slice(start, start + 100);
+    const records = (reverse ? (fromEnd ?? tickets.toReversed()) : tickets).slice(start, start + 100);
     // As a real knot does it: a short page ends the list, with a cursor of null.
     const cursor = records.length === 100 ? `"${start + 100}"` : 'null';
     return new Response(`{"cursor":${cursor},"records":${JSON.stringify(records)}}`);
@@ -142,6 +142,10 @@ test('reading from both ends never hides that something is missing', async t => 
     answer(t, many(length), HOME, { ignoresReverse: true });
     const { coverage, facts } = await read(root);
     assert.deepEqual([facts.length, coverage[0]?.state], [count, state]);
+    if (coverage[0]?.state === 'partial') {
+      assert.match(coverage[0].reason, /2500/);
+      assert.doesNotMatch(coverage[0].reason, /more.*5000/);
+    }
   }
   t.mock.restoreAll();
   answer(t, many(1000), HOME, { failsFromEnd: true });
@@ -200,4 +204,19 @@ test('finds the remote of a partial clone too', async t => {
   answer(t, []);
   const { facts } = await read(root);
   assert.deepEqual(facts, []);
+});
+
+test('an empty reverse response cannot end the forward read', async t => {
+  answer(t, many(400), HOME, { fromEnd: [] });
+  const { coverage, facts } = await read(checkout(t));
+  assert.deepEqual([facts.length, coverage[0]?.state], [400, 'complete']);
+});
+
+test('rejects repeated records within one direction and conflicting versions at the overlap', async t => {
+  const root = checkout(t);
+  answer(t, [...many(100), ticket('1')], HOME, { ignoresReverse: true });
+  await assert.rejects(read(root), /more than once/);
+  t.mock.restoreAll();
+  answer(t, many(101), HOME, { fromEnd: [ticket('101', { state: 'closed' }), ticket('100')] });
+  await assert.rejects(read(root), /changed/);
 });
