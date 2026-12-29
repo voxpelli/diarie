@@ -34,3 +34,13 @@ npm test    # the full gate: linting/checks, then tests
 codebase is ESM-only with JSDoc types (`tsc` checks, never compiles) and
 [neostandard](https://github.com/neostandard/neostandard) style. See
 [`AGENTS.md`](./AGENTS.md) for the architecture and conventions.
+
+Property tests use `fast-check` with Node's existing test runner. Replay a
+failure from its reported seed and path:
+
+```sh
+FC_SEED=123 FC_PATH='0:1:2' node --test test/properties/fact-key.spec.js
+```
+
+`FC_RUNS` may raise or lower the bounded run count for local investigation.
+Keep the shared replay parser in `test/properties/helpers/fast-check.js`.

@@ -36,6 +36,12 @@ contribution workflow and [ROADMAP.md](./ROADMAP.md) for current plans.
 * Use ESM and JSDoc types. Follow the repository ESLint configuration and
   narrow `unknown` with type guards. Put Node tests in `test/**/*.spec.js`
   and extension tests under `test/extensions/`.
+* Property tests live under `test/properties/` and complement, rather than
+  replace, named example and characterization tests. Use them for
+  always/never or metamorphic claims, await every `fc.assert`, prefer
+  constrained construction over filters, and avoid full-output assertions
+  when a smaller invariant is the contract. Read replay parameters from the
+  shared helper and preserve `FC_SEED`/`FC_PATH` from failures.
 * Phantom string brands are minted, not detected at runtime. A branded value
   must go through one validated mint function that returns the
   literal-preserving generic type, with the one unavoidable JSDoc cast and

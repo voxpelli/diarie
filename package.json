@@ -121,6 +121,7 @@
     "@voxpelli/remark-preset": "^0.1.1",
     "@voxpelli/tsconfig": "^16.2.1",
     "eslint": "^9.39.4",
+    "fast-check": "^5.0.1",
     "hast-util-from-html": "^2.0.3",
     "installed-check": "^11.0.0",
     "knip": "^6.29.0",

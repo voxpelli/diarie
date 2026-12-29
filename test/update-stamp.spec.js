@@ -82,6 +82,7 @@ describe('buildStampSvg', () => {
        * @param {number} y
        * @param {number} size
        * @param {object} options
+       * @returns {{toPathData:(precision:number)=>string}}
        */
       getPath (text, x, y, size, options) {
         assert.deepEqual({ x, y, size, options }, {
@@ -94,6 +95,7 @@ describe('buildStampSvg', () => {
        * @param {string} text
        * @param {number} size
        * @param {object} options
+       * @returns {number}
        */
       getAdvanceWidth (text, size, options) {
         assert.deepEqual({ size, options }, {
