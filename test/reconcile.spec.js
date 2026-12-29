@@ -12,12 +12,10 @@ import {
   mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
 } from 'node:fs';
 
+import { computeReady, loadProject, reconcileProject } from 'diarie';
 import { parseSnapshot } from 'diarie/extensions';
 
 import { TRACKER_DIRS } from '../lib/extensions/diarium/schema.js';
-import { computeReady } from '../lib/project-compute.js';
-import { loadProject } from '../lib/project.js';
-import { reconcileProject } from '../lib/reconcile.js';
 import { VALID_TYPES } from '../lib/schema.js';
 
 /** @import { TestContext } from 'node:test' */
@@ -240,4 +238,31 @@ test('strict mode preserves operational failures and their codes alongside parti
     assert.ok(answer.warnings.length, 'the missing roadmap must still be reported');
     if (command === 'ready') assert.equal(answer.ready[0].id, 'a/T-1');
   }
+});
+
+test('the library and CLI account for missing task sources as well as missing evidence', async t => {
+  const root = project(t, ['id: T-1, status: pending']);
+  writeFileSync(join(root, 'ROADMAP.md'), '- [ ] Check the draft\n\n[Missing](other/ROADMAP.md)\n');
+  const read = () => loadProject({ root, extensions: ['git'] });
+  const result = reconcileProject(await read());
+  assert.deepEqual(result.compared, ['git']);
+  assert.ok(result.coverage.some(({ state }) => state === 'partial'));
+  assert.ok(result.warnings.some(message => message.includes('other/ROADMAP.md')));
+  assert.equal(result.disagreements[0]?.id, 'a/T-1');
+  const { code, out } = run(root, '--extension', 'git', '--strict', '--json');
+  assert.equal(code, 2);
+  assert.deepEqual(JSON.parse(out), {
+    disagreements: result.disagreements,
+    settled: result.settled,
+    unmerged: result.unmerged,
+    compared: result.compared,
+    warnings: result.warnings,
+    coverage: result.coverage,
+  });
+
+  rmSync(join(root, '.git'), { force: true, recursive: true });
+  const failed = reconcileProject(await read());
+  assert.deepEqual(failed.compared, []);
+  assert.equal(failed.unavailable[0]?.code, 'EGIT');
+  assert.deepEqual(JSON.parse(run(root, '--extension', 'git', '--json').out).unavailable, failed.unavailable);
 });

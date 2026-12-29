@@ -180,12 +180,13 @@ a code such as `EEXTENSION` or the extension's own `ELIGGARE`.
 ### Use the library
 
 ```js
-import { computeReady, computeStats, loadProject } from 'diarie';
+import { computeReady, computeStats, loadProject, reconcileProject } from 'diarie';
 
 const project = await loadProject({ root: process.cwd(), extensions: ['liggare'] });
 const readiness = computeReady(project);
 const stats = computeStats(project);
-const { contributions, coverage, snapshots, validation } = project
+const comparison = reconcileProject(project);
+const { contributions, coverage, snapshots, validation } = project;
 ```
 
 The options are those of the command line: `extensions`, `only`, `files` and `root`, and
@@ -195,6 +196,12 @@ to give it settings. It can name others in `dependencies`, and is then asked aft
 `contributions` has what each extension added, such as `messages` to display and `reminders` with a
 file and line. The CLI handles formatting and exit codes.
 Each extension call has 30 seconds, or the `timeout` option in milliseconds.
+
+`reconcileProject(project)` compares the same tasks and evidence without reading them again.
+It returns the arrays from `reconcile --json`, including empty ones. Check `compared` to see
+who supplied evidence. When it is empty, no evidence was compared. Check `coverage` for gaps
+in either the tasks or the evidence, `unavailable` for failed contributors, and `errors` and
+`warnings` for problems in the input before relying on an empty `disagreements` list.
 
 ```js
 import { parseSnapshot } from 'diarie/extensions'

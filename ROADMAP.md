@@ -71,6 +71,7 @@ These examples support keeping open candidates distinct from verified readiness.
 * [x] Have one kind of extension, with settings in the config, that states tasks, adds information or both.
 * [x] Load any installed `diarie-*` package as an extension, and check, freeze and time-limit
   what it does.
+* [x] Compare tasks and evidence from one loaded project in the library and CLI, including gaps in either.
 * [ ] Find out whether [evidence from Git](./packages/diarie-git/README.md) and
   issues from [GitHub](./packages/diarie-github/README.md) and
   [Tangled](./packages/diarie-tangled/README.md) earn their place.
