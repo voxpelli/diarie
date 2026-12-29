@@ -44,7 +44,8 @@ matters most when an agent reads the output.
 ## Limits
 
 * It reads the first 1,000 open issues and pull requests, and reports the answer as partial if
-  there are more.
+  there are more. If an issue turns up twice in one list, the run stops. A page may
+  have shifted during the read. Try again to get a fresh list.
 * Of the issues that are only found as a blocker or sub-issue, it asks what blocks the first 10. The
   others are held back, and the answer is reported as partial.
 * If GitHub refuses to say what blocks an issue, or the list omits a known open blocker or

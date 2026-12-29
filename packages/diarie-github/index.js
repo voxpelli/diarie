@@ -189,6 +189,26 @@ function displayOf (entry) {
 }
 
 /**
+ * The same issue can appear in several lists, but a repeat inside one list can
+ * hide a missing row when the repository changes between page requests.
+ *
+ * @param {string} path
+ * @param {AbortSignal|undefined} signal
+ * @returns {Promise<{found:Issue[],more:boolean}>}
+ */
+async function listIssues (path, signal) {
+  const result = await list(path, issues, signal);
+  /** @type {Set<string>} */
+  const seen = new Set();
+  for (const entry of result.found) {
+    const id = displayOf(entry);
+    if (seen.has(id)) throw new Error(`GitHub returned ${id} more than once in ${path}. The list may have changed. Try again.`);
+    seen.add(id);
+  }
+  return result;
+}
+
+/**
  * @param {string[]} names
  * @returns {string}
  */
@@ -257,8 +277,8 @@ async function waitsFor (entry, followed, signal) {
   const { blockedBy = followed ? 1 : 0, openParts = followed ? 1 : 0 } = counts(entry);
   const path = `repos/${namespace}/issues/${entry.number}`;
   const answers = await Promise.all([
-    blockedBy > 0 ? orRefusal(list(`${path}/dependencies/blocked_by`, issues, signal)) : undefined,
-    openParts > 0 ? orRefusal(list(`${path}/sub_issues`, issues, signal)) : undefined,
+    blockedBy > 0 ? orRefusal(listIssues(`${path}/dependencies/blocked_by`, signal)) : undefined,
+    openParts > 0 ? orRefusal(listIssues(`${path}/sub_issues`, signal)) : undefined,
   ]);
   const [blockers, children] = answers.map(answer => answer instanceof Refusal ? undefined : answer);
   const open = (blockers?.found ?? []).filter(({ state }) => state === 'open');
@@ -282,7 +302,7 @@ async function waitsFor (entry, followed, signal) {
  */
 async function readSnapshot ({ root, signal }) {
   const repository = await repositoryOf(root, signal);
-  const { found, more } = await list(`repos/${repository}/issues?state=open`, issues, signal);
+  const { found, more } = await listIssues(`repos/${repository}/issues?state=open`, signal);
   // GitHub lists pull requests as issues.
   const open = found.filter(entry => !entry.pull_request);
 

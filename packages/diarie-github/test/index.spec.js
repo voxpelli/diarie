@@ -439,3 +439,15 @@ test('the epic label follows core readiness rules but other labels do not imply 
   const { extensions } = await howProject({ root, only: [github] });
   assert.match(extensions[0]?.guidance?.covers.join(' ') ?? '', /epic/);
 });
+
+test('repeated issues cannot silently replace a row or hide a missing blocker during paging', async t => {
+  const root = checkout(t);
+  answer(t, { 'me/app/issues': [...many(100), issue(100, { title: 'Changed' })] });
+  await assert.rejects(read(root), /me\/app#100.*more than once/);
+  t.mock.restoreAll();
+  answer(t, {
+    'me/app/issues': [issue(1, { issue_dependencies_summary: { blocked_by: 2 } })],
+    'me/app/issues/1/dependencies/blocked_by': [issue(2), issue(2)],
+  });
+  await assert.rejects(read(root), /me\/app#2.*more than once/);
+});
