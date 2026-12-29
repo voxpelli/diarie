@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import {
   mkdirSync, mkdtempSync, rmSync, writeFileSync,
 } from 'node:fs';
+import parser from 'js-yaml';
 import {
   computeReady, computeStats, howProject, lintProject, loadProject,
 } from 'diarie';
@@ -101,4 +102,21 @@ test('missing and unusable IDs leave one gap per file without losing valid sibli
   const report = await lintProject({ root });
   assert.equal(report.incomplete?.length, 1);
   assert.match(report.incomplete?.[0] ?? '', /tasks-main\.yml/);
+});
+
+test('the graph and its validation describe the same version of each file', async t => {
+  const root = setup(t, yaml, '');
+  const file = join(root, TRACKER_DIRS[0], 'tasks', 'tasks-main.yml');
+  const original = parser.load;
+  t.mock.method(parser, 'load', (/** @type {string} */ input) => {
+    const doc = original(input);
+    if (input === yaml) writeFileSync(file, 'tasks: [\n');
+    return doc;
+  });
+  const first = await loadProject({ root, only: ['diarium'] });
+  assert.equal(first.tasks.length, 3);
+  assert.deepEqual(first.validation.errors, []);
+  const next = await loadProject({ root, only: ['diarium'] });
+  assert.equal(next.tasks.length, 0);
+  assert.match(next.validation.errors.join('\n'), /invalid YAML/);
 });
