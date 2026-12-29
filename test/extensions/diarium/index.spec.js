@@ -8,7 +8,7 @@ import {
   mkdirSync, mkdtempSync, rmSync, writeFileSync,
 } from 'node:fs';
 import {
-  computeReady, computeStats, howProject, loadProject,
+  computeReady, computeStats, howProject, lintProject, loadProject,
 } from 'diarie';
 import { TRACKER_DIRS } from '../../../lib/extensions/diarium/schema.js';
 
@@ -88,4 +88,17 @@ test('YAML contributes graph validation through the extension contract', async t
   assert.deepEqual(info.extensions.map(entry => entry.name), ['roadmap', 'diarium']);
   assert.deepEqual(info.extensions.map(entry => entry.displayName), ['Markdown roadmap', 'Diarium']);
   assert.match(info.extensions[1]?.guidance?.covers.join('\n') ?? '', /dependencies/);
+});
+
+test('missing and unusable IDs leave one gap per file without losing valid siblings', async t => {
+  const root = setup(t, yaml + '  - {title: Lost}\n  - {id: 42, title: Also lost}\n', '- [ ] Check\n');
+  const project = await loadProject({ root });
+  assert.equal(project.tasks.length, 3);
+  assert.equal(project.items.length, 1);
+  const gaps = project.coverage.filter(entry => entry.state !== 'complete');
+  assert.equal(gaps.length, 1);
+  assert.equal(gaps[0]?.reason, 'rows are missing from tasks-main.yml');
+  const report = await lintProject({ root });
+  assert.equal(report.incomplete?.length, 1);
+  assert.match(report.incomplete?.[0] ?? '', /tasks-main\.yml/);
 });
