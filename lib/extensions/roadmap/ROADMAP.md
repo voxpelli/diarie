@@ -26,7 +26,7 @@ the checklist reader. The examples below illustrate proposed semantics.
 
 ## Epics from headings and roadmaps
 
-* [ ] Show progress by heading or linked roadmap. Count the checklist items seen
+* [x] Count open and checked items by file and heading path in `stats --sections`
   without certifying completion from an empty or partially covered section.
 * [ ] Try an explicitly declared epic on a heading. Use its ID for containment
   across files. Keep ordinary heading categories and navigation links useful.

@@ -39,3 +39,15 @@ Use headings and subheadings as categories for checklist items. In the text
 view, items appear under the roadmap file and heading path. The path is
 available as `headings` on each JSON item. Headings provide context and do not
 assign status or dependencies.
+
+## Finding work across files
+
+`diarie stats --sections` counts boxes by file and full heading path in first-seen
+order. Repeating the same path in a file adds to that category. Boxes above the
+first heading have an empty path. A box under a subheading counts there once,
+without adding to every ancestor.
+
+Follow a row to the first open box there, or to the first box when all are checked.
+A heading with no boxes has no row. Counts cover only the items read. Inspect
+coverage for missing linked files and `diarie how` for context such as release
+conditions written in prose. Use `--stale` separately for in-progress graph tasks.

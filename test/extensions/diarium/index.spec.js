@@ -60,10 +60,12 @@ test('YAML and Markdown load together in either order with separate readiness an
     assert.equal(stats.byStatus['completed'], 0);
     assert.deepEqual(stats.stale, ['main/C']);
     assert.deepEqual(stats.checklist, { total: 2, open: 1, checked: 1 });
+    assert.deepEqual(stats.sections, [{ source: { file: 'ROADMAP.md', line: 1 }, headings: [], open: 1, checked: 1 }]);
   }
   const graphOnly = await loadProject({ root, only: ['diarium'] });
   assert.equal(computeReady(graphOnly).candidates, undefined);
   assert.equal(computeStats(graphOnly).checklist, undefined);
+  assert.equal(computeStats(graphOnly).sections, undefined);
 
   const cli = fileURLToPath(new URL('../../../cli.js', import.meta.url));
   const run = spawnSync(process.execPath, [

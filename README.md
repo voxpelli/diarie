@@ -42,7 +42,7 @@ Requires Node.js `^22.22.2 || ^24.15.0 || >=26.0.0` — the same range npm itsel
 
 ```sh
 npx diarie ready
-npx diarie stats
+npx diarie stats --sections
 npx diarie validate
 npx diarie ready docs/plan.md --json
 ```
@@ -82,6 +82,12 @@ Use Markdown headings and subheadings to group checklist items. The text view
 groups items by roadmap file and heading path in document order. Each item
 keeps its file and line. Terminals supporting OSC 8 get VS Code links. JSON
 includes the heading path, links, and issue references on each item.
+
+For a large roadmap, start with `diarie stats --sections`. Each row shows open and
+checked counts for one heading path in one file. Follow its source link to the
+first open item, or the first checked item if none are open. Check coverage before
+drawing conclusions. A section can still have work in prose or in a missing file.
+Use `diarie how` to see which parts of your roadmaps the checklist leaves out.
 
 An extension states tasks, adds information about them, or both. Tasks come as versioned
 snapshots of declarations, observations and relations, with diagnostics and structured coverage.
@@ -206,6 +212,10 @@ to give it settings. It can name others in `dependencies`, and is then asked aft
 `contributions` has what each extension added, such as `messages` to display and `reminders` with a
 file and line. An extension with both hooks can use its own snapshot in `contribute()`,
 so a single read can supply both tasks and reminders. The CLI handles formatting and exit codes.
+With a checklist, `computeStats(project).sections` gives the same rows as
+`diarie stats --sections --json`, with `source`, `headings`, `open` and `checked`.
+An empty checklist has no rows. Without a checklist source, `sections` is absent.
+
 Each extension call has 30 seconds, or the `timeout` option in milliseconds.
 
 `reconcileProject(project)` compares the same tasks and evidence without reading them again.
@@ -283,7 +293,7 @@ it cannot go stale, and you cannot forget to unset it when the blocker lands.
 | `diarie ready`     | List the work that is ready to start · `[--filter <status>] [--blocked] [--strict] [--json]`    |
 | `diarie reconcile` | Show where tasks disagree with other evidence, and what to edit · `[--all] [--strict] [--json]` |
 | `diarie how`       | Explain what is read, by which extensions, and what they cover · `[--json]`                     |
-| `diarie stats`     | Totals, ready, blocked, stale claims · `[--stale] [--days <n>] [--json]`                        |
+| `diarie stats`     | Totals and checklist counts · `[--sections] [--stale] [--days <n>] [--json]`                    |
 | `diarie validate`  | Check the whole store — tasks, records, stray files · `[--json]`                                |
 | `diarie migrate`   | One-way import of a [beads](https://github.com/gastownhall/beads) export                        |
 
