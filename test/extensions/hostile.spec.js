@@ -333,3 +333,23 @@ test('what an extension says about itself is optional, but never misleading', as
     assert.equal(project.contributions[0]?.error, undefined);
   }
 });
+
+test('settings parsing has the same deadline as the hooks that consume it', async () => {
+  for (const read of [loadProject, howProject, lintProject]) {
+    /** @type {AbortSignal[]} */
+    const signals = [];
+    /** @type {ExtensionPlugin<unknown>} */
+    const source = {
+      ...work,
+      parseSettings (value, { signal }) {
+        signals.push(signal);
+        // Resolve eventually so the regression fails even without the deadline.
+        return new Promise(resolve => { setTimeout(resolve, 100, value); });
+      },
+    };
+    await assert.rejects(read({ root, only: [[source, {}]], timeout: 20 }), {
+      code: 'ECONFIG', message: /settings for the extension "work".*no answer within 20 ms/,
+    });
+    assert.equal(signals[0]?.aborted, true);
+  }
+});

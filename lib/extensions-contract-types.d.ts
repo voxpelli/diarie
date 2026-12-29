@@ -272,7 +272,7 @@ interface ExtensionBase<Settings> extends PluginDefinition, ExtensionAbout, Part
   /** The machine name, which selects it: `foo` for the package `diarie-foo`. */
   name: string
   /** Checks what the project's config has for it. Without this it takes no settings. */
-  parseSettings? (value: unknown, context: { root: string }): Settings | Promise<Settings>
+  parseSettings? (value: unknown, context: { root: string, signal: AbortSignal }): Settings | Promise<Settings>
   how? (context: ExtensionContext<Settings>): HowDescription | Promise<HowDescription>
   /** The same facts as `readSnapshot()`, with the diagnostics that only `validate` shows. */
   lintSnapshot? (context: ExtensionContext<Settings>): Promise<Snapshot>

@@ -29,7 +29,7 @@ test('the built-in extensions keep to the contract', async () => {
 });
 
 /**
- * @param {Partial<ExtensionContext>} context
+ * @param {Partial<ExtensionContext<unknown>>} context
  * @returns {ReturnType<typeof parseSnapshot>}
  */
 function empty (context) {
@@ -97,4 +97,35 @@ test('settings are parsed as they are for a project', async () => {
   assert.match(invalid.join('\n'), /^parseSettings\(\):/);
   const unsupported = await checkExtension(good, { root, settings: {} });
   assert.match(unsupported.join('\n'), /takes no settings/);
+});
+
+test('the conformance check stops waiting for stalled hooks, including setup and missing projects', { timeout: 5000 }, async () => {
+  /** @type {AbortSignal[]} */
+  const signals = [];
+  /**
+   * @param {AbortSignal|undefined} signal
+   * @returns {Promise<never>}
+   */
+  const stall = signal => {
+    if (signal) signals.push(signal);
+    return new Promise(() => {});
+  };
+  for (const hook of ['parseSettings', 'readSnapshot', 'lintSnapshot', 'contribute', 'how', 'lintTasks', 'missing']) {
+    signals.length = 0;
+    /** @type {ExtensionPlugin<unknown>} */
+    const extension = {
+      name: 'slow',
+      parseSettings: (value, { signal }) => hook === 'parseSettings' ? stall(signal) : value,
+      readSnapshot: async context => hook === 'readSnapshot' || (hook === 'missing' && context.root !== root)
+        ? stall(context.signal)
+        : empty(context),
+      lintSnapshot: async context => hook === 'lintSnapshot' ? stall(context.signal) : empty(context),
+      contribute: async ({ signal }) => hook === 'contribute' ? stall(signal) : {},
+      how: ({ signal }) => hook === 'how' ? stall(signal) : { covers: ['project'], limitations: [] },
+      lintTasks: ({ signal }) => hook === 'lintTasks' ? stall(signal) : { errors: [], warnings: [], notices: [], fileCount: 0 },
+    };
+    const errors = await checkExtension(extension, { root, settings: {}, timeout: 20, abortTimeout: 20 });
+    assert.ok(errors.some(message => message.includes('no answer within 20 ms')), hook);
+    assert.ok(signals.length > 0 && signals.every(signal => signal.aborted), hook);
+  }
 });

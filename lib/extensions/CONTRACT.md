@@ -85,7 +85,7 @@ name. Three optional fields are for people, and `diarie how` shows them:
 ## Settings
 
 A project's config, or a library caller, can give an extension settings: `["example", { "team": "a" }]`.
-`parseSettings(value, { root })` gets them as they were written, and returns what the other methods
+`parseSettings(value, { root, signal })` gets them as they were written, and returns what the other methods
 then find in `context.settings`. Throw on anything it does not know, so that a typing error
 is not taken for a setting. Without this method, settings for the extension are an error. Without settings, it is not
 called and `context.settings` is `undefined`.
@@ -130,6 +130,7 @@ adds the edit to make. The keys to use are in the `facts` it is given.
 Every method receives an `AbortSignal` in its context and has 30 seconds, or the `timeout` that a
 library caller sets. Close connections and child processes when the signal aborts.
 
+* A failing or timed-out **`parseSettings()`** stops selection with `ECONFIG`.
 * A failing **`readSnapshot()`** ends the run. Unreadable is not empty. Throw
   an error with the code `ENOSOURCE` when there is nothing to read; anything else is `EREAD`. An
   answer of the wrong shape is `ECONFIG`.
@@ -149,7 +150,10 @@ It checks the shapes above, and that the extension:
 * does not claim to have read all of a project that does not exist;
 * stops when its signal is aborted.
 
-It can be given `settings`, and `tasks`, `items` and `facts` to work with. The built-in extensions and
+It can be given `settings`, and `tasks`, `items` and `facts` to work with. A check waits up to
+`timeout` milliseconds for each ordinary call (default 30 seconds). The separate cancellation
+checks allow `abortTimeout` milliseconds after an abort (default 5 seconds).
+The built-in extensions and
 `diarie-liggare` are held to this too.
 
 ## Package boundary
