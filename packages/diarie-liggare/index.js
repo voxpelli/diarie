@@ -6,10 +6,10 @@ import {
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { isErrorWithCode } from '@voxpelli/typed-utils';
-import { nativeId, providerId } from 'diarie/extensions';
+import { nativeId, parseContribution, providerId } from 'diarie/extensions';
 import { z } from 'zod';
 
-/** @import { Coverage, ExtensionPlugin, Snapshot } from 'diarie/extensions' */
+/** @import { ContributorContext, ContributorOutput, Coverage, ExtensionPlugin, Snapshot } from 'diarie/extensions' */
 
 /** @typedef {{id:number,title:string,term:string,condition:string|null,isDue:boolean,source:{file:string,line:number}}} Entry */
 
@@ -94,6 +94,14 @@ export async function readEntries (client) {
  */
 function isWork ({ isDue, term }) {
   return isDue || term.toUpperCase() === 'FIXME';
+}
+
+/**
+ * @param {Entry[]} entries
+ * @returns {Omit<Entry, 'isDue'>[]}
+ */
+function remindersOf (entries) {
+  return entries.filter(entry => !isWork(entry)).map(({ isDue: _, ...reminder }) => reminder);
 }
 
 /**
@@ -202,7 +210,7 @@ async function readSnapshot (context) {
     })),
     diagnostics: [],
     coverage: coverageOf(result.coverage, root),
-    metadata: { fileCount: 1, kind: 'checklist' },
+    metadata: { fileCount: 1, kind: 'checklist', reminders: remindersOf(result.entries) },
   };
 }
 
@@ -226,17 +234,23 @@ const liggare = {
   readSnapshot,
   lintSnapshot: readSnapshot,
   /**
-   * @param {ReadContext} context
-   * @returns {Promise<{reminders: Omit<Entry, 'isDue'>[], coverage: Coverage[]}>}
+   * @param {ContributorContext} context
+   * @returns {Promise<ContributorOutput>}
    */
   async contribute (context) {
-    const result = await readLiggare(context).catch(cause => {
+    try {
+      // Only a standalone call needs to open the ledger. A project read has it already.
+      const { snapshot } = context;
+      if (snapshot) {
+        const reminders = snapshot.metadata?.['reminders'];
+        if (!Array.isArray(reminders)) throw new Error('Liggare snapshot is missing its reminders');
+        return parseContribution({ reminders, coverage: snapshot.coverage });
+      }
+      const result = await readLiggare(context);
+      return { reminders: remindersOf(result.entries), coverage: coverageOf(result.coverage, context.root) };
+    } catch (cause) {
       throw Object.assign(new Error(cause instanceof Error ? cause.message : String(cause), { cause }), { code: 'ELIGGARE' });
-    });
-    return {
-      reminders: result.entries.filter(entry => !isWork(entry)).map(({ isDue: _, ...reminder }) => reminder),
-      coverage: coverageOf(result.coverage, context.root),
-    };
+    }
   },
 };
 

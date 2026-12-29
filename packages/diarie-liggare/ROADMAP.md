@@ -1,5 +1,10 @@
 # Liggare extension roadmap
 
+## Now
+
+* [x] Use one read of the ledger for both open candidates and reminders, keeping
+  concurrent project loads independent.
+
 ## Next
 
 * [ ] Surface posting coverage when [Liggare #8](https://github.com/voxpelli/liggare-mcp/pull/8)

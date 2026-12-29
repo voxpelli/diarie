@@ -25,6 +25,11 @@ What is resolved in Liggare is left out. The extension calls `list_todos` throug
 stdio session, with scanning and experimental writes disabled. So it shows the code as of the last
 `liggare scan`. The ledger is `.liggare/ledger.sqlite`, or the path in `LIGGARE_LEDGER`.
 
+Each project load uses one listing, following its pages as needed. The checklist and
+reminders use the same comments, even if a scan runs between the two hooks. A new
+project load reads the ledger again. Liggare can change between pages. Diarie rejects
+repeated IDs or a change in the total during paging.
+
 What Liggare scans is what is shown, example files and test fixtures too. Leave them out in
 every scan, from the first one:
 

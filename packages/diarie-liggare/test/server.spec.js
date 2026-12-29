@@ -11,6 +11,7 @@ import {
   mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync,
 } from 'node:fs';
 
+import { loadProject } from 'diarie';
 import liggare from 'diarie-liggare';
 import { checkExtension } from 'diarie/extensions/testing';
 
@@ -140,4 +141,40 @@ test('a missing ledger or server names itself', async t => {
   await assert.rejects(liggare.contribute(asked(join(root, 'bin'))), { code: 'ELIGGARE', message: /ledger\.sqlite/ });
   process.env['PATH'] = root;
   await assert.rejects(liggare.contribute(asked(root)), { code: 'ELIGGARE', message: /liggare-mcp/ });
+});
+
+test('one project read partitions one ledger listing even if a TODO changes between reads', async t => {
+  const root = project(t, `
+    const { appendFileSync, readFileSync } = await import('node:fs');
+    const log = join(import.meta.dirname, '..', 'calls');
+    appendFileSync(log, 'x');
+    entry.is_expired = readFileSync(log, 'utf8').length % 2;
+    ${answer}
+  `);
+  const results = [];
+  for (let index = 0; index < 2; index++) {
+    const { contributions, items } = await loadProject({ root, only: ['liggare'] });
+    assert.equal(contributions[0]?.error, undefined);
+    results.push([items.length, contributions[0]?.reminders?.length]);
+  }
+  assert.deepEqual(results, [[1, 0], [0, 1]]);
+  assert.equal(readFileSync(join(root, 'calls'), 'utf8'), 'xx');
+});
+
+test('overlapping loads of the same ledger keep their own checklist and reminders', async t => {
+  const root = project(t, `
+    entry.comment = String(process.pid);
+    const entries = [entry, { ...entry, todo_id: 2, is_expired: 0 }];
+    reply({ content: [], structuredContent: { total: 2, returned: 2, truncated: false, entries } });
+  `);
+  const load = () => loadProject({ root, only: ['liggare'] });
+  const projects = await Promise.all([load(), load()]);
+  const servers = new Set();
+  for (const { contributions, items } of projects) {
+    const title = items[0]?.title;
+    assert.ok(title);
+    assert.equal(contributions[0]?.reminders?.[0]?.title, title);
+    servers.add(title);
+  }
+  assert.equal(servers.size, 2);
 });
