@@ -200,7 +200,8 @@ The options are those of the command line: `extensions`, `only`, `files` and `ro
 implements the public `ExtensionPlugin` contract from `diarie/extensions`. Write `[extension, settings]`
 to give it settings. It can name others in `dependencies`, and is then asked after them.
 `contributions` has what each extension added, such as `messages` to display and `reminders` with a
-file and line. The CLI handles formatting and exit codes.
+file and line. An extension with both hooks can use its own snapshot in `contribute()`,
+so a single read can supply both tasks and reminders. The CLI handles formatting and exit codes.
 Each extension call has 30 seconds, or the `timeout` option in milliseconds.
 
 `reconcileProject(project)` compares the same tasks and evidence without reading them again.

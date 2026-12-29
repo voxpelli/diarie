@@ -353,3 +353,58 @@ test('settings parsing has the same deadline as the hooks that consume it', asyn
     assert.equal(signals[0]?.aborted, true);
   }
 });
+
+test('each contributor gets a frozen copy of its own snapshot from this read', async () => {
+  /**
+   * @param {string} name
+   * @returns {ExtensionPlugin}
+   */
+  const mixed = name => ({
+    name,
+    // Provider labels need not be unique. Records belong to the hook that read them.
+    readSnapshot: async () => snapshot('shared', { facts: [], metadata: { origin: name, data: [name] } }),
+    async contribute ({ snapshot: own }) {
+      assert.ok(own && Object.isFrozen(own));
+      assert.ok(Object.isFrozen(own.metadata?.['data']));
+      assert.ok(Object.isFrozen(own.facts));
+      assert.equal(own.metadata?.['origin'], name);
+      return { messages: [name] };
+    },
+  });
+  const result = await loadProject({
+    root,
+    only: [mixed('first'), {
+      name: 'information',
+      async contribute ({ snapshot: own }) {
+        assert.equal(own, undefined);
+        return { messages: ['none'] };
+      },
+    }, work, mixed('second')],
+  });
+  assert.deepEqual(result.contributions.map(entry => entry.messages), [['first'], ['none'], ['second']]);
+  assert.deepEqual(computeReady(result).ready.map(task => task.id), ['work/A']);
+});
+
+test('snapshot metadata stays local to the read when later hooks reuse an array', async () => {
+  const values = ['initial'];
+  /** @type {ExtensionPlugin} */
+  const mixed = {
+    name: 'mixed',
+    async readSnapshot () {
+      return { ...snapshot('mixed'), metadata: { values } };
+    },
+    async contribute ({ snapshot: own }) {
+      return { messages: [JSON.stringify(own?.metadata?.['values'])] };
+    },
+  };
+  const reuse = {
+    name: 'second',
+    async readSnapshot () {
+      values[0] = 'changed';
+      return snapshot('second');
+    },
+  };
+  const project = await loadProject({ root, only: [mixed, reuse] });
+  assert.deepEqual(project.contributions[0]?.messages, ['["initial"]']);
+  assert.deepEqual(project.snapshots[0]?.metadata?.['values'], ['initial']);
+});

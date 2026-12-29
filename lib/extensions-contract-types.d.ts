@@ -172,12 +172,15 @@ export interface SnapshotDiagnostic {
   effect?: 'changed' | 'omitted'
 }
 
+type MetadataValue = string | number | boolean | null | MetadataValue[] | { [key: string]: MetadataValue };
+
 export interface SnapshotMetadata {
   fileCount?: number
   kind?: 'graph' | 'checklist'
   /** The source reports its own duplicates, dangling references and cycles, so Diarie does not repeat them. */
   validatesGraph?: boolean
-  [key: string]: unknown
+  /** Extra fields must be JSON data so a later hook cannot change the accepted snapshot. */
+  [key: string]: MetadataValue | undefined
 }
 
 export interface Snapshot<
@@ -247,6 +250,8 @@ export interface ContributorOutput {
 
 /** With a frozen copy of what the extensions stated. */
 export interface ContributorContext<Settings = undefined> extends ExtensionContext<Settings> {
+  /** This extension's own snapshot from the same project read, when it states tasks too. */
+  snapshot?: Readonly<Snapshot> | undefined
   tasks: readonly Task[]
   items: readonly ChecklistItem[]
   facts: readonly Fact[]

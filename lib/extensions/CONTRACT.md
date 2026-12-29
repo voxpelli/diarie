@@ -106,6 +106,13 @@ tasks, items and facts that were stated, its own included, and returns any of:
 * `observations`, evidence that a task is further along than its status says. It needs `coverage`
   beside it, also when the list is empty, so that finding nothing is not taken for agreement.
 
+An extension with both hooks also receives its own frozen `snapshot` in the
+`contribute()` context. This is the result of its `readSnapshot()` in the same project read.
+Use `snapshot.metadata` for JSON data that belongs to that read, such as reminders from
+the same listing as the tasks. Diarie copies these fields on receipt. Other extensions see
+the combined facts but cannot read this metadata through their hooks. An extension that
+only contributes has no snapshot.
+
 Nothing it returns can change what is ready. Optional `how()` and `lintTasks()` methods explain
 the extension and add to `validate`.
 
@@ -156,7 +163,8 @@ It checks the shapes above, and that the extension:
 * does not claim to have read all of a project that does not exist;
 * stops when its signal is aborted.
 
-It can be given `settings`, and `tasks`, `items` and `facts` to work with. A check waits up to
+It can be given `settings`, and `tasks`, `items` and `facts` to work with. Each omitted array
+defaults to the projection of the extension's own snapshot, or an empty array if it has none. A check waits up to
 `timeout` milliseconds for each ordinary call (default 30 seconds). The separate cancellation
 checks allow `abortTimeout` milliseconds after an abort (default 5 seconds).
 The built-in extensions and

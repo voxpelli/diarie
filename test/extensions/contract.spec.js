@@ -110,6 +110,16 @@ test('the protocol subpath validates and preserves discriminated snapshots', () 
   assert.throws(() => Reflect.apply(assertNever, undefined, [{ kind: 'future' }]), /Unhandled discriminant/);
 });
 
+test('provider metadata is copied as JSON data', () => {
+  const values = ['a'];
+  const snapshot = parseSnapshot({ ...validSnapshotInput, metadata: { details: { values } } });
+  values.push('b');
+  assert.deepEqual(snapshot.metadata, { details: { values: ['a'] } });
+  for (const invalid of [() => {}, new Map(), 1n]) {
+    assert.equal(isSnapshot({ ...validSnapshotInput, metadata: { details: invalid } }), false);
+  }
+});
+
 test('every public task payload field round-trips and a URL belongs to the location', () => {
   // A new projected Task field must either be in the protocol or stay out of TaskPayload.
   /** @type {Required<TaskPayload>} */

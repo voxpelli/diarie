@@ -145,3 +145,18 @@ test('built-in readers stop on abort without returning a partial snapshot or a m
   controller.abort(reason);
   await Promise.all(reads.map(async read => assert.rejects(read, err => err === reason)));
 });
+
+test('the conformance check gives a dual-role extension its own frozen snapshot', async () => {
+  /** @type {ExtensionPlugin<{files:string[]}>} */
+  const both = {
+    ...roadmap,
+    async contribute ({ facts, items, snapshot }) {
+      assert.ok(snapshot && Object.isFrozen(snapshot.facts));
+      assert.equal(snapshot.provider, 'markdown');
+      assert.equal(facts[0], snapshot.facts[0]);
+      assert.equal(items.length, 2);
+      return { messages: [snapshot.scope] };
+    },
+  };
+  assert.deepEqual(await checkExtension(both, { root }), []);
+});
