@@ -183,6 +183,10 @@ beside it and exit code 1, even with `--strict`. In JSON, `ready` reports these 
 `contributions` and `reconcile` in `unavailable`. Each includes the extension name, the error and
 a code such as `EEXTENSION` or the extension's own `ELIGGARE`.
 
+`how` accepts extensions without a guidance hook. When an information-only extension
+provides one but it fails, `how` still shows the other guidance and exits 1. In JSON, the
+affected extension has `error` and `code` fields.
+
 ### Use the library
 
 ```js

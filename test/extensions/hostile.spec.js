@@ -179,7 +179,7 @@ test('a contributor whose check fails leaves validation incomplete, never passed
 
 test('guidance that fails is contained for a contributor and fatal for a source', async () => {
   const report = await howProject({ root, only: [work, { ...returning({}), how: boom }] });
-  assert.deepEqual(report.extensions.slice(1), [{ name: 'odd', provides: ['information'], error: 'Error: boom' }]);
+  assert.deepEqual(report.extensions.slice(1), [{ name: 'odd', provides: ['information'], code: 'EEXTENSION', error: 'Error: boom' }]);
   await assert.rejects(howProject({ root, only: [{ ...work, how: boom }] }), { code: 'EREAD' });
   const junk = { ...work };
   Reflect.set(junk, 'how', () => 'hi');

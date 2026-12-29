@@ -185,3 +185,30 @@ test('an extension that is given up on cannot keep the process running', t => {
   assert.equal(status, 1);
   assert.equal(stdout.length, 200_000 + 'Error: no answer within 1000 ms'.length);
 });
+
+test('how distinguishes missing guidance from a failed hook and preserves other sources', t => {
+  const root = project(t);
+  install(root, 'diarie-quiet');
+  install(root, 'diarie-offline', {
+    body: `export default {
+      name: 'offline',
+      async contribute () { return {}; },
+      how () { throw Object.assign(new Error('Cannot read help'), { code: 'EOFFLINE' }); },
+    };`,
+  });
+  const how = (/** @type {string[]} */ ...flags) => spawnSync(process.execPath, [
+    cli, 'how', '--root', root, '--extension', 'quiet', ...flags,
+  ], { encoding: 'utf8' });
+  assert.equal(how().status, 0);
+  const text = how('--extension', 'offline');
+  assert.match(text.stdout, /No guidance provided/);
+  assert.match(text.stdout, /Guidance unavailable.*Cannot read help/);
+  assert.equal(text.status, 1, text.stdout);
+  const json = how('--extension', 'offline', '--json');
+  assert.equal(json.status, 1, json.stdout);
+  const { extensions } = JSON.parse(json.stdout);
+  assert.deepEqual(extensions[0].guidance.files, ['ROADMAP.md']);
+  assert.equal(extensions[1].error, undefined);
+  assert.equal(extensions[2].code, 'EOFFLINE');
+  assert.match(extensions[2].error, /Cannot read help/);
+});

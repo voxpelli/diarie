@@ -114,7 +114,9 @@ the combined facts but cannot read this metadata through their hooks. An extensi
 only contributes has no snapshot.
 
 Nothing it returns can change what is ready. Optional `how()` and `lintTasks()` methods explain
-the extension and add to `validate`.
+the extension and add to `validate`. Cite each example in a guidance limitation with
+a nonempty file path and a line number starting at one. Use `additionalLocations` for the
+count of further examples you left out.
 
 ### Evidence
 

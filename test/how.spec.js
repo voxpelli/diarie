@@ -99,3 +99,24 @@ test('how survives an extension that lists a file which is not there', async t =
   assert.deepEqual(notRead, [join('nested', 'ROADMAP.md')]);
   assert.deepEqual(extensions.at(-1)?.guidance?.files, ['gone.md']);
 });
+
+test('how refuses impossible source references and location counts', async t => {
+  const root = setup(t, '- [ ] Check this\n');
+  for (const [file, line, additionalLocations] of /** @type {const} */ ([
+    ['', 1, 0], ['ROADMAP.md', 0, 0], ['ROADMAP.md', 1.5, 0],
+    ['ROADMAP.md', 1, -1], ['ROADMAP.md', 1, 0.1],
+  ])) {
+    const { extensions } = await howProject({
+      root,
+      extensions: [{
+        name: 'bad',
+        contribute: async () => ({}),
+        how: () => ({ covers: [], limitations: [{ description: 'plan', locations: [{ file, line }], additionalLocations }] }),
+      }],
+    });
+    const entry = extensions.at(-1);
+    assert.equal(entry?.guidance, undefined);
+    assert.equal(entry?.code, 'EEXTENSION');
+    assert.match(entry?.error ?? '', /invalid answer/);
+  }
+});
