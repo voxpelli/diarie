@@ -54,6 +54,7 @@ async function problems (overrides) {
 test('the check names each way to break the contract', async () => {
   assert.equal(await problems({}), '');
   assert.match(await problems({ name: '../odd' }), /^name:/);
+  assert.match(await problems({ url: 'nowhere' }), /^displayName, description or url:/);
   assert.match(await problems({ readSnapshot: async () => ({}) }), /^readSnapshot\(\):/);
   assert.match(await problems({ how: () => 'hi' }), /^how\(\):/);
   assert.match(await problems({ detect: () => 'yes' }), /^detect\(\):/);

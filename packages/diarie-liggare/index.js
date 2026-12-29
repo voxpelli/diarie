@@ -186,6 +186,9 @@ async function readSnapshot (context) {
 /** @satisfies {SourcePlugin & ContributorPlugin} */
 const liggare = {
   name: 'liggare',
+  displayName: 'Liggare',
+  description: 'Due code TODOs from a Liggare ledger.',
+  url: 'https://github.com/voxpelli/diarie/tree/main/packages/diarie-liggare#readme',
   how ({ root }) {
     return {
       covers: [`Uses due, unresolved code TODOs from the existing Liggare ledger at ${ledgerPath(root)}.`],

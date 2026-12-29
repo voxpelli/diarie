@@ -102,7 +102,8 @@ It describes the active sources and extensions and cites examples of prose,
 tables or other content present in the selected roadmaps that the checklist
 leaves out. It reads Markdown for this report and does not query Liggare.
 
-Extension authors should provide `how()` with coverage and limitations. The
+Extension authors should provide `how()` with coverage and limitations, and can add a
+`displayName`, `description` and `url` for it to show. The
 method is optional. From Node.js, use `howProject()` for the same report.
 
 ### Include due reminders

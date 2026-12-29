@@ -257,3 +257,22 @@ test('only a warning with an effect reaches the answer', async () => {
   assert.equal(project.warnings.length, 1);
   assert.equal(project.validation.warnings.length, 1);
 });
+
+test('what an extension says about itself is optional, but never misleading', async () => {
+  const about = { displayName: 'Odd One', description: 'Does odd things.', url: 'https://example.com/odd' };
+  const odd = returning({});
+  const fine = await howProject({ root, sources: [work], extensions: [{ ...odd, ...about }] });
+  assert.deepEqual(fine.extensions, [{ name: 'odd', ...about, guidance: undefined }]);
+
+  for (const wrong of [
+    { displayName: '' }, { displayName: 'Odd\nSource diarium (Diarium)' }, { description: ' ' },
+    { url: 'javascript:alert(1)' }, { url: 'file:///etc/passwd' }, { url: 'example.com' },
+  ]) {
+    const { extensions: [entry] } = await howProject({ root, sources: [work], extensions: [{ ...odd, ...wrong }] });
+    assert.match(entry?.error ?? '', /^invalid answer/, JSON.stringify(wrong));
+    await assert.rejects(howProject({ root, sources: [{ ...work, ...wrong }], extensions: [] }), { code: 'ECONFIG' });
+    // It is only for show, so it takes nothing else down.
+    const project = await loadProject({ root, sources: [work], extensions: [{ ...odd, ...wrong }] });
+    assert.equal(project.contributions[0]?.error, undefined);
+  }
+});

@@ -38,6 +38,9 @@ Create a package named `diarie-<name>`, with the extension as its default export
 /** @type {ContributorPlugin} */
 const example = {
   name: 'example',
+  displayName: 'Example',
+  description: 'Counts checkboxes.',
+  url: 'https://example.com/diarie-example',
   async contribute ({ items }) {
     return { messages: [`Read ${items.length} checkboxes.`] };
   },

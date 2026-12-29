@@ -206,7 +206,17 @@ export interface HowDescription {
   files?: string[] | undefined
 }
 
-export interface SourcePlugin<TSnapshot extends Snapshot = Snapshot> extends PluginDefinition {
+/** What an extension says about itself to people. Each is a single line, and shown by `diarie how`. */
+export interface ExtensionAbout {
+  /** The human-readable name, such as `Diarium`. */
+  displayName?: string | undefined
+  description?: string | undefined
+  /** An `http` or `https` address where people can read more. */
+  url?: string | undefined
+}
+
+export interface SourcePlugin<TSnapshot extends Snapshot = Snapshot> extends PluginDefinition, ExtensionAbout {
+  /** The machine name, which selects it: `foo` for the package `diarie-foo`. */
   name: string
   detect?: (context: SourceContext) => boolean | Promise<boolean>
   rootHint?: (context: Pick<SourceContext, 'root'>) => string | undefined
@@ -255,7 +265,8 @@ export interface LintResult {
   incomplete?: string[] | undefined
 }
 
-export interface ContributorPlugin extends PluginDefinition {
+export interface ContributorPlugin extends PluginDefinition, ExtensionAbout {
+  /** The machine name, which selects it: `foo` for the package `diarie-foo`. */
   name: string
   contribute: (context: ContributorContext) => Promise<ContributorOutput>
   how?: (context: { root: string; signal: AbortSignal }) => HowDescription | Promise<HowDescription>

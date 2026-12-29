@@ -170,6 +170,9 @@ function tasksByName (facts) {
 /** @type {ContributorPlugin} */
 const extension = {
   name: 'git',
+  displayName: 'Git',
+  description: 'Commits that say they complete a task that is still open.',
+  url: 'https://github.com/voxpelli/diarie/tree/main/packages/diarie-git#readme',
   how () {
     return {
       covers: [

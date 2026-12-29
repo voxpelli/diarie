@@ -86,5 +86,6 @@ test('YAML contributes graph validation through the source contract', async t =>
   assert.equal(project.tasks.length, 3);
   const info = await howProject({ root, sources, extensions: [] });
   assert.deepEqual(info.sources.map(source => source.name), ['roadmap', 'diarium']);
+  assert.deepEqual(info.sources.map(source => source.displayName), ['Markdown roadmap', 'Diarium']);
   assert.match(info.sources[1]?.guidance?.covers.join('\n') ?? '', /dependencies/);
 });

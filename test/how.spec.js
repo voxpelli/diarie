@@ -69,12 +69,15 @@ test('how describes configured contributors without running them and allows miss
   const { extensions, sources } = JSON.parse(result.stdout);
   assert.equal(sources[0].source, 'ROADMAP.md');
   assert.match(extensions[0].guidance.covers[0], /absent\.sqlite/);
-  assert.deepEqual(extensions[1], { name: 'hello-world' });
+  const { description, url, ...hello } = extensions[1];
+  assert.deepEqual(hello, { name: 'hello-world', displayName: 'Hello World' });
+  assert.ok(description);
+  assert.match(url, /^https:/);
 
   const selected = spawnSync(process.execPath, [
     cli, 'how', '--root', root, '--source', 'liggare', '--no-extensions',
   ], options);
   assert.equal(selected.status, 0, selected.stderr || selected.stdout);
-  assert.match(selected.stdout, /^Source liggare$/m);
+  assert.match(selected.stdout, /^Source liggare \(Liggare\)\n {2}Due code TODOs .*\n {2}https:/m);
   assert.match(selected.stdout, /due, unresolved code TODOs/);
 });

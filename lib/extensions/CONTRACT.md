@@ -67,6 +67,15 @@ reports its own sets `metadata.validatesGraph`, so that Diarie does not repeat t
 The runtime exports `parseSnapshot()`, `assertSnapshot()`, `isSnapshot()` and
 `parseContribution()`. They reject unknown protocol versions and unknown fields instead of silently dropping provider input.
 
+## Names
+
+`name` is the machine name. It selects the extension, so it is lowercase and follows the package
+name. Three optional fields are for people, and `diarie how` shows them:
+
+* `displayName`, such as `Diarium` for `diarium`;
+* `description`, a single line;
+* `url`, an `http` or `https` address to read more at.
+
 ## Contributors
 
 Sources state, contributors relate, core computes. A `ContributorPlugin` has a `contribute()`
