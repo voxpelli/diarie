@@ -14,7 +14,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { spliceStamp } from '../brand/update-stamp.js';
+import { buildStampSvg, spliceStamp } from '../brand/update-stamp.js';
 
 const STAMP = '<svg class="dnr" role="img" aria-label="x">…</svg>';
 const page = (/** @type {string} */ body) => `<footer>\n  ${body}\n</footer>\n`;
@@ -65,5 +65,54 @@ describe('spliceStamp', () => {
         return true;
       }
     );
+  });
+});
+
+describe('buildStampSvg', () => {
+  it('outlines both lines and sizes the stamp to the widest line', () => {
+    const getPath = {
+      toPathData: /** @param {number} precision */ precision => `path-${precision}`,
+    };
+    /** @type {string[]} */
+    const calls = [];
+    const font = {
+      /**
+       * @param {string} text
+       * @param {number} x
+       * @param {number} y
+       * @param {number} size
+       * @param {object} options
+       */
+      getPath (text, x, y, size, options) {
+        assert.deepEqual({ x, y, size, options }, {
+          x: 0, y: 0, size: 12, options: { kerning: true, letterSpacing: 0.08 },
+        });
+        calls.push(text);
+        return getPath;
+      },
+      /**
+       * @param {string} text
+       * @param {number} size
+       * @param {object} options
+       */
+      getAdvanceWidth (text, size, options) {
+        assert.deepEqual({ size, options }, {
+          size: 12, options: { letterSpacing: 0.08 },
+        });
+        calls.push(text);
+        return text.startsWith('INKOM') ? 120 : 80;
+      },
+    };
+
+    const svg = Reflect.apply(buildStampSvg, undefined, [font, '2026-12-29', '1.2.3']);
+    assert.match(svg, /aria-label="Received 2026-12-29, diarienummer 1\.2\.3"/);
+    assert.match(svg, /width="166" height="62" viewBox="-9 -8 166 62"/);
+    assert.match(svg, /d="path-1"/);
+    assert.deepEqual(calls, [
+      'INKOM 2026-12-29',
+      'INKOM 2026-12-29',
+      'dnr 1.2.3',
+      'dnr 1.2.3',
+    ]);
   });
 });

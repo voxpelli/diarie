@@ -72,7 +72,7 @@ export function spliceStamp (html, svg) {
  * @param {string} version - package version for the dnr line
  * @returns {string} the stamp SVG markup
  */
-function buildStampSvg (font, date, version) {
+export function buildStampSvg (font, date, version) {
   const shape = (/** @type {string} */ text) => ({
     d: font
       .getPath(text, 0, 0, SIZE, { kerning: true, letterSpacing: TRACK })
