@@ -14,9 +14,9 @@ Run `diarie ready` in a project with a Markdown roadmap to see open candidates a
 their source locations. Diarie also reads explicit task states and dependencies
 from YAML. Edit either in your editor and review it in Git.
 
-> **Issues and pull requests live on [Tangled](https://tangled.org/voxpelli.com/diarie)** — not on the
-> [GitHub mirror](https://github.com/voxpelli/diarie), where issues are disabled and only collaborators
-> can open pull requests. See [CONTRIBUTING.md](./CONTRIBUTING.md).
+> Please [report issues and propose changes on Tangled](https://tangled.org/voxpelli.com/diarie).
+> The [GitHub mirror](https://github.com/voxpelli/diarie) runs release automation.
+> See [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ## Why
 

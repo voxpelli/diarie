@@ -1,8 +1,8 @@
 # Contributing to diarie
 
-Development happens on [Tangled](https://tangled.org/voxpelli.com/diarie). The
-[GitHub repository](https://github.com/voxpelli/diarie) is a mirror — issues are disabled and only
-collaborators can open pull requests there — so there is one place to look, not two that drift apart.
+Development happens on [Tangled](https://tangled.org/voxpelli.com/diarie).
+Please use it for both issues and pull requests so the discussion stays in one place.
+The [GitHub mirror](https://github.com/voxpelli/diarie) runs the release workflow.
 
 * **Report a bug or request a feature:**
   [file an issue on Tangled](https://tangled.org/voxpelli.com/diarie/issues).
