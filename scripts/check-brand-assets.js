@@ -29,7 +29,7 @@ import { readFile, stat } from 'node:fs/promises';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
-import { isObject } from '@voxpelli/typed-utils';
+import { isObject, typesafeIsArray } from '@voxpelli/typed-utils';
 import { fromHtml } from 'hast-util-from-html';
 
 const DIST = new URL('../brand-dist/', import.meta.url);
@@ -100,7 +100,7 @@ function collectRefs (node, refs) {
 
     // hast parses `srcset` into a comma-separated array of "url descriptor".
     const { srcSet } = props;
-    for (const candidate of Array.isArray(srcSet) ? srcSet : [srcSet]) {
+    for (const candidate of typesafeIsArray(srcSet) ? srcSet : [srcSet]) {
       if (typeof candidate === 'string') {
         const url = candidate.trim().split(/\s+/)[0];
         if (url) refs.add(url);
@@ -118,7 +118,7 @@ function collectRefs (node, refs) {
   // `url(...)` anywhere", which prose, a <script>, and this site's `<pre>` transcripts can
   // all satisfy without referencing an asset. Each such hit is reported as MISSING, so the
   // check fails on a deploy that is fine.
-  if (type === 'element' && tagName === 'style' && Array.isArray(children)) {
+  if (type === 'element' && tagName === 'style' && typesafeIsArray(children)) {
     for (const child of children) {
       if (!isObject(child)) continue;
       const { value } = child;
@@ -128,7 +128,7 @@ function collectRefs (node, refs) {
     }
   }
 
-  if (Array.isArray(children)) {
+  if (typesafeIsArray(children)) {
     for (const child of children) collectRefs(child, refs);
   }
 }
@@ -170,6 +170,7 @@ for (const page of PAGES) {
 // Deployed stylesheets can carry refs of their own; scan the ones the pages link.
 for (const href of stylesheets) {
   const from = new URL(href);
+  /** @type {string} */
   let css;
   try {
     css = await readFile(from, 'utf8');
