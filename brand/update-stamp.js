@@ -17,6 +17,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 import opentype from 'opentype.js';
+import { isKeyWithType, isObject } from '@voxpelli/typed-utils';
 import { messageWithCauses } from 'pony-cause';
 
 /**
@@ -97,9 +98,15 @@ function buildStampSvg (font, date, version) {
 
 async function main () {
   const date = process.env['STAMP_DATE'] ?? new Date().toISOString().slice(0, 10);
-  const version =
-    process.env['STAMP_VERSION'] ??
-    JSON.parse(await readFile(PACKAGE_URL, 'utf8')).version;
+  let version = process.env['STAMP_VERSION'];
+  if (version === undefined) {
+    /** @type {unknown} */
+    const pkg = JSON.parse(await readFile(PACKAGE_URL, 'utf8'));
+    if (!isObject(pkg) || !isKeyWithType(pkg, 'version', 'string')) {
+      throw new TypeError('package.json must contain a string version');
+    }
+    version = pkg.version;
+  }
 
   // Slice to a correctly-bounded ArrayBuffer: a Node Buffer's `.buffer` can be
   // a shared pool larger than the file, so pass only this file's bytes.
@@ -113,6 +120,7 @@ async function main () {
   for (const url of TARGET_URLS) {
     const file = fileURLToPath(url);
     const html = await readFile(url, 'utf8');
+    /** @type {string} */
     let stamped;
     try {
       stamped = spliceStamp(html, svg);
