@@ -177,5 +177,5 @@ icon or font fails the build instead of 404-ing on the live site. One-time setup
 enable Pages (Settings → Pages → Source: GitHub Actions) and confirm the
 diarie.dev custom domain (the `CNAME` in the artifact keeps it pinned).
 
-`brand-book.html` is NOT deployed — it works from `file://` by design (keep
-`fonts/` beside it), a local design reference only.
+`brand-book.html` is deployed too, but unlisted: it has `noindex`, and nothing on
+diarie.dev links to it. It also works from `file://` (keep `fonts/` beside it).

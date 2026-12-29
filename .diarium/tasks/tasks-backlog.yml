@@ -412,7 +412,13 @@ tasks:
       knip, type-coverage) land in EVERY consumer's plugin cache, because a marketplace install
       installs the plugin's package.json. That is disk, not runtime — and it is the most
       concrete argument for extraction there is.
-    updated: '2026-07-11'
+
+
+      CHECKED 2026-12-29: the history came along, and vp-beads uses the npm package, but only on its
+      branch feat/tracker-design-exploration. Its main is from before diarie. The five meta-checks are
+      no longer relevant as written: vp-beads cancelled agr, rgl and gtc, completed exf, and has wrn open.
+      REMAINING: that branch is merged, and the vp-beads-* IDs here are renamed or that is dropped.
+    updated: '2026-12-29'
   - id: vp-beads-cli
     title: The CLI tells the truth — exit-code taxonomy, and `migrate --help` is not an error
     status: completed
@@ -731,7 +737,7 @@ tasks:
     updated: '2026-07-18'
   - id: diarie-dpl
     title: diarie.dev deploy prep — og.png, INKOM stamps, dnr version at first publish
-    status: pending
+    status: completed
     type: task
     priority: medium
     deps:
@@ -767,10 +773,15 @@ tasks:
       job will STILL fail until the maintainer enables Pages (Settings → Pages → Source: GitHub
       Actions) — configure-pages/deploy-pages need it — so BOTH the npm-install fix (done) and the
       Pages enablement (pending) are required for a green deploy.
-    updated: '2026-07-19'
+
+
+      DONE, checked 2026-12-29: diarie.dev is live with the stamp of 0.2.2 (2026-07-26), og.png is
+      served at 1200x630, and the npm link resolves. The criterion about brand-book.html no longer
+      holds: since 2026-07-29 it is published unlisted on purpose (see brand/dist-copy.js).
+    updated: '2026-12-29'
   - id: diarie-rlp
     title: Wire release-please + OIDC trusted publishing for 0.1.1+
-    status: pending
+    status: completed
     type: task
     priority: medium
     deps:
@@ -819,7 +830,12 @@ tasks:
       the repo. Maintainer configured the pr-bot environment 2026-07-19; re-run release-please to
       confirm it now opens the 0.1.1 PR. STILL PENDING for the actual publish leg: the npm trusted
       publisher on the diarie package (npmjs.com) + the `npm` GitHub Environment.
-    updated: '2026-07-19'
+
+
+      DONE, checked 2026-12-29: release-please opened the PRs for 0.2.0, 0.2.1 and 0.2.2. GitHub Actions
+      published 0.2.0 and 0.2.2 to npm through trusted publishing, the latter with provenance. 0.2.1
+      failed to publish and is not on npm.
+    updated: '2026-12-29'
   - id: diarie-col
     title: Wire the brand's semantic exit-code colors into the CLI output
     status: pending
