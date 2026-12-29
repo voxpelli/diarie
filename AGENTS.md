@@ -7,6 +7,9 @@ contribution workflow and [ROADMAP.md](./ROADMAP.md) for current plans.
 
 ## Working with project data
 
+The [Diarie skill](skills/diarie/SKILL.md) describes the workflow for a project
+using Diarie. In this checkout, use `node cli.js` to run the local source.
+
 * Run `diarie how` to see the extensions in use and their Markdown coverage.
   In this repository both Markdown and YAML are read by default. Choose
   `diarie how --only roadmap` for only the roadmap or

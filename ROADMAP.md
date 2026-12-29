@@ -4,20 +4,15 @@ Can someone new to a repository find a useful next step, point to the source
 and explain what still needs checking? They should be able to do that with
 the files already there, before installing an extension or creating a task store.
 
-## Now — test the handoff
+## Now — can a new reader explain the choice?
 
-* [ ] Give a fresh reader the [md-wiki-vec roadmap][wiki] and ask what the next tag
-  needs. A useful answer cites the [Mac check][apfs], distinguishes the two open
-  root boxes from the 36 in linked files, and checks the surrounding release notes.
-  Try the same question with the product roadmap missing. The answer must name
-  the gap before drawing a conclusion.
-* [ ] Give a reader the [Pocket Relay roadmap][relay] within ai-tickvm. Can they
-  find one relevant section and open the right line without reading 1,486 candidates?
-  Record where the heading path or source link loses the intended context.
-* [ ] Turn the successful steps into a small agent skill. Have it discover the
-  setup with `how`, inspect the original file, make one requested edit in a
-  disposable checkout, then verify the result with the same source selection.
-  Test a plain roadmap and a mixed project. Keep project details in `how`.
+* [ ] Give a fresh reader the [Diarie skill](./skills/diarie/SKILL.md) and
+  the [md-wiki-vec project][wiki]. Ask what the next tag needs, without giving
+  them the expected answer below. Repeat with the product roadmap missing.
+  Check which claims they can support and whether they flag the gap.
+* [ ] Ask a reader to find the next animation work in [Pocket Relay][relay]
+  from the ai-tickvm root. Watch where they look for the acceptance criteria.
+  Try a heading link alongside the item link only if they miss the context.
 
 ## Next — decisions from use
 
@@ -83,6 +78,20 @@ In ai-tickvm the section view took 79,918 bytes of JSON, down from 1,023,625 for
 `ready --only roadmap --json`. All 278 sections still have open items. Deciding where
 to start requires reading the project’s own priorities.
 
+### What the packed CLI could establish
+
+* **Pocket Relay.** “A welcoming place to glance” has 37 open boxes. The
+  [first item][relay-context] starts at line 1768. Its measurements are in
+  the list below it. The link to the motion direction is four lines above.
+* **md-wiki-vec.** Of 38 open boxes, two are in the root. The [Mac check][apfs]
+  gates the tag. The [other box][future] applies if a future API exposes
+  `exportGraph`. The [release notes][release] require the packed consumer
+  check, Linux and APFS on one candidate and a changelog review. The
+  [maintainer’s table][scope] excludes the incubating package from that gate.
+* **One requested edit.** In disposable Markdown-only and mixed projects,
+  checking one item in a linked roadmap moved the section link to the next
+  open item. Validation passed and the graph’s ready set stayed unchanged.
+
 The md-wiki-vec [package roadmap][wiki-package] links to a [product roadmap][wiki-product].
 Omitting the latter leaves 113 checkboxes. Diarie reports partial coverage, cites the
 link on line 92 of the package roadmap and fails validation.
@@ -97,8 +106,6 @@ filename would also pick up unrelated work from the vendor directory.
 The pi-extensions roster and next steps also use prose and tables. ai-tickvm
 links validation work to issues. md-wiki-vec uses milestone headings with
 status markers and issue-linked prose, plus checkboxes for specific handoffs.
-Its two open checkboxes are a Mac/APFS verification and a guard for a possible
-future API. Both need their heading and source context to be understood.
 These examples support keeping open candidates distinct from verified readiness.
 
 [pi]: https://github.com/voxpelli/pi-extensions/blob/30e7e6b2a1fac3991636b8b4e3a3a2435c5e288f/ROADMAP.md
@@ -109,7 +116,15 @@ These examples support keeping open candidates distinct from verified readiness.
 
 [relay]: https://github.com/voxpelli/ai-tickvm/blob/df6e25d18ebaf63d388053cad267338be8da7eb5/games/pocket-relay/ROADMAP.md
 
+[relay-context]: https://github.com/voxpelli/ai-tickvm/blob/df6e25d18ebaf63d388053cad267338be8da7eb5/games/pocket-relay/ROADMAP.md#L1758-L1779
+
 [wiki]: https://github.com/voxpelli/md-wiki-vec/blob/8119a4ef889afbb23037f4559e23bb92121dbd4b/ROADMAP.md
+
+[release]: https://github.com/voxpelli/md-wiki-vec/blob/8119a4ef889afbb23037f4559e23bb92121dbd4b/ROADMAP.md#L11-L14
+
+[scope]: https://github.com/voxpelli/md-wiki-vec/blob/8119a4ef889afbb23037f4559e23bb92121dbd4b/ROADMAP.md#L88-L91
+
+[future]: https://github.com/voxpelli/md-wiki-vec/blob/8119a4ef889afbb23037f4559e23bb92121dbd4b/ROADMAP.md#L1438-L1439
 
 [wiki-package]: https://github.com/voxpelli/md-wiki-vec/blob/8119a4ef889afbb23037f4559e23bb92121dbd4b/packages/code-wiki-vec/ROADMAP.md#L92
 
@@ -119,6 +134,8 @@ These examples support keeping open candidates distinct from verified readiness.
 
 ## Working today
 
+* [x] Ship one agent skill that uses `how` for project details. Exercise the
+  read, edit and verify steps in a plain and a mixed project.
 * [x] Preserve authored fields during Beads migration and report any loss.
 * [x] Make input errors and store guards consistent for callers and commands.
 * [x] Read Markdown and YAML through one project API for ready, stats and validate.
