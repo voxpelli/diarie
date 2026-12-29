@@ -81,6 +81,48 @@ test('a contributor cannot change what is ready', async () => {
   assert.equal(project.facts[0]?.kind, 'declaration');
 });
 
+test('a dual-role extension can reuse its own data without changing the accepted snapshot', async () => {
+  const data = snapshot('work');
+  const [task] = data.facts;
+  assert.ok(task?.kind === 'declaration');
+  /** @type {string[]} */
+  const labels = [];
+  task.payload.labels = labels;
+  const project = await loadProject({
+    root,
+    only: [{
+      name: 'work',
+      readSnapshot: async () => data,
+      async contribute () {
+        labels.push('epic');
+        data.facts.length = 0;
+        return { messages: ['reused'] };
+      },
+    }],
+  });
+  assert.deepEqual(project.contributions[0]?.messages, ['reused']);
+  assert.deepEqual(computeReady(project).ready.map(({ id }) => id), ['work/A']);
+  assert.equal(project.snapshots[0]?.facts.length, 1);
+});
+
+test('lint checks the facts as received even when a later hook reuses their array', async () => {
+  const data = snapshot('work');
+  const report = await lintProject({
+    root,
+    only: [{
+      name: 'work',
+      readSnapshot: async () => data,
+      lintSnapshot: async () => data,
+      lintTasks () {
+        data.facts.push(...data.facts);
+        return { errors: [], warnings: [], notices: [], fileCount: 0 };
+      },
+    }],
+  });
+  assert.equal(data.facts.length, 2);
+  assert.deepEqual(report.errors, []);
+});
+
 test('a contribution of the wrong shape is reported beside an intact answer', async () => {
   for (const output of [
     undefined, 'text', [], { reminders: 'abc' }, { reminders: [{}] }, { coverage: 'x' }, { coverage: [{ state: 'great' }] },
