@@ -12,7 +12,13 @@ import {
   mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
 } from 'node:fs';
 
+import { parseSnapshot } from 'diarie/extensions';
+
 import { TRACKER_DIRS } from '../lib/extensions/diarium/schema.js';
+import { computeReady } from '../lib/project-compute.js';
+import { loadProject } from '../lib/project.js';
+import { reconcileProject } from '../lib/reconcile.js';
+import { VALID_TYPES } from '../lib/schema.js';
 
 /** @import { TestContext } from 'node:test' */
 
@@ -124,27 +130,68 @@ test('what an extension has to say is passed on', t => {
 
 test('a completed task that depends on an open one needs no extension to be found', t => {
   const root = project(t, [
-    'id: T-1, status: completed, deps: [T-2, T-3, T-4, T-5]', 'id: T-2, status: pending', 'id: T-3, status: in_progress',
-    'id: T-4, status: completed', 'id: T-5, status: cancelled',
+    'id: T-1, status: completed, deps: [T-2, T-3, T-4, T-5, T-6, T-7]', 'id: T-2, status: pending', 'id: T-3, status: in_progress',
+    'id: T-4, status: completed', 'id: T-5, status: cancelled', 'id: T-6, status: failed', 'id: T-7, status: deferred',
   ]);
   const { disagreements } = JSON.parse(run(root, '--json').out);
   assert.deepEqual(disagreements, [{
     id: 'a/T-1',
     status: 'completed',
     kind: 'closed-early',
-    waitsFor: [{ id: 'a/T-2', status: 'pending' }, { id: 'a/T-3', status: 'in_progress' }],
+    waitsFor: [
+      { id: 'a/T-2', status: 'pending' }, { id: 'a/T-3', status: 'in_progress' },
+      { id: 'a/T-6', status: 'failed' }, { id: 'a/T-7', status: 'deferred' },
+    ],
     openChildren: [],
     at: { file: FILE },
   }]);
-  assert.match(run(root).out, /T-1, status: pending\n.*T-1, deps: remove a\/T-2, a\/T-3$/m);
+  assert.match(run(root).out, /T-1, status: pending\n.*T-1, deps: remove a\/T-2, a\/T-3, a\/T-6, a\/T-7$/m);
 });
 
 test('so does a completed task with an open one inside it', t => {
-  const root = project(t, ['id: T-1, status: completed', 'id: T-2, status: pending, parent: T-1', 'id: T-3, status: completed, parent: T-1']);
-  assert.deepEqual(JSON.parse(run(root, '--json').out).disagreements[0].openChildren, [{ id: 'a/T-2', status: 'pending' }]);
+  const root = project(t, [
+    'id: T-1, status: completed', 'id: T-2, status: pending, parent: T-1', 'id: T-3, status: completed, parent: T-1',
+    'id: T-4, status: deferred, parent: T-1', 'id: T-5, status: cancelled, parent: T-1',
+  ]);
+  assert.deepEqual(JSON.parse(run(root, '--json').out).disagreements[0].openChildren, [
+    { id: 'a/T-2', status: 'pending' }, { id: 'a/T-4', status: 'deferred' },
+  ]);
   const { out } = run(root);
-  assert.match(out, /^ {4}but contains a\/T-2, which is pending\n {4}If it is not done: .*\n\n/m);
+  assert.match(out, /^ {4}but contains a\/T-2, which is pending\n {4}but contains a\/T-4, which is deferred\n {4}If it is not done: .*\n {4}If it is done without: {4}a\/T-2, a\/T-4, status: cancelled, or remove its parent\n\n/m);
   assert.doesNotMatch(out, /did not need them/);
+});
+
+test('only what holds a task back in ready is held against a completed one', async () => {
+  for (const type of VALID_TYPES) {
+    for (const relation of /** @type {const} */ (['depends-on', 'contains'])) {
+      /**
+       * @param {'pending'|'completed'} status
+       * @returns {ReturnType<typeof loadProject>}
+       */
+      const load = status => loadProject({
+        root: tmpdir(),
+        extensions: [],
+        sources: [{
+          name: 'work',
+          readSnapshot: async () => parseSnapshot({
+            protocol: 1,
+            provider: 'work',
+            scope: 'work',
+            facts: [
+              { kind: 'declaration', entity: 'task', key: { namespace: 'a', id: 'A' }, payload: { status, type: 'task' }, at: { file: 'w' } },
+              { kind: 'declaration', entity: 'task', key: { namespace: 'a', id: 'B' }, payload: { status: 'pending', type }, at: { file: 'w' } },
+              { kind: 'relation', relation, from: { namespace: 'a', id: 'A' }, to: { namespace: 'a', id: 'B' }, at: { file: 'w' } },
+            ],
+            diagnostics: [],
+            coverage: [{ scope: 'work', claim: 'all', state: 'complete' }],
+          }),
+        }],
+      });
+      const held = !computeReady(await load('pending')).ready.some(({ id }) => id === 'a/A');
+      assert.equal(reconcileProject(await load('completed')).disagreements.length === 1, held, `${relation} ${type}`);
+      assert.equal(held, relation === 'depends-on' || type === 'task');
+    }
+  }
 });
 
 test('having compared nothing is never called agreement', t => {

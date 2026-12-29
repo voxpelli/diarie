@@ -138,7 +138,7 @@ An extension can bring evidence that an open task is already done. `ready` lists
 "Worth checking", and as `worthChecking` in JSON. It never changes what is ready.
 
 `diarie reconcile --extension <name>` goes further. For each of those tasks it prints the edit that
-would settle it, and it also finds completed tasks that depend on, or contain, open ones. It changes nothing
+would settle it, and it also finds completed tasks that depend on, or contain, unfinished ones. It changes nothing
 itself. To leave a task open, answer the claim in the task:
 
 ```yaml

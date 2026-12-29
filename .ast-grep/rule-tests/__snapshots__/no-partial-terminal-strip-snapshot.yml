@@ -1,0 +1,8 @@
+id: no-partial-terminal-strip
+snapshots:
+  stripVTControlCharacters(title):
+    labels:
+    - source: stripVTControlCharacters(title)
+      style: primary
+      start: 0
+      end: 31

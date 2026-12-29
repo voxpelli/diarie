@@ -87,6 +87,9 @@ A missing or unreadable source must be distinguishable from an empty one.
 Report dropped input and explain how it affects the result. Put information
 that callers must act on in stdout and reflect it in the exit status.
 
+Print text from a project, an extension or an error through `plainText()` in
+`lib/utils/plain-text.js`. JSON keeps the original.
+
 * `0` means success.
 * `1` means an input, configuration, read, or operational error. With `--json`, report errors on
   stdout with their machine-readable code, such as `ENOSTORE` or `EUSAGE`.
