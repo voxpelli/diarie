@@ -88,11 +88,13 @@ test('the check names each way to break the contract', async () => {
   assert.match(await problems({ contribute: hangsLater }), /contribute\(\): keeps running/);
   assert.match(await problems({ contribute: async () => ({ error: 'spoofed' }) }), /^contribute\(\):/);
   assert.match(await problems({ contribute: async () => ({}), lintTasks: () => 'fine' }), /^lintTasks\(\):/);
-  assert.deepEqual(await checkExtension(/** @type {any} */ ({ name: 'odd' }), { root }), ['has neither readSnapshot() nor contribute()']);
+  assert.equal(await problems({ readSnapshot: undefined }), 'has neither readSnapshot() nor contribute()');
 });
 
 test('settings are parsed as they are for a project', async () => {
   assert.deepEqual(await checkExtension(roadmap, { root, settings: { files: ['ROADMAP.md'] } }), []);
-  assert.match((await checkExtension(roadmap, { root, settings: { file: 'ROADMAP.md' } })).join('\n'), /^parseSettings\(\):/);
-  assert.match((await checkExtension(good, { root, settings: {} })).join('\n'), /takes no settings/);
+  const invalid = await checkExtension(roadmap, { root, settings: { file: 'ROADMAP.md' } });
+  assert.match(invalid.join('\n'), /^parseSettings\(\):/);
+  const unsupported = await checkExtension(good, { root, settings: {} });
+  assert.match(unsupported.join('\n'), /takes no settings/);
 });

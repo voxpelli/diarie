@@ -68,7 +68,9 @@ function repository (t, ...messages) {
  */
 function tasks (...ids) {
   return ids.map(full => {
-    const [namespace = '', id = ''] = full.split('/');
+    const separator = full.lastIndexOf('/');
+    const namespace = full.slice(0, separator);
+    const id = full.slice(separator + 1);
     return {
       kind: 'declaration',
       entity: 'task',
@@ -137,10 +139,7 @@ test('reads every form it promises, and nothing else', async t => {
 });
 
 test('reads GitHub issues the way GitHub writes them', async t => {
-  const facts = tasks('T/1');
-  for (const [namespace, id] of /** @type {const} */ ([['Me/App', '#12'], ['Me/App', '#1'], ['other/lib', '#7']])) {
-    facts.push(...tasks('x/y').map(fact => /** @type {Fact} */ ({ ...fact, key: { namespace: factNamespace(namespace), id } })));
-  }
+  const facts = tasks('T/1', 'Me/App/#12', 'Me/App/#1', 'other/lib/#7');
   for (const [message, expected] of /** @type {const} */ ([
     ['fix: parser (fixes #12)', ['Me/App/#12']],
     ...['close', 'closed', 'fix', 'fixed', 'resolve', 'resolves', 'Resolved'].map(word => /** @type {const} */ ([`${word} #12.`, ['Me/App/#12']])),

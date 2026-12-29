@@ -71,7 +71,11 @@ describe('spliceStamp', () => {
 describe('buildStampSvg', () => {
   it('outlines both lines and sizes the stamp to the widest line', () => {
     const getPath = {
-      toPathData: /** @param {number} precision */ precision => `path-${precision}`,
+      /**
+       * @param {number} precision
+       * @returns {string}
+       */
+      toPathData: precision => `path-${precision}`,
     };
     /** @type {string[]} */
     const calls = [];

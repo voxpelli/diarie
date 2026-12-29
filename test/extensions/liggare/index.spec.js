@@ -59,7 +59,8 @@ test('reads every comment and advances by the number returned', async () => {
 });
 
 test('distinguishes empty results from errors and incomplete pages', async () => {
-  assert.deepEqual((await readEntries({ callTool: async () => page([], 0, false) })).entries, []);
+  const { entries } = await readEntries({ callTool: async () => page([], 0, false) });
+  assert.deepEqual(entries, []);
   for (const result of [
     { isError: true, content: [{ type: 'text', text: 'Unavailable' }] },
     page([], 1, true),
