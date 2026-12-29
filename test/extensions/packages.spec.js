@@ -65,9 +65,9 @@ test('a name stands for one package, and never for a path', () => {
   ]) assert.equal(extensionPackage(name), undefined, JSON.stringify(name));
 });
 
-test('only a full package name or a scope is a package source, so files keep their names', () => {
-  for (const source of ['diarie-foo', '@me', '@me/diarie', '@me/diarie-foo', '@me/foo']) assert.equal(isPackageSource(source), true, source);
-  for (const source of ['foo', 'ROADMAP.md', 'diarie-notes.md', './diarie-foo', 'docs/diarie-foo', './@me', '@', '@me/foo.md', '@me/foo/bar', '@me.md']) {
+test('a source that could name an extension does, and anything else is a file', () => {
+  for (const source of ['foo', 'liggare', 'diarie-foo', '@me', '@me/diarie', '@me/diarie-foo', '@me/foo']) assert.equal(isPackageSource(source), true, source);
+  for (const source of ['./foo', '../foo', '/foo', 'docs/foo', 'TODO', 'notes.md', 'ROADMAP.md', 'diarie-notes.md', './diarie-foo', 'docs/diarie-foo', './@me', '@', '@me/foo.md', '@me/foo/bar', '@me.md']) {
     assert.equal(isPackageSource(source), false, source);
   }
 });
@@ -85,11 +85,11 @@ test('the CLI loads an extension that Diarie has never heard of', t => {
 
 test('two names for one source are a repeat', t => {
   const root = project(t);
-  for (const names of [['@me', '@me/diarie'], ['liggare', 'diarie-liggare'], ['diarie-foo', 'diarie-foo']]) {
+  for (const names of [['@me', '@me/diarie'], ['liggare', 'diarie-liggare'], ['foo', 'diarie-foo']]) {
     const { code, error } = ready(root, ...names.flatMap(name => ['--source', name]));
     assert.deepEqual([code, error], ['EUSAGE', 'Repeated source'], names.join(','));
   }
-  for (const names of [['@me', '@me/foo'], ['@me', './@me']]) {
+  for (const names of [['@me', '@me/foo'], ['@me', './@me'], ['foo', './foo']]) {
     assert.notEqual(ready(root, ...names.flatMap(name => ['--source', name])).error, 'Repeated source', names.join(','));
   }
 });
@@ -112,10 +112,15 @@ test('a package can be a source', t => {
     }; } };`,
   });
   for (const name of ['@acme', '@acme/diarie']) assert.equal(ready(root, '--source', name, '--strict').status, 0, name);
-  assert.match(ready(root, '--source', '@gone').error ?? '', /npm install --save-dev @gone\/diarie$/);
+  assert.match(ready(root, '--source', '@gone').error ?? '', /npm install --save-dev @gone\/diarie\. If you meant a file, write \.\/@gone$/);
   mkdirSync(join(root, '@acme'));
   writeFileSync(join(root, '@acme', 'ROADMAP.md'), '- [ ] In a directory\n');
   assert.equal(ready(root, '--source', './@acme/ROADMAP.md', '--strict').status, 0);
+
+  assert.equal(ready(root, '--source', 'foo', '--strict').status, 2, 'the same package');
+  writeFileSync(join(root, 'gone'), '- [ ] In a file without an extension\n');
+  assert.equal(ready(root, '--source', './gone', '--strict').status, 0);
+  assert.match(ready(root, '--source', 'gone').error ?? '', /diarie-gone is not installed.*write \.\/gone$/);
 
   const missing = ready(root, '--source', 'diarie-gone');
   assert.equal(missing.code, 'ECONFIG');

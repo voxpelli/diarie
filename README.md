@@ -189,7 +189,8 @@ can provide a `due` array of reminders or a `messages` array of display text. Th
 
 Trusted source objects implement the public `SourcePlugin` contract. External
 packages such as `diarie-liggare` use `diarie/extensions`. Select one with
-`--source diarie-foo` or `--source @me`. A word such as `foo` is a Markdown file there.
+`--source foo`, `--source @me` or the full package name. `ROADMAP.md` and `docs/plan.md` cannot be
+such names, so they are files. A file that could be one needs `./`, as in `--source ./foo`.
 Each extension call has 30 seconds, or the `timeout` option in milliseconds.
 
 ```js

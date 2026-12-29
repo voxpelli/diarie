@@ -3,8 +3,8 @@
 An experiment, not published. Reads the open issues of a GitHub repository as tasks.
 
 ```sh
-diarie ready --source diarie-github
-diarie ready --source diarium --source diarie-github --extension git
+diarie ready --source github
+diarie ready --source diarium --source github --extension git
 ```
 
 ```text

@@ -4,8 +4,8 @@ An experiment, not published. Reads the open issues of a [Tangled](https://tangl
 tasks. It needs no key.
 
 ```sh
-diarie ready --source diarie-tangled
-diarie ready --source diarium --source diarie-tangled --extension git
+diarie ready --source tangled
+diarie ready --source diarium --source tangled --extension git
 ```
 
 With [`diarie-git`](../diarie-git/README.md), a commit that says "Fixes" and the ID of an issue is

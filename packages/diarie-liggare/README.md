@@ -31,7 +31,7 @@ diarie stats --source ROADMAP.md --source liggare
 This package is the external-package conformance sample for the `diarie/extensions`
 contract. It has no repository-relative imports into Diarie, declares its runtime
 dependencies explicitly, and Diarie loads it by its package name, as it would any other
-`diarie-*` package. The short `--source liggare` is the only thing it has for itself.
+`diarie-*` package.
 
 A missing ledger is `ENOSOURCE`; an unreadable, invalid, or incomplete existing ledger
 is `EREAD`, and so is a missing `liggare-mcp`. A capped result is shown as partial. A failed
