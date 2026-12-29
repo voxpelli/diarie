@@ -60,6 +60,13 @@ test('the check names each way to break the contract', async () => {
   assert.match(await problems({ detect: () => 'yes' }), /^detect\(\):/);
   assert.match(await problems({ readSnapshot: async () => empty({}) }), /does not exist/);
 
+  assert.match(await problems({
+    readSnapshot: async (/** @type {SourceContext} */ context) => ({
+      ...empty(context),
+      facts: [{ kind: 'declaration', entity: 'task', key: { namespace: 'n', id: 'A' }, payload: {}, at: { file: 'lost.yml' } }],
+    }),
+  }), /names the file lost\.yml/);
+
   let reads = 0;
   assert.match(await problems({
     readSnapshot: async (/** @type {SourceContext} */ context) => ({ ...empty(context), scope: String(reads++) }),

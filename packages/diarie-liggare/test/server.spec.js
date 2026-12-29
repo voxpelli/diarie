@@ -29,6 +29,8 @@ function project (t, onCall) {
   const root = mkdtempSync(join(tmpdir(), 'diarie-liggare-server-'));
   mkdirSync(join(root, '.liggare'));
   writeFileSync(join(root, '.liggare', 'ledger.sqlite'), 'not empty');
+  mkdirSync(join(root, 'lib'));
+  writeFileSync(join(root, 'lib', 'a.js'), '\n\n\n// TODO: Remove\n');
   mkdirSync(join(root, 'bin'));
   writeFileSync(join(root, 'bin', 'package.json'), '{"type":"module"}');
   writeFileSync(join(root, 'bin', 'liggare-mcp'), `#!${process.execPath}
