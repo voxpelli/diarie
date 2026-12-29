@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
-  mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync,
+  mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync,
 } from 'node:fs';
 
 import { TRACKER_DIRS } from '../lib/extensions/diarium/schema.js';
@@ -139,6 +139,52 @@ describe('which project a plain command reads', () => {
     }
     const mine = tree(t, { mine: ['roadmap', 'git'] });
     assert.equal(runInPlugin(join(base, 'git'), join(mine, 'mine'), 'ready').status, 0);
+  });
+
+  it('a plugin without a store or roadmap is not read by an extension either', t => {
+    const base = tree(t, { git: ['git'], 'git/sub': [], bare: [] });
+    for (const [plugin, cwd] of /** @type {const} */ ([['git', 'git/sub'], ['bare', 'bare']])) {
+      const result = runInPlugin(join(base, plugin), join(base, cwd), 'ready', '--only', 'hello-world', '--only', 'github');
+      assert.deepEqual(result, { status: 1, code: 'EPLUGINSTORE' });
+    }
+  });
+
+  it('an explicit root that is not a directory is refused, whatever is to be read', t => {
+    const base = tree(t, { a: ['roadmap'] });
+    const file = join(base, 'a', 'ROADMAP.md');
+    for (const root of [join(base, 'gone'), file]) {
+      for (const [code, ...args] of [
+        ['ENOSTORE'], ['ENOSTORE', '--only', 'roadmap'], ['ENOSTORE', '--extension', 'hello-world'], ['ENOSOURCE', 'x.md'], ['ENOSOURCE', file],
+      ]) {
+        const { status, stderr, stdout } = run(base, 'ready', ...args, '--root', root, '--json');
+        assert.equal(status, 1);
+        assert.equal(JSON.parse(stdout || '{}').code, code, `${args.join(' ')}: ${stderr}`);
+      }
+    }
+  });
+
+  it('a broken link is unreadable, not absent', { skip: process.platform === 'win32' }, t => {
+    const tasks = join(TRACKER_DIRS[0], 'tasks');
+    for (const [name, code] of /** @type {const} */ ([
+      ['ROADMAP.md', 'ENOSOURCE'], ['diarie.config.json', 'ECONFIG'], [tasks, 'EREAD'], [join(TRACKER_DIRS[0], 'decisions'), 'EREAD'],
+    ])) {
+      const base = tree(t, { a: ['store'] });
+      const path = join(base, 'a', name);
+      rmSync(path, { force: true, recursive: true });
+      for (const target of ['gone', path]) {
+        symlinkSync(target, path);
+        for (const command of ['ready', 'validate']) {
+          const { status, stderr, stdout } = run(join(base, 'a'), command, '--json');
+          assert.equal(status, 1, `${name} in ${command}`);
+          const expected = name === 'ROADMAP.md' && target === path ? 'EREAD' : code;
+          assert.equal(JSON.parse(stdout || '{}').code, expected, `${name} in ${command}: ${stderr}`);
+        }
+        rmSync(path);
+      }
+    }
+    const linked = tree(t, { a: [] });
+    symlinkSync('gone', join(linked, 'a', 'ROADMAP.md'));
+    assert.match(run(join(linked, 'a'), 'ready').stderr, /ROADMAP\.md is a link to something that does not exist/);
   });
 
   it('a search that finds nothing names where it started, not the filesystem root', t => {

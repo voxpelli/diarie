@@ -169,6 +169,21 @@ test('an extension that never answers is given up on, and told so', async () => 
   );
 });
 
+test('a time limit too long for a timer is no shorter than others', async () => {
+  /** @type {ExtensionPlugin} */
+  const slow = {
+    name: 'slow',
+    async readSnapshot () {
+      await new Promise(resolve => { setTimeout(resolve, 50); });
+      return snapshot('slow');
+    },
+  };
+  for (const timeout of [Infinity, 2_147_483_648]) {
+    const { tasks } = await loadProject({ root, only: [slow], timeout });
+    assert.equal(tasks.length, 1);
+  }
+});
+
 test('a source that throws is unreadable, and one that answers wrongly is misconfigured', async () => {
   await assert.rejects(
     loadProject({ root, only: [work, { name: 'broken', readSnapshot: async () => boom() }] }),

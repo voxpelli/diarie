@@ -5,9 +5,11 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
-  mkdirSync, mkdtempSync, rmSync, writeFileSync,
+  mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync,
 } from 'node:fs';
 import { howProject } from 'diarie';
+
+import { TRACKER_DIRS } from '../lib/extensions/diarium/schema.js';
 
 /** @import { TestContext } from 'node:test' */
 
@@ -80,4 +82,20 @@ test('how describes configured contributors without running them and allows miss
   assert.equal(selected.status, 0, selected.stderr || selected.stdout);
   assert.match(selected.stdout, /^Extension liggare \(Liggare\), for tasks and information\n {2}FIXMEs and due TODOs .*\n {2}https:/m);
   assert.match(selected.stdout, /Other comments are reminders/);
+});
+
+test('how survives an extension that lists a file which is not there', async t => {
+  const root = realpathSync(setup(t, '- [ ] In the root\n'));
+  mkdirSync(join(root, TRACKER_DIRS[0]));
+  const nested = join(root, 'nested');
+  mkdirSync(nested);
+  writeFileSync(join(nested, 'ROADMAP.md'), '- [ ] Not linked\n');
+  const before = process.cwd();
+  t.after(() => process.chdir(before));
+  process.chdir(nested);
+  const { extensions, notRead } = await howProject({
+    extensions: [{ name: 'odd', contribute: async () => ({}), how: () => ({ covers: ['Nothing'], files: ['gone.md'], limitations: [] }) }],
+  });
+  assert.deepEqual(notRead, [join('nested', 'ROADMAP.md')]);
+  assert.deepEqual(extensions.at(-1)?.guidance?.files, ['gone.md']);
 });
