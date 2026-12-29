@@ -64,9 +64,10 @@ function many (length) {
  * @param {TestContext} t
  * @param {object[]|Response} tickets
  * @param {string|undefined} [location] Where the project is said to live.
+ * @param {{failsFromEnd?:boolean,ignoresReverse?:boolean}} [knot]
  * @returns {string[]} What was asked for.
  */
-function answer (t, tickets, location = HOME) {
+function answer (t, tickets, location = HOME, { failsFromEnd, ignoresReverse } = {}) {
   /** @type {string[]} */
   const calls = [];
   t.mock.method(globalThis, 'fetch', async (/** @type {string} */ url, /** @type {RequestInit} */ { signal }) => {
@@ -80,7 +81,9 @@ function answer (t, tickets, location = HOME) {
     assert.equal(searchParams.get('repo'), DID);
     if (tickets instanceof Response) return tickets.clone();
     const start = Number(searchParams.get('cursor') ?? 0);
-    const records = tickets.slice(start, start + 100);
+    const reverse = searchParams.has('reverse') && !ignoresReverse;
+    if (reverse && failsFromEnd) return new Response('', { status: 503 });
+    const records = (reverse ? tickets.toReversed() : tickets).slice(start, start + 100);
     // As a real knot does it: a short page ends the list, with a cursor of null.
     const cursor = records.length === 100 ? `"${start + 100}"` : 'null';
     return new Response(`{"cursor":${cursor},"records":${JSON.stringify(records)}}`);
@@ -119,12 +122,30 @@ test('open issues are tasks, and nothing else is', async t => {
 
 test('reads every page, and says when it stopped', async t => {
   const root = checkout(t);
-  for (const [length, state] of /** @type {const} */ ([[0, 'complete'], [100, 'complete'], [250, 'complete'], [2001, 'partial']])) {
+  for (const [length, state] of /** @type {const} */ ([[0, 'complete'], [100, 'complete'], [101, 'complete'], [250, 'complete'], [1000, 'complete'], [5000, 'partial'], [5001, 'partial']])) {
     t.mock.restoreAll();
     answer(t, many(length));
     const { coverage, facts } = await read(root);
-    assert.deepEqual([facts.length, coverage[0]?.state], [Math.min(length, 2000), state]);
+    assert.deepEqual([facts.length, coverage[0]?.state], [Math.min(length, 5000), state]);
+    // Each one once and in the order of the list, although it is read from both ends.
+    if (state === 'complete') {
+      assert.deepEqual(facts.map(fact => 'key' in fact && fact.key.id), Array.from({ length }, (_, index) => `#${index + 1}`));
+    }
   }
+});
+
+test('reading from both ends never hides that something is missing', async t => {
+  const root = checkout(t);
+  // A server that ignores `reverse` gives the first page again, which is not the two ends meeting.
+  for (const [length, count, state] of /** @type {const} */ ([[1000, 1000, 'complete'], [3000, 2500, 'partial']])) {
+    t.mock.restoreAll();
+    answer(t, many(length), HOME, { ignoresReverse: true });
+    const { coverage, facts } = await read(root);
+    assert.deepEqual([facts.length, coverage[0]?.state], [count, state]);
+  }
+  t.mock.restoreAll();
+  answer(t, many(1000), HOME, { failsFromEnd: true });
+  await assert.rejects(read(root), { message: /answered 503/ });
 });
 
 test('what cannot be read is an error, never an empty answer', async t => {

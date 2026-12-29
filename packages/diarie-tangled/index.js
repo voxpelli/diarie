@@ -12,7 +12,9 @@ const run = promisify(execFile);
 const WEB = 'https://tangled.org';
 const TICKET = 'org.tangled.track.ticket';
 const PAGE_SIZE = 100;
-const MAX_PAGES = 20;
+/** From each end of the list. */
+const MAX_PAGES = 25;
+const MAX_RECORDS = 2 * MAX_PAGES * PAGE_SIZE;
 
 /** `owner/name`, or the DID of the project itself. */
 const PROJECT = String.raw`did:[a-z]+:[\w.:%-]+|(?:did:[a-z]+:[\w.:%-]+|(?!\.{1,2}\/)[\w.-]+)\/(?!\.{1,2}(?:\.git)?\/? )[\w.-]+?`;
@@ -40,6 +42,8 @@ const page = z.object({
     }),
   })),
 });
+
+/** @typedef {z.infer<typeof page>['records'][number]} Ticket */
 
 /**
  * @param {string} message
@@ -92,21 +96,21 @@ async function homeOf (project, signal) {
 }
 
 /**
- * @param {ExtensionContext} context
- * @returns {Promise<Snapshot>}
+ * Every ticket of a project, read from both ends of the list at once, which takes half the time.
+ *
+ * @param {{did:string,knot:string,project:string,signal:AbortSignal|undefined}} options
+ * @returns {Promise<{complete:boolean,records:Ticket[]}>}
  */
-async function readSnapshot ({ root, signal }) {
-  const project = await projectOf(root, signal);
-  const { did, knot } = await homeOf(project, signal);
-  const namespace = factNamespace(project);
-
-  /** @type {Fact[]} */
-  const facts = [];
-  /** @type {string|undefined} */
-  let cursor;
-  let pages = 0;
-  do {
-    const query = new URLSearchParams({ repo: did, collection: TICKET, limit: String(PAGE_SIZE), ...(cursor && { cursor }) });
+async function ticketsOf ({ did, knot, project, signal }) {
+  /**
+   * @param {boolean} reverse
+   * @param {string} [cursor]
+   * @returns {Promise<{next:string|undefined,records:Ticket[]}>}
+   */
+  const read = async (reverse, cursor) => {
+    const query = new URLSearchParams({
+      repo: did, collection: TICKET, limit: String(PAGE_SIZE), ...(reverse && { reverse: 'true' }), ...(cursor && { cursor }),
+    });
     const response = await fetch(`https://${knot}/xrpc/com.atproto.repo.listRecords?${query}`, {
       headers: { 'user-agent': 'diarie-tangled' },
       // The knot has been named already. Being sent on from there is not expected.
@@ -115,29 +119,76 @@ async function readSnapshot ({ root, signal }) {
     });
     if (!response.ok) throw new Error(`${knot} answered ${response.status} for the issues of ${project}`);
     const { cursor: next, records } = page.parse(await response.json());
-    for (const { uri, value: { state, targetBranch, title } } of records) {
-      // A pull request is a ticket too, and has a target branch.
-      if (state !== 'open' || typeof targetBranch === 'string') continue;
-      const key = uri.slice(uri.lastIndexOf('/') + 1);
-      facts.push({
-        kind: 'declaration',
-        entity: 'task',
-        // Older issues have a number, and are written as "#12". Newer ones have a random key.
-        key: { namespace, id: /^\d+$/.test(key) ? `#${key}` : key },
-        payload: { title: title.text, status: 'pending', type: 'task' },
-        at: { url: `${WEB}/${project}/issues/${key}` },
-      });
-    }
+    if (next && next === cursor && records.length) throw new Error(`${knot} gave the same page of issues twice for ${project}`);
     // The last page can have a cursor too. The one after it is then empty.
-    cursor = records.length && next && next !== cursor ? next : undefined;
-  } while (cursor !== undefined && ++pages < MAX_PAGES);
+    return { next: records.length && next ? next : undefined, records };
+  };
+
+  const first = await read(false);
+  if (!first.next) return { complete: true, records: first.records };
+
+  const ends = [new Map(first.records.map(record => [record.uri, record])), new Map()];
+  let complete = false;
+  let stopped = false;
+  /**
+   * @param {boolean} reverse
+   * @param {string|undefined} cursor
+   * @param {number} pages
+   * @returns {Promise<void>}
+   */
+  const walk = async (reverse, cursor, pages) => {
+    const [own, other] = reverse ? [ends[1], ends[0]] : ends;
+    while (!stopped && pages-- > 0) {
+      const { next, records } = await read(reverse, cursor);
+      // A server that does not know `reverse` starts from the same end. That is not the two meeting.
+      if (reverse && !cursor && records[0]?.uri === first.records[0]?.uri) return;
+      for (const record of records) own?.set(record.uri, record);
+      if (!next || records.some(({ uri }) => other?.has(uri))) complete = stopped = true;
+      cursor = next;
+    }
+  };
+  try {
+    await Promise.all([walk(false, first.next, MAX_PAGES - 1), walk(true, undefined, MAX_PAGES)]);
+  } finally {
+    stopped = true;
+  }
+  // In the order of the list, whichever end was faster.
+  const [forward = new Map(), backward = new Map()] = ends;
+  return { complete, records: [...new Map([...forward, ...[...backward].toReversed()]).values()] };
+}
+
+/**
+ * @param {ExtensionContext} context
+ * @returns {Promise<Snapshot>}
+ */
+async function readSnapshot ({ root, signal }) {
+  const project = await projectOf(root, signal);
+  const { did, knot } = await homeOf(project, signal);
+  const namespace = factNamespace(project);
+
+  const { complete, records } = await ticketsOf({ did, knot, project, signal });
+  /** @type {Fact[]} */
+  const facts = [];
+  for (const { uri, value: { state, targetBranch, title } } of records) {
+    // A pull request is a ticket too, and has a target branch.
+    if (state !== 'open' || typeof targetBranch === 'string') continue;
+    const key = uri.slice(uri.lastIndexOf('/') + 1);
+    facts.push({
+      kind: 'declaration',
+      entity: 'task',
+      // Older issues have a number, and are written as "#12". Newer ones have a random key.
+      key: { namespace, id: /^\d+$/.test(key) ? `#${key}` : key },
+      payload: { title: title.text, status: 'pending', type: 'task' },
+      at: { url: `${WEB}/${project}/issues/${key}` },
+    });
+  }
 
   const scope = `${WEB}/${project}/issues`;
   const claim = 'open issues';
   /** @type {Coverage} */
-  const coverage = cursor === undefined
+  const coverage = complete
     ? { scope, claim, state: 'complete' }
-    : { scope, claim, state: 'partial', reason: `only the first ${MAX_PAGES * PAGE_SIZE} issues and pull requests were read` };
+    : { scope, claim, state: 'partial', reason: `the project has more issues and pull requests than the ${MAX_RECORDS} that can be read` };
   return {
     protocol: 1,
     provider: providerId('tangled'),
@@ -164,7 +215,7 @@ const tangled = {
       limitations: [
         { description: 'dependencies between issues, which Tangled does not have.' },
         { description: 'labels, assignees and priority.' },
-        { description: `more than ${MAX_PAGES * PAGE_SIZE} issues and pull requests, open or not.` },
+        { description: `more than ${MAX_RECORDS} issues and pull requests, open or not.` },
       ],
     };
   },

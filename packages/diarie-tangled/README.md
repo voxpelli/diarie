@@ -30,8 +30,8 @@ a private address. That is two requests for a project with fewer than 100 issues
 * Labels, assignees and priority are not read.
 * Tangled does not say that an issue was opened again. A merged commit that says "Fixes" is
   therefore raised until the issue is closed.
-* It reads the first 2,000 issues and pull requests, open or not, and reports the answer as
-  partial if there are more.
+* It reads up to 5,000 issues and pull requests, open or not, and reports the answer as partial if
+  there are more.
 * It needs the network. To go through a proxy, set `NODE_USE_ENV_PROXY=1`.
 
 Anyone may be able to open an issue, so treat titles as text from strangers.
