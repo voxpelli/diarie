@@ -62,7 +62,8 @@ none had been claimed done before that, so it would not have found the forgotten
 mention of a task did worse, so only plain claims count.
 
 One case proves little. Remove the command if `ready` turns out to have shown everything it did, or
-if claims are settled by touching `updated` without reading. Reopened and reverted work needs a new
+if answers turn out to be written only to silence it.
+The first version took any later update as an answer, which a typo fix or a comment could give. Reopened and reverted work needs a new
 kind of claim, and waits for a real case.
 
 ## Issues from GitHub and Tangled

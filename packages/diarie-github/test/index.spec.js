@@ -108,6 +108,12 @@ test('keeps to the extension contract', async t => {
   assert.deepEqual(await checkExtension(github, { root: checkout(t), source: 'diarie-github' }), []);
 });
 
+test('an issue that was opened again says so', async t => {
+  answer(t, { 'me/app/issues': [issue(1, { state_reason: 'reopened' }), issue(2)] });
+  const { facts } = await read(checkout(t));
+  assert.deepEqual(facts.map(fact => fact.kind === 'declaration' && fact.payload.reopened), ['2026-05-05', undefined]);
+});
+
 test('open issues are tasks, and pull requests are not', async t => {
   const calls = answer(t, {
     'me/app/issues': [issue(2, { labels: [{ name: 'bug' }, 'old', {}] }), issue(1, { pull_request: {} })],

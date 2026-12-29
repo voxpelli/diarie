@@ -124,6 +124,48 @@ async function readHistory (root, signal) {
 }
 
 /**
+ * The default branch as the remote last had it. Git notes which it is when it clones, but not when a
+ * CI job fetches a single commit.
+ *
+ * @param {string} root
+ * @param {AbortSignal} signal
+ * @returns {Promise<string|undefined>}
+ */
+async function defaultBranch (root, signal) {
+  const listed = await git(root, signal, 'for-each-ref', '--format=%(refname)%00%(symref)', 'refs/remotes');
+  const refs = new Map(listed.split('\n').filter(Boolean).map(line => {
+    const [name = '', target = ''] = line.split('\0');
+    return [name, target];
+  }));
+  // Issues are where a fork came from, so it is that branch which closes them.
+  for (const remote of ['upstream', 'origin']) {
+    const named = refs.get(`refs/remotes/${remote}/HEAD`);
+    if (named && refs.has(named)) return named;
+    const [usual, ...others] = ['main', 'master'].map(name => `refs/remotes/${remote}/${name}`).filter(name => refs.has(name));
+    if (usual && !others.length) return usual;
+  }
+}
+
+/**
+ * @param {string} root
+ * @param {AbortSignal} signal
+ * @returns {Promise<Set<string>|undefined>} Commits that the default branch does not have, if that can be known.
+ */
+async function unmergedCommits (root, signal) {
+  const branch = await defaultBranch(root, signal);
+  if (branch === undefined) return;
+  try {
+    await git(root, signal, 'merge-base', 'HEAD', branch);
+  } catch (err) {
+    // They share nothing here, which in a shallow clone may only mean that it ends too soon.
+    if (isQuietNo(err)) return;
+    throw err;
+  }
+  const listed = await git(root, signal, 'rev-list', `--max-count=${MAX_COMMITS}`, 'HEAD', `^${branch}`, '--');
+  return new Set(listed.split('\n').filter(Boolean));
+}
+
+/**
  * @param {string} message
  * @returns {Set<string>} What it says it completes. Whether that is a task is for the caller to find out.
  */
@@ -199,6 +241,7 @@ const extension = {
       ],
       limitations: [
         { description: 'whether the work is done. A commit message is a claim, so look before you close a task.' },
+        { description: 'merges since the last fetch.' },
         { description: 'abbreviated IDs, such as "-b" in "Closes task-a, -b".' },
         { description: `history beyond the latest ${MAX_COMMITS} commits, or outside a shallow clone.` },
       ],
@@ -207,6 +250,7 @@ const extension = {
   async contribute ({ facts, root, signal }) {
     const names = tasksByName(facts);
     const { commits, missing } = await readHistory(root, signal);
+    const unmerged = commits.length ? await unmergedCommits(root, signal) : undefined;
     /** @type {EvidenceObservation[]} */
     const observations = [];
     /** @type {string[]} */
@@ -230,10 +274,14 @@ const extension = {
           role: 'evidence',
           nativeId: id,
           about,
-          payload: { claim: 'completes', title: subject, date },
+          payload: { claim: 'completes', title: subject, date, ...(unmerged && { merged: !unmerged.has(hash) }) },
           at: { revision: hash },
         });
       }
+    }
+    const issues = new Set(facts.flatMap(fact => fact.kind === 'declaration' && 'url' in fact.at ? `${fact.key.namespace}/${fact.key.id}` : []));
+    if (!unmerged && observations.some(({ about }) => issues.has(`${about.namespace}/${about.id}`))) {
+      messages.push('Cannot tell whether commits about issues are merged, since the default branch is not known. Try `git remote set-head origin --auto`');
     }
     /** @type {Coverage} */
     const coverage = {

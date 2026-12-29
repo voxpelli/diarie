@@ -27,6 +27,8 @@ the issues. That is two requests for a project with fewer than 100 issues and pu
 
 * Tangled has no dependencies between issues, so none of them is ever blocked.
 * Labels, assignees and priority are not read.
+* Tangled does not say that an issue was opened again. A merged commit that says "Fixes" is
+  therefore raised until the issue is closed.
 * It reads the first 2,000 issues and pull requests, open or not, and reports the answer as
   partial if there are more.
 * It needs the network. To go through a proxy, set `NODE_USE_ENV_PROXY=1`.

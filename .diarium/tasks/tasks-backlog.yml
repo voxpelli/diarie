@@ -878,6 +878,8 @@ tasks:
       for title/agent/updated/description — they drop to undefined silently. Worst case: a
       required `title` that is a number passes validate and renders empty, with no diagnostic.
       Surfaced by a 2026-07-18 coverage audit (explorer fan-out).
+    answered:
+      - c2d9e77816 the mistyped key is left, which is diarie-unk's decision
     updated: '2026-12-29'
   - id: diarie-lbl
     title: labels values are unvalidated — a typo'd `epic` re-arms the vp-beads-epc container bug

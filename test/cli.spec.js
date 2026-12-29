@@ -613,6 +613,7 @@ describe('the loader REPORTS every field it rejects (a guard that drops is not a
     { field: 'title', row: 'title: 42\n    status: pending\n    type: task', consequence: /EMPTY title/ },
     { field: 'agent', row: 'title: t\n    status: in_progress\n    type: task\n    agent: 7', consequence: /unclaimed/ },
     { field: 'updated', row: 'title: t\n    status: pending\n    type: task\n    updated: 2021-01-01', consequence: /staleness never fires/ },
+    { field: 'answered', row: 'title: t\n    status: pending\n    type: task\n    answered: c2d9e77 why', consequence: /raise the claims again/ },
     { field: 'description', row: 'title: t\n    status: pending\n    type: task\n    description: false', consequence: /body is dropped/ },
   ];
 

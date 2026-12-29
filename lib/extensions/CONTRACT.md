@@ -97,10 +97,15 @@ the extension and add to `validate`.
 
 An observation with the role `evidence` is `about` the key of a declared task, and claims that
 something `completes` it. Its location is a file, or a `revision` for what the project's history
-says. Its `date` is the day it was said.
+says. Its `date` is the day it was said. `merged` says whether it has reached the default branch.
+Leave it out when that is not known, and say so in `messages` if it matters.
 
 The extension says what it found and does not judge. Diarie compares it with the task, and shows
-it under "Worth checking" when the task is still open and has not been updated after that day. A
+it under "Worth checking" when the task is still open and has not answered it. A task answers in
+`answered`, a list where each entry is a revision of at least 7 characters or an address, and then
+why the task is still open. A source whose tasks have no place for that gives `reopened`, the day
+the task was last opened again. Evidence that is not `merged` waits, if the task lives at an
+address and not in a file. A
 checked checklist item `about` an open task is shown the same way. Evidence about a task that no
 source declares is an error in the extension. `diarie reconcile` compares the same evidence, and
 adds the edit to make. The keys to use are in the `facts` it is given.

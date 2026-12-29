@@ -69,7 +69,7 @@ test('an open task that a commit says is done comes with both edits, and nothing
   assert.equal(lines[1], '  a/T-1 is pending');
   assert.match(lines[2] ?? '', /^ {4}but git [\da-f]{10} \(2026-05-05\) says it is done: feat: done$/);
   assert.equal(lines[3], `    If it is done:    ${FILE}, T-1, status: completed`);
-  assert.match(lines[4] ?? '', /T-1, updated: \d{4}-\d\d-\d\d$/);
+  assert.match(lines[4] ?? '', /T-1, answered: \['[\da-f]{10} <what is left>'\]$/);
   assert.equal(lines[6], 'Compared with: git');
   assert.equal(run(root, '--extension', 'git', '--strict').code, 2);
   assert.equal(readFileSync(join(root, FILE), 'utf8'), before);
@@ -78,21 +78,29 @@ test('an open task that a commit says is done comes with both edits, and nothing
 
 test('the edit it suggests settles the claim', t => {
   const root = project(t, ['id: T-1, status: pending']);
-  const updated = /updated: (\S+)$/m.exec(run(root, '--extension', 'git').out)?.[1];
+  const answer = /(answered: .*)$/m.exec(run(root, '--extension', 'git').out)?.[1];
   const file = join(root, FILE);
   const text = readFileSync(file, 'utf8');
 
-  writeFileSync(file, text.replace('id: T-1', `id: T-1, updated: '${updated}'`));
+  writeFileSync(file, text.replace('id: T-1', `id: T-1, ${answer}`));
   const settled = run(root, '--extension', 'git', '--strict');
   assert.equal(settled.code, 0, settled.out);
-  assert.match(settled.out, /^Nothing disagrees\. Compared with: git\n1 settled by a later update\. Show with --all\.$/m);
-  assert.match(run(root, '--extension', 'git', '--all').out, /^Settled by a later update \(1\)\n {2}a\/T-1 is pending, .*\n {4}git .* said it is done: feat: done$/m);
+  assert.match(settled.out, /^Nothing disagrees\. Compared with: git\nAnswered in the task: 1\. Show with --all\.$/m);
+  assert.match(run(root, '--extension', 'git', '--all').out, /^Answered in the task \(1\)\n {2}a\/T-1 is still pending\n {4}git .* says it is done: feat: done$/m);
   const json = JSON.parse(run(root, '--extension', 'git', '--json').out);
   assert.deepEqual([json.disagreements, json.settled.length], [[], 1]);
 
   writeFileSync(file, text.replace('pending', 'completed'));
   assert.deepEqual(JSON.parse(run(root, '--extension', 'git', '--json').out).settled, []);
   assert.equal(run(root, '--extension', 'git', '--strict').code, 0);
+});
+
+test('what an extension has to say is passed on', t => {
+  const root = project(t, ['id: T-1, status: pending'], 'Closes T-1');
+  writeFileSync(join(root, FILE.replace('tasks-a', 'tasks-b')), 'tasks:\n  - {title: Two, type: task, id: T-1, status: pending}\n');
+  const { out } = run(root, '--extension', 'git');
+  assert.match(out, /^Commit [\da-f]{10} says it completes T-1, which could be a\/T-1 or b\/T-1$/m);
+  assert.equal(JSON.parse(run(root, '--extension', 'git', '--json').out).messages.length, 1);
 });
 
 test('a completed task that depends on an open one needs no extension to be found', t => {

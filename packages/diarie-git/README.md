@@ -23,8 +23,11 @@ When a source has the issues, such as [`diarie-github`](../diarie-github/README.
 understands: close, fix and resolve, in each of their forms.
 
 A commit message is a claim, so this is only ever a hint. It never changes what is ready, what
-`ready --strict` refuses, or the exit code of a run that worked. Only `reconcile --strict` fails on it. A task that was updated after the day
-of the commit is left out, since someone has looked at it since. So is a reverted commit.
+`ready --strict` refuses, or the exit code of a run that worked. Only `reconcile --strict` fails on it. A commit that the task
+has [answered](../../README.md) is left out, and so is a reverted one.
+
+A commit about an issue is left out until it is merged. That is compared with the default branch of
+`upstream`, or else `origin`, as of the last fetch. When that branch is not known, it says so.
 
 ## Limits
 

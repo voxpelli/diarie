@@ -142,11 +142,12 @@ test('an extension that is given up on cannot keep the process running', t => {
   const root = project(t);
   const body = "export default { name: 'stuck', contribute: () => new Promise(() => { setInterval(() => {}, 1000); }) };";
   install(root, 'diarie-stuck', { body });
+  // The limit is for reading the project too, which can take a while on a busy machine.
   const script = `
     import { loadProject } from 'diarie';
     import { hasTimedOut } from ${JSON.stringify(new URL('../../lib/extensions-limit.js', import.meta.url).href)};
     import { exitOnceWritten } from ${JSON.stringify(new URL('../../lib/utils/exit.js', import.meta.url).href)};
-    const project = await loadProject({ root: ${JSON.stringify(root)}, extensions: ['stuck'], timeout: 50 });
+    const project = await loadProject({ root: ${JSON.stringify(root)}, extensions: ['stuck'], timeout: 1000 });
     process.stdout.write('x'.repeat(200_000) + project.contributions[0].error);
     process.exitCode = 1;
     if (hasTimedOut()) exitOnceWritten();
@@ -155,5 +156,5 @@ test('an extension that is given up on cannot keep the process running', t => {
     cwd: fileURLToPath(new URL('../..', import.meta.url)), encoding: 'utf8', timeout: 20_000,
   });
   assert.equal(status, 1);
-  assert.equal(stdout.length, 200_000 + 'Error: no answer within 50 ms'.length);
+  assert.equal(stdout.length, 200_000 + 'Error: no answer within 1000 ms'.length);
 });

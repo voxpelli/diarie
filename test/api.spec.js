@@ -39,7 +39,7 @@ import * as api from '../lib/index.js';
  */
 const PUBLIC_API = [
   // the schema vocabulary, re-exported wholesale from `diarie/schema`
-  'ID_RE', 'IS_RATCHETING_TYPE', 'PRIORITY_RANK',
+  'ANSWER_RE', 'ID_RE', 'IS_RATCHETING_TYPE', 'PRIORITY_RANK',
   'REQUIRED_FIELDS', 'STRING_FIELDS',
   'VALID_ERROR_CODES', 'VALID_PRIORITIES', 'VALID_STATUSES', 'VALID_TYPES',
   'isNil', 'isPriority', 'isStatus', 'isTaskType', 'nsId',
@@ -64,7 +64,7 @@ const PUBLIC_API = [
  * this file exists to prevent was a name entering BOTH at once through a star-export.
  */
 const PUBLIC_SCHEMA = [
-  'ID_RE', 'IS_RATCHETING_TYPE', 'PRIORITY_RANK', 'REQUIRED_FIELDS', 'STRING_FIELDS',
+  'ANSWER_RE', 'ID_RE', 'IS_RATCHETING_TYPE', 'PRIORITY_RANK', 'REQUIRED_FIELDS', 'STRING_FIELDS',
   'VALID_ERROR_CODES', 'VALID_PRIORITIES', 'VALID_STATUSES', 'VALID_TYPES',
   'isNil', 'isPriority', 'isStatus', 'isTaskType', 'nsId',
 ];

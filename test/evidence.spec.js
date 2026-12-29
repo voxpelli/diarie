@@ -21,10 +21,10 @@ const root = tmpdir();
 
 /**
  * @param {string} status
- * @param {{updated?:string,checked?:boolean}} [options]
+ * @param {{answered?:string[],checked?:boolean,reopened?:string,updated?:string,url?:string}} [options]
  * @returns {{name:string,readSnapshot:() => Promise<ReturnType<typeof parseSnapshot>>}}
  */
-function work (status, { checked, updated } = {}) {
+function work (status, { checked, url, ...fields } = {}) {
   const key = { namespace: 'n', id: 'A' };
   return {
     name: 'work',
@@ -33,7 +33,7 @@ function work (status, { checked, updated } = {}) {
       provider: 'work',
       scope: 'work',
       facts: [
-        { kind: 'declaration', entity: 'task', key, payload: { status, type: 'task', ...(updated && { updated }) }, at: { file: 'w' } },
+        { kind: 'declaration', entity: 'task', key, payload: { status, type: 'task', ...fields }, at: url ? { url } : { file: 'w' } },
         ...(checked === undefined
           ? []
           : [{
@@ -53,34 +53,53 @@ function work (status, { checked, updated } = {}) {
 
 /**
  * @param {string} [id]
+ * @param {Partial<Pick<EvidenceObservation, 'at'> & EvidenceObservation['payload']>} [options]
  * @returns {ContributorPlugin}
  */
-function witness (id = 'A') {
+function witness (id = 'A', { at = { revision: 'abcdef1234567' }, ...payload } = {}) {
   /** @type {EvidenceObservation} */
   const evidence = {
     kind: 'observation',
     role: 'evidence',
     nativeId: nativeId('1'),
     about: { namespace: factNamespace('n'), id },
-    payload: { claim: 'completes', title: 'did it', date: '2026-05-05' },
-    at: { revision: 'abc' },
+    payload: { claim: 'completes', title: 'did it', date: '2026-05-05', ...payload },
+    at,
   };
   return { name: 'witness', contribute: async () => ({ observations: [evidence], coverage: [{ scope: 's', claim: 'c', state: 'complete' }] }) };
 }
 
-test('evidence is worth checking only while its task is open and untouched since', async () => {
-  for (const [status, updated, expected] of /** @type {const} */ ([
-    ['pending', undefined, 1],
-    ['in_progress', undefined, 1],
-    ['completed', undefined, 0],
-    ['cancelled', undefined, 0],
-    ['pending', '2026-05-04', 1],
-    ['pending', '2026-05-05', 1],
-    ['pending', '2026-05-06', 0],
+test('evidence is worth checking while its task is open, until the task answers it', async () => {
+  const url = 'https://example.com/1';
+  for (const [status, options, evidence, expected] of /** @type {const} */ ([
+    ['pending', {}, {}, 1],
+    ['in_progress', {}, {}, 1],
+    ['completed', {}, {}, 0],
+    ['cancelled', {}, {}, 0],
+    // Someone touched the task. That is not an answer.
+    ['pending', { updated: '2026-05-06' }, {}, 1],
+    ['pending', { answered: ['abcdef1 one part is left'] }, {}, 0],
+    ['pending', { answered: ['ABCDEF1234567 one part is left'] }, {}, 0],
+    ['pending', { answered: ['bcdef12 of another commit'] }, {}, 1],
+    ['pending', { answered: ['abcdef'] }, {}, 1],
+    ['pending', { answered: ['abcdef1'] }, {}, 1],
+    ['pending', { answered: [`${url} still open`] }, { at: { url } }, 0],
+    ['pending', { answered: [`${url}2 still open`] }, { at: { url } }, 1],
+    ['pending', { answered: ['abcdef1 one part is left'] }, { at: { file: 'w' } }, 1],
+    ['pending', { reopened: '2026-05-05', url }, {}, 0],
+    ['pending', { reopened: '2026-05-04', url }, {}, 1],
+    ['pending', { url }, { merged: false }, 0],
+    ['pending', { url }, { merged: true }, 1],
+    ['pending', { url }, {}, 1],
+    // The file is on the same branch as the commit, so there is nothing to wait for.
+    ['pending', {}, { merged: false }, 1],
   ])) {
-    const source = work(status, updated === undefined ? {} : { updated });
-    const project = await loadProject({ root, sources: [source], extensions: [witness()] });
-    assert.equal(worthChecking(project).length, expected, `${status} ${updated}`);
+    /** @type {Parameters<typeof work>[1]} */
+    const fields = 'answered' in options ? { answered: [...options.answered] } : options;
+    const source = work(status, fields);
+    const project = await loadProject({ root, sources: [source], extensions: [witness('A', evidence)] });
+    assert.equal(project.contributions[0]?.error, undefined);
+    assert.equal(worthChecking(project).length, expected, JSON.stringify([status, options, evidence]));
     const without = await loadProject({ root, sources: [source], extensions: [] });
     assert.deepEqual(computeReady(project), computeReady(without));
   }

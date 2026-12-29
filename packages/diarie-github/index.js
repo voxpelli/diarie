@@ -20,6 +20,7 @@ const issue = z.object({
   number: z.int().positive(),
   title: z.string(),
   state: z.enum(['open', 'closed']),
+  state_reason: z.string().nullish(),
   updated_at: z.iso.datetime(),
   html_url: z.url(),
   repository_url: z.string().regex(/\/repos\/[^/]+\/[^/]+$/),
@@ -133,6 +134,8 @@ function declaration (entry) {
       type: 'task',
       ...(labels.length && { labels }),
       updated: entry.updated_at.slice(0, 10),
+      // GitHub says that it was opened again but not when. It was no later than this.
+      ...(entry.state === 'open' && entry.state_reason === 'reopened' && { reopened: entry.updated_at.slice(0, 10) }),
     },
     at: { url: entry.html_url },
   };

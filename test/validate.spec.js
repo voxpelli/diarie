@@ -205,6 +205,11 @@ describe('lintTasks — Pass 2 (cycle exhaustiveness + hints)', () => {
 
 describe('lintTasks — Pass 1 (updated date)', () => {
   it('malformed updated date errors', () => {
+    assert.deepEqual(lint([ok({ id: 'T-1', answered: ['c2d9e77 why', 'https://example.com/1 why'] })]).errors, []);
+    // Unquoted, an answer with a colon is a mapping, and a bare hash can be a number.
+    for (const answered of ['c2d9e77 why', ['c2d9e77'], ['c2d9e why'], ['why'], [{ 'c2d9e77 left': 'x' }], [1_234_567]]) {
+      assert.ok(lint([ok({ id: 'T-1', answered })]).errors.some(e => /invalid answered/.test(e)), JSON.stringify(answered));
+    }
     assert.ok(lint([ok({ id: 'T-1', updated: 'yesterday' })]).errors.some(e => /invalid updated/.test(e)));
   });
 

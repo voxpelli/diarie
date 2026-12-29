@@ -139,9 +139,18 @@ An extension can bring evidence that an open task is already done. `ready` lists
 
 `diarie reconcile --extension <name>` goes further. For each of those tasks it prints the edit that
 would settle it, and it also finds completed tasks that depend on, or contain, open ones. It changes nothing
-itself. A claim is settled when the task's `updated` is later than the day it was made, and
-`--all` shows those too. In JSON they are always there, under `settled`. It exits 0 whatever it
-finds, unless `--strict` is given. That exits 2 on a disagreement, and also when the evidence is
+itself. To leave a task open, answer the claim in the task:
+
+```yaml
+answered:
+  - 'c2d9e77816 the mistyped key is left'   # the commit or address, then why it is still open
+```
+
+An answer settles that claim only, so a later one is raised again. An issue on GitHub has no such
+field, and opening it again counts as the answer. A commit about an issue is not raised until it is
+merged. `--all` shows both kinds. In JSON they are always there, under `settled` and `unmerged`.
+
+It exits 0 whatever it finds, unless `--strict` is given. That exits 2 on a disagreement, and also when the evidence is
 partial or missing, so in CI it needs the full Git history.
 
 The adapter calls `due_todos` over stdio with scanning and experimental writes

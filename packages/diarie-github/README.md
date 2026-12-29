@@ -43,4 +43,5 @@ matters most when an agent reads the output.
 * It reads the first 1,000 open issues and pull requests, and reports the answer as partial if
   there are more.
 * github.com only, not GitHub Enterprise Server.
-* A comment counts as an update, and so silences an earlier commit that says "Fixes".
+* An issue that was opened again counts as an answer to every commit that said "Fixes" until its
+  latest update, since GitHub does not say in the list when it was opened again.

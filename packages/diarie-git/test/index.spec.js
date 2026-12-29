@@ -227,3 +227,36 @@ test('works in a worktree, a subfolder and on a detached HEAD, whatever GIT_DIR 
   process.env['GIT_DIR'] = join(other, '.git');
   for (const dir of [root, worktree, join(root, 'sub')]) assert.deepEqual(await claimed(dir), ['a/T-1'], dir);
 });
+
+test('knows what has not reached the default branch', async t => {
+  /** @type {Fact[]} */
+  const issue = tasks('a/T-1').flatMap(fact => fact.kind === 'declaration' ? { ...fact, at: { url: 'https://example.com/1' } } : []);
+  const merged = async (/** @type {string} */ root) => {
+    const { messages = [], observations = [] } = await contribute(root, issue);
+    return { merged: observations.map(({ payload }) => payload.merged), unsure: messages.length };
+  };
+  const { root: origin } = repository(t, 'Closes T-1');
+  assert.deepEqual(await merged(origin), { merged: [undefined], unsure: 1 }, 'nothing to be merged into');
+
+  const root = join(directory(t), 'clone');
+  git(origin, 'clone', '--quiet', '.', root);
+  git(root, 'switch', '--quiet', '-c', 'feature');
+  commit(root, 'Fixes T-1');
+  assert.deepEqual(await merged(root), { merged: [false, true], unsure: 0 });
+
+  // As when a CI job fetches the branches it needs.
+  git(root, 'remote', 'set-head', 'origin', '--delete');
+  assert.deepEqual(await merged(root), { merged: [false, true], unsure: 0 });
+  git(root, 'update-ref', 'refs/remotes/origin/master', 'HEAD');
+  assert.deepEqual(await merged(root), { merged: [undefined, undefined], unsure: 1 }, 'main or master?');
+  git(root, 'remote', 'set-head', 'origin', 'master');
+  assert.deepEqual(await merged(root), { merged: [true, true], unsure: 0 });
+
+  // A fork's issues are where it came from.
+  git(root, 'update-ref', 'refs/remotes/upstream/main', 'HEAD~1');
+  assert.deepEqual(await merged(root), { merged: [false, true], unsure: 0 });
+
+  git(root, 'switch', '--quiet', '--orphan', 'other');
+  commit(root, 'Unrelated. Closes T-1');
+  assert.deepEqual(await merged(root), { merged: [undefined], unsure: 1 }, 'no history in common');
+});

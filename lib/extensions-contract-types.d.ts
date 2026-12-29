@@ -89,8 +89,13 @@ export interface EvidencePayload {
   /** What is said about the task. It is a claim, and Diarie only shows it. */
   claim: 'completes'
   title: string
-  /** The day it was said, as `YYYY-MM-DD`. A task updated after it has been looked at since. */
+  /** The day it was said, as `YYYY-MM-DD`. */
   date?: string | undefined
+  /**
+   * Whether it has reached the default branch. Leave it out when that is not known, or means nothing.
+   * A task that lives at an address waits for this. One in a file is on the same branch as the claim.
+   */
+  merged?: boolean | undefined
 }
 
 /** Something a contributor found that says a declared task is further along than its status. */
