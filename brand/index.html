@@ -629,9 +629,9 @@ footer .fine a{padding:.45rem .1rem}
           <p>Claiming a task is two lines in your editor; completing it is
           one — <code>status: completed</code>. The files are the API; git is the
           audit log; <code>diarie validate</code> is the integrity gate.</p>
-          <p class="muted">And the reader is honest: a malformed row is
-          represented, never silently dropped — dropping it would hide it
-          from the human whose typo it is.</p>
+          <p class="muted">If you mistype <code>deps</code>, the task can
+          look ready. Diarie names the ignored field and
+          <code>diarie ready --strict</code> exits 2.</p>
         </div>
         <div class="sheet">
 <pre><span class="y-k">tasks:</span>
@@ -832,9 +832,10 @@ footer .fine a{padding:.45rem .1rem}
 })
 <span class="k">const</span> { ready, blocked, needsAttention, candidates } = computeReady(project)</pre>
       </div>
-      <p class="muted measure"><code>needsAttention</code> is the third
-      partition, and it matters: a row whose required fields are malformed is
-      broken, not merely non-workable — so it is surfaced, not skipped.</p>
+      <p class="muted measure">Check <code>project.validation.errors</code>
+      and <code>project.warnings</code> before acting. A missing dependency
+      puts a task in <code>needsAttention</code>. A row with no usable ID
+      is reported and skipped.</p>
     </div>
   </section>
 

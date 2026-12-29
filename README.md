@@ -496,12 +496,14 @@ admits several. An epic is a `task` with children, via `parent:`.
 because the ready-walk only globs `tasks-*.yml`, a decision in force is _structurally_ incapable of
 being offered to you as workable.
 
-Being outside the ready-walk does not mean being unchecked. `diarie validate` reads the **whole**
-store: the task files, every record's frontmatter, and anything else it finds. A record is held to
-the same field rules a row is, plus two only a file can break — its `type` must match the directory
-it lives in, and its id must match its filename. A stray file or a misspelled directory is reported
-as a warning rather than passed over, because a region of the store nothing reads is not an empty
-one. Prefix a name with a dot to keep something there and have it ignored.
+`diarie validate` checks the whole store. A task row with an unknown key fails
+validation. For example, `depps` leaves the task without the intended dependency,
+so `ready --strict` exits 2 too. See the [Diarium fields](lib/extensions/diarium/README.md#task-fields).
+
+A record’s frontmatter can carry extra metadata. Diarie checks the required
+fields, that the type matches the directory and that the ID matches the filename.
+A stray file or misspelled directory produces a warning. Prefix a name with a dot
+to have it ignored.
 
 ## Library
 
@@ -521,19 +523,19 @@ const validation = await lintProject({ root: project.root })
 The Diarium-specific `loadTasks()` and `loadTasksWithWarnings()` exports read a resolved YAML project
 root. Shared enums and readiness vocabulary come from `diarie/schema`.
 
-`needsAttention` is the third partition, and it matters: a row whose _required_ fields are malformed is
-**broken**, not merely non-workable. It is never silently dropped — dropping a bad row hides it from the
-human whose typo it is.
+Check `project.validation.errors`, `project.warnings` and `project.coverage`
+before acting on the result. `computeReady` partitions the tasks it receives.
+A pending task with a missing dependency goes into `needsAttention`. A task
+with a bad title can still be in `ready`. A row without a usable ID is reported
+and skipped, so it appears in none of the partitions.
 
 ## Reading the store honestly
 
-Two rules the reader follows, which you may want to follow too:
-
-* **A guard that DROPS a value must also REPORT it, naming the consequence.** Not `invalid priority`, but
-  _"invalid priority `urgent` — it will be treated as `medium`"_. The consequence is the part that tells
-  you whether to care.
-* **Represent the malformed row; never delete it.** `validate` is the authority that rejects. The
-  reader's job is to be honest.
+Report what was lost and how that affects the result. A bad priority falls
+back to `medium`. An ignored dependency can change which work looks ready.
+`ready --strict` still prints the result and exits 2 on these problems.
+Use `validate` to check the source, including fields that did not make it
+through the reader.
 
 ## Similar tools
 
