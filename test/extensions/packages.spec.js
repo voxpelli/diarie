@@ -125,6 +125,18 @@ test('a monorepo package finds what is installed at the repository root', t => {
   // Outside a repository, a directory above the project may belong to someone else.
   assert.equal(ready(nested, '--extension', 'foo').code, 'ECONFIG');
   mkdirSync(join(root, '.git'));
+  assert.equal(ready(nested, '--extension', 'foo').code, 'ECONFIG', 'an empty marker does not establish a shared checkout');
+  writeFileSync(join(root, '.git', 'HEAD'), 'ref: refs/heads/main\n');
+  assert.deepEqual(ready(nested, '--extension', 'foo').messages, ['from diarie-foo']);
+});
+
+test('a worktree shares its installed packages with the projects in it', t => {
+  const root = project(t);
+  const nested = join(root, 'sub');
+  mkdirSync(nested);
+  writeFileSync(join(nested, 'ROADMAP.md'), '- [ ] Check this\n');
+  writeFileSync(join(root, '.git'), 'gitdir: ../repo/.git/worktrees/example\n');
+  install(root, 'diarie-foo');
   assert.deepEqual(ready(nested, '--extension', 'foo').messages, ['from diarie-foo']);
 });
 

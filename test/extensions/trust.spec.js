@@ -109,6 +109,7 @@ test('a config is followed where Diarie itself is installed', t => {
   const root = join(dir, 'project');
   configure(root);
   mkdirSync(join(root, '.git'));
+  writeFileSync(join(root, '.git', 'HEAD'), 'ref: refs/heads/main\n');
   extension(join(root, 'node_modules', 'diarie-x'), 'diarie-x', 'installed');
   const local = installDiarie(root);
   assert.deepEqual(run('ready', local, root).answer.contributions?.[0]?.messages, ['installed']);
