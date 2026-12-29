@@ -323,7 +323,8 @@ test('relations do not resolve a missing structured key by display collision', a
   const project = await loadProject({ root, sources: [source], extensions: [] });
   assert.equal(project.validation.errors.length, 1);
   assert.match(project.validation.errors[0] ?? '', /refers to a different structured key/);
-  assert.deepEqual(project.tasks.find(task => task.id === 'worker/T-1')?.deps, []);
+  assert.deepEqual(project.tasks.find(task => task.id === 'worker/T-1')?.deps, ['"a"/"b/c"'], 'an id that no task has');
+  assert.deepEqual(computeReady(project).ready, []);
 });
 
 test('observations do not resolve a different structured key by display collision', async t => {

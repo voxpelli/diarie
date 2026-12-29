@@ -193,6 +193,17 @@ test('validate sees what only shows once sources are combined', async () => {
   }
 });
 
+test('a task with two parents is held back by both, and holds both back', async () => {
+  const parents = [declare('P1'), declare('C'), relate('contains', 'P1', 'C')];
+  for (const [facts, expected] of /** @type {const} */ ([
+    [[...parents, declare('P2'), relate('contains', 'P2', 'C')], ['n/C']],
+    [[...parents, relate('contains', 'Z', 'C')], []],
+  ])) {
+    const project = await loadProject({ root: tmpdir(), sources: [source('one', [...facts])], extensions: [] });
+    assert.deepEqual(computeReady(project).ready.map(({ id }) => id), expected);
+  }
+});
+
 test('a task is not ready when something inside it is stated but never declared', async () => {
   const project = await loadProject({
     root: tmpdir(), sources: [source('one', [declare('A'), relate('contains', 'A', 'Z'), declare('B')])], extensions: [],

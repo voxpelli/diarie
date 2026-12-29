@@ -31,7 +31,8 @@ Protocol 1 has a discriminated `Fact` union:
 * `observation` keeps provider-local identity and may refer to a declaration. Checklist
   observations never become graph nodes by themselves.
 * `relation` has an explicit semantic. `depends-on` and `contains` affect validated
-  graph readiness; `links-to` is navigation only.
+  graph readiness; `links-to` is navigation only. A relation to or from a key that is not declared
+  exactly once is an error, and holds the declared task back.
 
 Every fact carries a location: a source span, or just `{ file }` when no more is known. Never
 invent a line. What is not in a file, such as an issue, has `{ url }` instead, though a
