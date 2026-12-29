@@ -349,14 +349,14 @@ describe('computeStats — the pinned key order', () => {
   it('emits total first, then ready and blocked, then the detail', () => {
     assert.deepEqual(
       Object.keys(computeStats([task({ id: 'T-1', status: 'pending', type: 'task' })])),
-      ['total', 'ready', 'blocked', 'stale', 'malformedDates', 'byStatus', 'byPriority', 'byType']
+      ['total', 'ready', 'blocked', 'stale', 'malformedDates', 'byStatus', 'byPriority', 'byType', 'needsAttention']
     );
   });
 
   it('matches the shape the command header documents', () => {
     // The header in `lib/commands/stats.js` IS the contract; if this ever disagrees, one of
     // the two is lying and the comment has no gate of its own.
-    const documented = '{total, ready, blocked, stale[], malformedDates[], byStatus, byPriority, byType}';
+    const documented = '{total, ready, blocked, stale[], malformedDates[], byStatus, byPriority, byType, needsAttention}';
     const actual = `{${Object.keys(computeStats([])).map(k => (k === 'stale' || k === 'malformedDates' ? `${k}[]` : k)).join(', ')}}`;
 
     assert.equal(actual, documented);

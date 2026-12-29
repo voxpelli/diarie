@@ -1690,7 +1690,7 @@ tasks:
     updated: '2026-08-05'
   - id: diarie-rtx
     title: '`ready`/`stats` text mode put the ANSWER on stdout and the complaint on stderr — the founding defect shape'
-    status: pending
+    status: completed
     type: task
     priority: high
     labels:
@@ -1701,12 +1701,13 @@ tasks:
       - "NOTE this is independent of diarie-snd and does NOT need the default to change. Under `--json` the warnings already ride in the payload, so only TEXT mode whispers. Fix text mode and a human reading plain `diarie ready` learns what a `--json` consumer already learns"
       - "keep the stderr `warn()` too — redundant is cheap, and some callers already grep stderr. The requirement is that stdout is not SILENT about it"
       - "watch the brand surfaces: diarie.dev carries verbatim CLI transcripts, and CLAUDE.md requires them to be real bytes. Adding a stdout line changes what `diarie ready` prints on a warning-carrying store — re-capture rather than hand-edit, and check test/brand.spec.js's fixtures are clean stores (they are, or the assertion would already differ)"
+      - "DONE 2026-12-29: Text-mode `ready` and `stats` print a `Warnings:` and an `Errors:` block on stdout, laid out as `validate` does it, under --filter, --blocked and --stale too. stderr keeps its copy. The repro above now explains itself with stderr discarded. Pinned in test/integrity.spec.js"
     description: >-
       Found 2026-08-05 by a code-architect pass while designing diarie-snd, then reproduced directly.
       Filed separately BECAUSE it is separate: it is a live defect in the current default path, needs
       no decision, and should not wait on the strict/default design thread. The plan's earlier H2
       design reached the same conclusion for `stats` ("a one-line stdout notice in formatStats").
-    updated: '2026-08-05'
+    updated: '2026-12-29'
   - id: diarie-dup
     title: '`validate` may not catch a duplicate id ACROSS files — the `all` map silently overwrites'
     status: completed
@@ -1768,7 +1769,7 @@ tasks:
     updated: '2026-08-12'
   - id: diarie-sta
     title: '`stats` throws away `needsAttention` entirely, and has no exit-code channel at all'
-    status: pending
+    status: completed
     type: task
     priority: high
     labels:
@@ -1780,6 +1781,7 @@ tasks:
       - "`warnings` DOES reach `stats --json` (including under `--stale` — verified), so the JSON channel is half-right already. Human stdout gets neither, which is diarie-rtx"
       - "SEPARATELY, and this one IS a design question: `stats` has no --strict and no ResultError path, so a caller who pipes nothing can learn nothing from `stats` except that the store was findable. Decide with diarie-snd, not before it"
       - "PARTLY DONE 2026-12-29: HALF FIXED: `stats --json` now carries the validation errors, and text mode prints them on stderr. Text STDOUT is unchanged: the repro still answers `total 2  ready 0  blocked 0  stale 0` and nothing else. needsAttention is still not counted in either mode"
+      - "DONE 2026-12-29: The repro answers `total 2  ready 0  blocked 0  stale 0  needs attention 2` followed by the errors, all on stdout. `needsAttention` is a count appended last in the JSON. The exit-code question stays with diarie-snd, as this row asked"
     description: >-
       From a silent-failure audit 2026-08-05. `stats` is what a dashboard or a session-start hook
       calls, which makes it the worst place for this. The needsAttention half needs no decision and

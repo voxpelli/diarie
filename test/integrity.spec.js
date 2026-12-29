@@ -298,3 +298,38 @@ test('a missing diarie-liggare names the package to install', t => {
     assert.match(error, /npm install --save-dev diarie-liggare/);
   }
 });
+
+test('text output says on stdout what is wrong with the store', t => {
+  const rejected = store(t, { 'tasks/tasks-a.yml': 'tasks:\n  - {id: T-1, title: 42, status: pending, type: task}\n' });
+  for (const args of [['ready'], ['ready', '--blocked'], ['ready', '--filter', 'pending'], ['stats'], ['stats', '--stale']]) {
+    assert.match(run(rejected, ...args).stdout, /Warnings:\n {2}~ .*title/, args.join(' '));
+  }
+
+  const dangling = store(t, {
+    'tasks/tasks-a.yml': 'tasks:\n' +
+      '  - {id: A, title: One, status: pending, type: task, deps: [NOPE]}\n' +
+      '  - {id: B, title: Two, status: pending, type: task, parent: GONE}\n',
+  });
+  const { stdout } = run(dangling, 'stats');
+  assert.match(stdout, /^total 2 {2}ready 0 {2}blocked 0 {2}stale 0 {2}needs attention 2$/m);
+  assert.match(stdout, /Errors:\n {2}- .*NOPE/);
+  assert.equal(JSON.parse(run(dangling, 'stats', '--json').stdout).needsAttention, 2);
+});
+
+test('a healthy store gets no problem lines', t => {
+  const root = store(t, { 'tasks/tasks-a.yml': 'tasks:\n  - {id: A, title: One, status: pending, type: task}\n' });
+  assert.equal(run(root, 'ready').stdout, '  a/A  [medium] One\n');
+  assert.doesNotMatch(run(root, 'stats').stdout, /attention|Warnings|Errors/);
+});
+
+test('a title cannot send control sequences to the terminal', t => {
+  const root = store(t, {
+    'tasks/tasks-a.yml': 'tasks:\n' +
+      '  - {id: A, title: "x\\e[31mRED\\e]0;own\\a", status: pending, type: task}\n' +
+      '  - {id: B, title: "y\\e[31m", status: pending, type: task, deps: [A]}\n' +
+      '  - {id: C, title: "z\\e[31m", status: pending, type: task, deps: ["\\e[31mGONE"]}\n',
+  });
+  for (const args of [['ready'], ['ready', '--blocked'], ['stats']]) {
+    assert.ok(!run(root, ...args).stdout.includes('\u001B'), args.join(' '));
+  }
+});
