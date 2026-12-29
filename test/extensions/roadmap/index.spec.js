@@ -116,6 +116,7 @@ test('CLI reports selected checkboxes without writes and distinguishes absent so
       claim: 'Markdown checkboxes from 1 visited roadmap file(s) and in-project linked roadmaps',
       state: 'complete',
     }],
+    hint: 'Nothing to check off was found, done or not. Run `diarie how` to see what was left out.',
   });
 
   const missing = run('empty.md', 'missing.md');

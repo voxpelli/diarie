@@ -76,7 +76,7 @@ and [Diarium extension](lib/extensions/diarium/README.md) for their contracts.
 graph with explicit states and dependencies. `ready --filter pending` selects
 unchecked boxes, and `--filter completed` selects checked boxes. `stats` counts both.
 `validate` checks the structure Diarie reads. A document with zero checkboxes
-succeeds. A missing file that you name reports `ENOSOURCE` and exits 1.
+succeeds, and `ready` then points to `diarie how`, which shows what was left out. A missing file that you name reports `ENOSOURCE` and exits 1.
 
 Use Markdown headings and subheadings to group checklist items. The text view
 groups items by roadmap file and heading path in document order. Each item
@@ -288,7 +288,7 @@ With `--json`, an error is a JSON object on **stdout**, not a message on stderr:
 ```console
 $ diarie ready --json --root /tmp/not-a-project
 {
-  "error": "no diarium/ (dotted or not) in /tmp/not-a-project — run `diarie init` there, or point --root somewhere else",
+  "error": "no diarium/ (dotted or not) or ROADMAP.md in /tmp/not-a-project — run `diarie init` there, or point --root somewhere else",
   "code": "ENOSTORE"
 }
 $ echo $?
@@ -421,9 +421,8 @@ A git repository is a boundary for roadmaps and configs. If the repository has a
 roadmap is used and a store outside the repository is not. A `ROADMAP.md` or config outside the repository is
 never used. Without any store, the nearest `ROADMAP.md` wins.
 
-With `--only` or a file, `DIARIUM_ROOT` is only consulted if `diarium` is among what you name. There is no
-search for a file that you name: it is relative to `--root`, or else to the current directory.
-Such a file can be outside the project.
+With `--only` or a file, `DIARIUM_ROOT` is only consulted if `diarium` is among what you name. A file
+that you name is relative to `--root`, or else to the current directory, and can be outside the project.
 
 An explicit `--root` wins without consulting `TASKS_ROOT`. Otherwise, wherever `DIARIUM_ROOT` is
 consulted, `TASKS_ROOT` is a retired spelling and produces `EUSAGE`. If both are present with

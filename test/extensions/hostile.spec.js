@@ -172,7 +172,7 @@ test('an extension that never answers is given up on, and told so', async () => 
 test('a source that throws is unreadable, and one that answers wrongly is misconfigured', async () => {
   await assert.rejects(
     loadProject({ root, only: [work, { name: 'broken', readSnapshot: async () => boom() }] }),
-    { code: 'EREAD', message: /Cannot read the tasks of "broken": Error: boom.*--only/ }
+    { code: 'EREAD', message: /Cannot read the tasks of "broken": boom\. To go without it, .*--only$/ }
   );
   const wrong = { ...work };
   Reflect.set(wrong, 'readSnapshot', async () => ({ ...snapshot('work'), extra: true }));

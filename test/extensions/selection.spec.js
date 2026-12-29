@@ -184,3 +184,47 @@ test('an extension with tasks that cannot be read stops the run, and says how to
     });
   }
 });
+
+test('a file named from a subdirectory still belongs to the project around it', t => {
+  const root = project(t);
+  const docs = join(root, 'docs');
+  mkdirSync(join(root, 'nested'));
+  writeFileSync(join(root, 'nested', 'ROADMAP.md'), '- [ ] Nested\n');
+  writeFileSync(join(root, 'ROADMAP.md'), '- [ ] Roadmap\n\n[Nested](nested/ROADMAP.md)\n');
+  assert.deepEqual(ready(docs, '../ROADMAP.md').titles, ['Roadmap', 'Nested']);
+  assert.equal(ready(docs, '../ROADMAP.md', '--strict').status, 0);
+  const { stdout } = spawnSync(process.execPath, [cli, 'ready', 'plan.md'], { cwd: docs, encoding: 'utf8', env });
+  assert.ok(stdout.includes(`[ ] Plan \u2014 ${join('docs', 'plan.md')}:1`), stdout);
+
+  // A store that cannot be used says nothing about the file.
+  mkdirSync(join(docs, TRACKER_DIRS[0]));
+  mkdirSync(join(docs, TRACKER_DIRS[1]));
+  assert.equal(ready(docs).code, 'ETWOSTORES');
+  assert.deepEqual(ready(docs, 'plan.md').titles, ['Plan']);
+});
+
+test('what cannot be read is said in plain words', t => {
+  const root = project(t);
+  assert.equal(ready(root, 'gone.md').error, 'There is no file gone.md');
+  assert.match(ready(root, 'docs').error ?? '', /^docs is a directory\./);
+  const empty = join(root, '..', 'empty');
+  mkdirSync(empty);
+  assert.match(ready(root, '--root', empty).error ?? '', /ROADMAP\.md in /);
+});
+
+test('a config saved with a byte order mark is read', t => {
+  const root = project(t);
+  writeFileSync(join(root, 'diarie.config.json'), '\uFEFF{"extensions":["hello-world"]}');
+  assert.deepEqual(ready(root).messages, ['Hello from Diarie!']);
+});
+
+test('a plan without checkboxes does not look finished', t => {
+  const root = project(t);
+  const run = (/** @type {string[]} */ ...args) => spawnSync(process.execPath, [cli, 'ready', ...args], { cwd: root, encoding: 'utf8', env }).stdout;
+  writeFileSync(join(root, 'ROADMAP.md'), '# Next\n\n- Write the parser\n');
+  assert.match(run('--only', 'roadmap'), /^Open candidates \(0\)\nNothing to check off was found.*`diarie how`/);
+  assert.match(JSON.parse(run('--only', 'roadmap', '--json')).hint, /^Nothing to check off/);
+  assert.doesNotMatch(run(), /Nothing to check off/, 'the store has tasks');
+  writeFileSync(join(root, 'ROADMAP.md'), '- [x] Done\n');
+  assert.doesNotMatch(run('--only', 'roadmap'), /Nothing to check off/, 'it is finished');
+});

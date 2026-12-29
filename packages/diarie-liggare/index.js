@@ -126,7 +126,10 @@ function inProject (root, file) {
  */
 async function readLiggare ({ root, signal, version = 'unknown' }) {
   const ledger = ledgerPath(root);
-  const info = await stat(ledger);
+  const info = await stat(ledger).catch(cause => {
+    if (!isErrorWithCode(cause) || cause.code !== 'ENOENT') throw cause;
+    throw Object.assign(new Error(`There is no Liggare ledger at ${ledger}. Run \`liggare scan\` to make one`, { cause }), { code: 'ENOSOURCE' });
+  });
   if (!info.isFile() || !info.size) throw new Error(`Expected an existing ledger at ${ledger}`);
 
   const client = new Client({ name: 'diarie-liggare', version });
@@ -171,13 +174,10 @@ function coverageOf (state, root) {
 async function readSnapshot (context) {
   const { root } = context;
   const result = await readLiggare(context).catch(cause => {
-    // Only a missing LEDGER is a missing source. A missing `liggare-mcp` also raises ENOENT, from spawn.
-    const code = isErrorWithCode(cause) && cause.code === 'ENOENT' && 'syscall' in cause && cause.syscall === 'stat'
-      ? 'ENOSOURCE'
-      : 'EREAD';
+    if (isErrorWithCode(cause) && cause.code === 'ENOSOURCE') throw cause;
     throw Object.assign(
       new Error(`Cannot read the Liggare ledger: ${String(cause)}`, { cause }),
-      { code }
+      { code: 'EREAD' }
     );
   });
   return {
