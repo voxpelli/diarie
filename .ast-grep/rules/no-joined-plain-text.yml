@@ -1,0 +1,15 @@
+id: no-joined-plain-text
+language: javascript
+message: >-
+  `plainText()` gives one line, so a line break inside it is lost. Clean each line, and join them after.
+severity: error
+files:
+  - 'lib/**'
+  - 'cli.js'
+ignores:
+  - 'lib/utils/plain-text.js'
+rule:
+  pattern: plainText($ARG)
+constraints:
+  ARG:
+    regex: '\\n'

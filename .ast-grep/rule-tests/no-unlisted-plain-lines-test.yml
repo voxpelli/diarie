@@ -1,0 +1,5 @@
+id: no-unlisted-plain-lines
+valid:
+  - plainText(title)
+invalid:
+  - plainLines(title)

@@ -1,0 +1,8 @@
+id: no-unlisted-plain-lines
+snapshots:
+  plainLines(title):
+    labels:
+    - source: plainLines(title)
+      style: primary
+      start: 0
+      end: 17

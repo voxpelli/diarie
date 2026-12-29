@@ -36,9 +36,10 @@ import { messageWithCauses, stackWithCauses } from 'pony-cause';
 
 import { cli } from './lib/cli.js';
 import { hasTimedOut } from './lib/extensions-limit.js';
+import { jsonOut } from './lib/format.js';
 import { InputError, ResultError } from './lib/utils/errors.js';
 import { exitOnceWritten, exitResultError } from './lib/utils/exit.js';
-import { plainText } from './lib/utils/plain-text.js';
+import { plainLines, plainText } from './lib/utils/plain-text.js';
 
 try {
   await cli(argv.slice(2));
@@ -78,20 +79,20 @@ try {
         //
         // Additive key — the `{error, code}` shape is unchanged for anyone already parsing it.
         const { body, code } = err;
-        process.stdout.write(JSON.stringify({
+        jsonOut({
           error: err.message,
           ...(code ? { code } : {}),
           ...(body ? { body } : {}),
-        }, undefined, 2) + '\n');
+        });
       } else {
-        stderr.write(plainText(`diarie: ${err.message}\n`));
+        stderr.write(plainText(`diarie: ${err.message}`) + '\n');
         if (err.body) {
-          stderr.write(plainText(`\n${err.body}\n`));
+          stderr.write(plainLines(`\n${err.body}\n`));
         }
       }
     } else if (err instanceof Error) {
-      stderr.write(plainText(`diarie: unexpected error: ${messageWithCauses(err)}\n\n`));
-      stderr.write(plainText(stackWithCauses(err)) + '\n');
+      stderr.write(plainText(`diarie: unexpected error: ${messageWithCauses(err)}`) + '\n\n');
+      stderr.write(plainLines(stackWithCauses(err)) + '\n');
     } else {
       stderr.write('diarie: unexpected error with no details\n');
     }

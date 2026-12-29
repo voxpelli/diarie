@@ -88,7 +88,9 @@ Report dropped input and explain how it affects the result. Put information
 that callers must act on in stdout and reflect it in the exit status.
 
 Print text from a project, an extension or an error through `plainText()` in
-`lib/utils/plain-text.js`. JSON keeps the original.
+`lib/utils/plain-text.js`. It always gives one line, so clean each value or line before
+joining them. `plainLines()` is only for error bodies, stacks and the `migrate` report.
+JSON keeps the original, and goes through `jsonOut()`.
 
 * `0` means success.
 * `1` means an input, configuration, read, or operational error. With `--json`, report errors on
