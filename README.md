@@ -360,6 +360,14 @@ When no `--source` is selected, read commands resolve the project root in this o
 2. `DIARIUM_ROOT`;
 3. upward search from the current directory.
 
+The search takes the nearest **store**. A `ROADMAP.md` found on the way does not hide a store above
+it, because packages inside a project often have one. If the store's own directory has a
+`ROADMAP.md`, that is read too. `diarie how` names a roadmap the search went past.
+
+A git repository is a boundary for roadmaps. If the repository has a `ROADMAP.md` and no store, the
+roadmap is used and a store outside the repository is not. A `ROADMAP.md` outside the repository is
+never used. Without any store, the nearest `ROADMAP.md` wins.
+
 With explicit sources, Diarium-containing selections consult `DIARIUM_ROOT` before using cwd.
 Markdown-only and Liggare-only selections do not consult a Diarium environment hint; use `--root`
 to target another project. Explicit sources do not perform upward search.
