@@ -248,7 +248,9 @@ test('a plan without checkboxes does not look finished', t => {
   writeFileSync(join(root, 'ROADMAP.md'), '# Next\n\n- Write the parser\n');
   assert.match(run('--only', 'roadmap'), /^Open candidates \(0\)\nNothing to check off was found.*`diarie how`/);
   assert.match(JSON.parse(run('--only', 'roadmap', '--json')).hint, /^Nothing to check off/);
+  assert.match(run('--only', 'roadmap', '--filter', 'pending'), /Nothing to check off/);
   assert.doesNotMatch(run(), /Nothing to check off/, 'the store has tasks');
   writeFileSync(join(root, 'ROADMAP.md'), '- [x] Done\n');
   assert.doesNotMatch(run('--only', 'roadmap'), /Nothing to check off/, 'it is finished');
+  assert.match(run('--only', 'roadmap', '--filter', 'pending'), /No matches for pending .*checklist items: 1/);
 });

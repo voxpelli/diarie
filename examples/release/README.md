@@ -44,3 +44,16 @@ partial coverage, a warning pointing to line 7 of the root plan and exit 2
 from strict readiness. After the retest the same empty `items` list comes
 with complete checkbox coverage and exit 0. Read the prose cited by `how`
 to compare the commits. Diarie cannot verify a test result.
+
+Try a third way to get an empty list. With the Mac check still open and
+its file in place, save this as `diarie.config.json` in your copy.
+
+```json
+{
+  "extensions": [["roadmap", { "files": ["ROADMAP.md"], "followLinks": false }]]
+}
+```
+
+Run the same commands again. The search succeeded for the selected file.
+Look at `searched.items` to see how many boxes that covers. Remove the
+config file and repeat. Which file would you send the Mac reviewer?

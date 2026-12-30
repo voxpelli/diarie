@@ -402,6 +402,7 @@ test('filtering by status explains a strict refusal outside the selected rows', 
   assert.equal(json.status, 2);
   const result = JSON.parse(json.stdout);
   assert.deepEqual(result.tasks, []);
+  assert.deepEqual(result.searched, { tasks: 3, items: 0 });
   assert.deepEqual(result.attention, [{ id: 'a/A', reason: 'a/C (deferred)' }]);
   assert.match(run(root, ...args).stdout, /a\/A needs attention: a\/C \(deferred\)/);
 });

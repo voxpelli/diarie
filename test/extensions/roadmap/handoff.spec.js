@@ -52,6 +52,7 @@ test('a finished check and a missing checklist have different answers, even with
   renameSync(mac, mac + '.away');
   const missing = await pending(2);
   assert.deepEqual(missing.items, []);
+  assert.deepEqual(missing.searched, { tasks: 0, items: 1 });
   assert.equal(missing.coverage[0]?.state, 'partial');
   assert.match(missing.warnings.join('\n'), /ROADMAP\.md:7: .*package\/ROADMAP\.md/);
 
@@ -59,6 +60,20 @@ test('a finished check and a missing checklist have different answers, even with
   writeFileSync(mac, 'Package checks\n\n' + open);
   const restored = await pending(0);
   assert.deepEqual(restored.items.map(item => item.source), [{ file, line: 7 }]);
+
+  // Narrow selection is a successful read, even with an unchecked box just one link away.
+  const config = join(root, 'diarie.config.json');
+  writeFileSync(config, JSON.stringify({ extensions: [['roadmap', { files: ['ROADMAP.md'], followLinks: false }]] }));
+  const narrow = await pending(0);
+  assert.deepEqual(narrow.items, []);
+  assert.deepEqual(narrow.searched, missing.searched);
+  assert.equal(narrow.coverage[0]?.state, 'complete');
+  for (const flags of [[], ['--filter', 'pending']]) {
+    const text = spawnSync(process.execPath, [cli, 'ready', '--root', root, ...flags], { encoding: 'utf8' });
+    assert.equal(text.status, 0);
+    assert.match(text.stdout, /Searched ROADMAP\.md .*selected files only/);
+  }
+  rmSync(config);
 
   const different = readFileSync(mac, 'utf8') + '\nMac passed on b52ad18.\n';
   writeFileSync(mac, different);
@@ -68,6 +83,7 @@ test('a finished check and a missing checklist have different answers, even with
   writeFileSync(mac, different.replace('[ ]', '[x]') + '\nRetested a31e42f on Mac. Passed.\n');
   const complete = await pending(0);
   assert.deepEqual(complete.items, []);
+  assert.deepEqual(complete.searched, { tasks: 0, items: 2 });
   assert.equal(complete.coverage[0]?.state, 'complete');
   assert.deepEqual(complete.warnings, []);
 });

@@ -80,8 +80,10 @@ rest of the answer still is, with a warning and `partial` coverage. `validate` a
 
 For example, `diarie ready --filter pending --strict --json` can show an empty
 `items` list both when every box is checked and when a linked file is missing.
-Check `coverage` and `warnings` before deciding that the work is done. A
-warning points to the link you can repair. Try both outcomes with the
+Check `searched.items` for the number of boxes read before filtering.
+Look at the scope and claim in `coverage`. A successful search of just the
+root file can miss work in another file. If a link broke, `warnings`
+points to the link you can repair. Try all three outcomes with the
 two roadmaps in the checkout's `examples/release/` directory.
 
 In a mixed view, `stats` keeps checklist counts separate from
@@ -238,7 +240,8 @@ sources, or `config: false` for `--no-extensions`.
 
 `filterProject(project, status)` uses the same read and returns the same
 object as `diarie ready --filter <status> --json`. Only `tasks` and `items`
-are filtered. The selected `status`, source `coverage`, `warnings`, `errors`
+are filtered. The `searched` object gives the original counts of `tasks`
+and `items`. The selected `status`, source `coverage`, `warnings`, `errors`
 and graph `attention` entries explain the answer. Each attention entry names
 a task and the reason it needs review. These checks cover the whole read,
 even when the problem concerns another status. Contributions do not supply
