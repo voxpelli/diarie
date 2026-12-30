@@ -239,6 +239,8 @@ export interface ExtensionAbout {
 export interface Reminder {
   id: number
   title: string
+  /** Source text to show before the title in place of the default term and condition. */
+  annotation?: string | undefined
   term: string
   condition: string | null
   source: { file: string; line: number }

@@ -43,13 +43,21 @@ test('contribution lines cover errors, messages and reminders', () => {
         term: 'review',
         condition: '',
         source: { file: 'src.js', line: 7 },
+      }, {
+        id: 3,
+        title: 'Review',
+        annotation: 'Note [v2]\nMore',
+        term: 'Note',
+        condition: 'v2',
+        source: { file: 'notes.js', line: 9 },
       }],
     },
   ]), [
     'broken unavailable — unavailable',
     'one',
     'two',
-    'Reminders from liggare (1)',
+    'Reminders from liggare (2)',
     'review TODO — src.js:7',
+    'Note [v2] More Review — notes.js:9',
   ]);
 });

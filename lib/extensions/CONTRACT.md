@@ -40,7 +40,10 @@ A checklist payload may include a non-empty `annotation` for context that
 belongs beside the title. For example, Liggare supplies `TODO [+typescript]`
 when that condition prompted the entry. The CLI shows it before the title.
 The library and JSON keep the two fields separate. An annotation is display
-text. It has no effect on identity, grouping, or readiness.
+text. It has no effect on identity, grouping, or readiness. A reminder can
+use the same field in place of its default marker. Include the term and
+condition in the annotation if both should be visible. The structured
+fields remain available to callers.
 
 Every fact carries a location: a span of lines, or just `{ file }` when no more is known. Never
 invent a line. What is not in a file, such as an issue, has `{ url }` instead, though a
