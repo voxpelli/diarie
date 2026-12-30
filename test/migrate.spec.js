@@ -344,6 +344,19 @@ describe('CLI guards (the two data-loss stops)', () => {
     assert.ok(!existsSync(join(dir, 'diarium')), 'wrote the store before the gitignore refusal');
   });
 
+  it('checks ignored destinations before creating a missing project root', t => {
+    const dir = tmpDir(t);
+    spawnSync('git', ['-C', dir, 'init', '-q']);
+    writeFileSync(join(dir, '.gitignore'), '/new projects/ignored/\n');
+    const root = join(dir, 'new projects', 'ignored');
+    const { code, out } = run(['--root', root]);
+    assert.equal(code, 1, out);
+    assert.match(out, /GITIGNORED/);
+    assert.ok(!existsSync(join(dir, 'new projects')));
+    const allowed = run(['--root', join(dir, 'new projects', 'allowed')]);
+    assert.equal(allowed.code, 0, allowed.out);
+  });
+
   it('a gitignored STORE is one parseable JSON error with no pre-error prose', (t) => {
     const dir = tmpDir(t);
     spawnSync('git', ['-C', dir, 'init', '-q']);
