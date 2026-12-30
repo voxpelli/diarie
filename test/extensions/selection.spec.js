@@ -14,7 +14,7 @@ import {
 
 import { howProject, lintProject, loadProject } from 'diarie';
 
-import { TRACKER_DIRS } from '../../lib/extensions/diarium/schema.js';
+import { LEGACY_TRACKER_DIRS, TRACKER_DIRS } from '../../lib/extensions/diarium/schema.js';
 
 /** @import { TestContext } from 'node:test' */
 
@@ -147,6 +147,31 @@ test('the config of a clone cannot reach a file outside it, and a caller can', {
     assert.match(error ?? '', /outside the project/);
     assert.deepEqual(ready(root, file).titles, ['Outside']);
   }
+});
+
+test('a Markdown-only read keeps the project root without choosing between two stores', async t => {
+  const root = project(t);
+  mkdirSync(join(root, TRACKER_DIRS[1]));
+  const cwd = join(root, 'docs');
+  writeFileSync(join(cwd, 'ROADMAP.md'), '- [ ] Package\n');
+  assert.equal(ready(cwd).code, 'ETWOSTORES');
+  assert.deepEqual(ready(cwd, '--only', 'roadmap').titles, ['Roadmap']);
+  const only = { root, only: ['roadmap'] };
+  const description = await howProject(only);
+  const report = await lintProject(only);
+  assert.deepEqual(description.extensions[0]?.guidance?.files, ['ROADMAP.md']);
+  assert.deepEqual(report.errors, []);
+  await assert.rejects(loadProject({ root, only: ['diarium'] }), { code: 'ETWOSTORES' });
+});
+
+test('a retired store does not block a selected roadmap', async t => {
+  const root = join(project(t), 'docs');
+  mkdirSync(join(root, LEGACY_TRACKER_DIRS[0]));
+  writeFileSync(join(root, 'ROADMAP.md'), '- [ ] Local\n');
+  await assert.rejects(loadProject({ root }), { code: 'ENOSTORE' });
+  assert.deepEqual(ready(root, '--only', 'roadmap').titles, ['Local']);
+  const selected = await loadProject({ root, only: ['roadmap'] });
+  assert.deepEqual(selected.items.map(item => item.title), ['Local']);
 });
 
 test('a config marks a project, but not from outside the repository', t => {
