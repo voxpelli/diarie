@@ -678,6 +678,9 @@ that project explicitly with `--root` or `DIARIUM_ROOT`.
 
 With `--only` or a file, `DIARIUM_ROOT` is only consulted if `diarium` is among what you name. A file
 that you name is relative to `--root`, or else to the current directory, and can be outside the project.
+For example, `diarie ready ROADMAP.md --extension diarium` reads the file
+in your current directory and the store at `DIARIUM_ROOT` when set.
+
 A store still marks the project when you use `--only roadmap`. That read
 can proceed while you resolve a conflict between `diarium/` and `.diarium/`.
 Reading Diarium requires you to choose one directory first.

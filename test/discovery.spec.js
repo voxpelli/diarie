@@ -117,6 +117,27 @@ describe('which project a plain command reads', () => {
     }
   });
 
+  it('a named file stays relative to cwd when the environment selects a different store', t => {
+    const base = tree(t, { here: ['store', 'roadmap'], shared: ['store', 'roadmap'] });
+    const cwd = join(base, 'here');
+    const shared = join(base, 'shared');
+    const read = (/** @type {string[]} */ flags) => {
+      const result = spawnSync(process.execPath, [cli, 'ready', 'ROADMAP.md', '--json', ...flags], {
+        cwd, encoding: 'utf8', env: { ...env, DIARIUM_ROOT: shared },
+      });
+      assert.equal(result.status, 0, result.stdout);
+      return JSON.parse(result.stdout);
+    };
+    const combined = read(['--extension', 'diarium']);
+    assert.equal(combined.items[0].title, 'Item in here');
+    assert.equal(combined.ready[0].title, 'Task in shared');
+    const local = read([]);
+    assert.equal(local.items[0].source.file, 'ROADMAP.md');
+    assert.deepEqual(local.ready, []);
+    assert.equal(read(['--extension', 'diarium', '--root', cwd]).ready[0].title, 'Task in here');
+    assert.throws(() => resolveRoot({ cwd, root: '' }), { code: 'EUSAGE' });
+  });
+
   it('a roadmap outside the repository is somebody else\'s', t => {
     const base = tree(t, { h: ['roadmap'], 'h/app': ['git'], 'h/app/src': [] });
     assert.deepEqual(answer(join(base, 'h/app/src')), ['ENOSTORE']);
