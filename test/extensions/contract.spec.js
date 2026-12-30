@@ -89,6 +89,21 @@ function graphSource (provider, id, dependency) {
   };
 }
 
+test('a checklist annotation is optional text, separate from the title and identity', () => {
+  const [task, item] = validSnapshotInput.facts;
+  assert.ok(task && item);
+  const input = (/** @type {unknown} */ annotation) => ({
+    ...validSnapshotInput,
+    facts: [task, { ...item, payload: { ...item.payload, annotation } }],
+  });
+  const parsed = parseSnapshot(input('Requires macOS')).facts[1];
+  assert.ok(parsed?.kind === 'observation');
+  assert.equal(parsed.payload.annotation, 'Requires macOS');
+  assert.equal(parsed.payload.title, 'Explains the task');
+  assert.equal(parsed.nativeId, item.nativeId);
+  for (const invalid of ['', 9, {}]) assert.equal(isSnapshot(input(invalid)), false);
+});
+
 test('the protocol subpath validates and preserves discriminated snapshots', () => {
   assert.equal(PROTOCOL_VERSION, 1);
   assert.doesNotThrow(() => assertSnapshot(validSnapshotInput));

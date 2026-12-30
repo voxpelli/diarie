@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { checklistLines, contributionLines } from '../lib/source-links.js';
 
-test('checklist lines group by source and format reminder conditions', () => {
+test('checklist lines group by source with optional annotations', () => {
   const root = process.cwd();
   const plain = {
     title: 'Plain',
@@ -13,27 +13,21 @@ test('checklist lines group by source and format reminder conditions', () => {
     links: [],
     issueRefs: [],
   };
-  const reminder = {
+  const annotated = {
     ...plain,
     title: 'Review condition',
     checked: true,
-    headings: ['Due in Liggare'],
+    headings: ['Review'],
     source: { file: 'notes.js', line: 9 },
-    reminder: {
-      id: 1,
-      title: 'Review condition',
-      term: 'review',
-      condition: 'diarie',
-      source: { file: 'notes.js', line: 9 },
-    },
+    annotation: 'Note [v2]\n',
   };
 
-  assert.deepEqual(checklistLines(root, [plain, reminder]), [
+  assert.deepEqual(checklistLines(root, [plain, annotated]), [
     'ROADMAP.md — Next',
     '  [ ] Plain — ROADMAP.md:4',
     '',
-    'Due in Liggare',
-    '  [x] review Review condition [diarie] — notes.js:9',
+    'notes.js — Review',
+    '  [x] Note [v2] Review condition — notes.js:9',
   ]);
 });
 

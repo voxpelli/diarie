@@ -66,6 +66,8 @@ export type DeclarationFact = TaskDeclaration | EpicDeclaration;
 
 export interface ChecklistObservationPayload {
   title: string
+  /** Source text to show before the title, such as a comment's marker and condition. */
+  annotation?: string | undefined
   checked: boolean
   headings: string[]
   links: string[]

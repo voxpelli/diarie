@@ -36,6 +36,12 @@ Protocol 1 has a discriminated `Fact` union:
   graph readiness; `links-to` is navigation only. A relation to or from a key that is not declared
   exactly once is an error, and holds the declared task back.
 
+A checklist payload may include a non-empty `annotation` for context that
+belongs beside the title. For example, Liggare supplies `TODO [+typescript]`
+when that condition prompted the entry. The CLI shows it before the title.
+The library and JSON keep the two fields separate. An annotation is display
+text. It has no effect on identity, grouping, or readiness.
+
 Every fact carries a location: a span of lines, or just `{ file }` when no more is known. Never
 invent a line. What is not in a file, such as an issue, has `{ url }` instead, though a
 checklist item needs a file. Put an issue's address in `at.url`. Diarie copies it to
