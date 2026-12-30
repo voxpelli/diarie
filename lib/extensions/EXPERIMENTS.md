@@ -76,6 +76,48 @@ finished without any commit saying so. It can only be as good as the habit of wr
 Delete it, and the role with it, if it comes to need an exception in core, if most of what it
 shows turns out to be wrong, or if no second extension has a use for evidence.
 
+## Which relationships help a reader?
+
+* **Declared.** A link to a package roadmap gives a reader directions.
+  [The root plan][lanes] explicitly says the package does not gate the release.
+* **Observed.** An extension written against the installed package grouped
+  open entries in different files by qualified issue reference. In four
+  projects it found three groups, all in Diarie. The [Markdown][md] and
+  [Liggare][lig] plans both cite issues 39, 40 and 41 but have different
+  work to do. The extension skipped bare numbers. In ai-tickvm alone,
+  65 distinct bare numbers appeared across files.
+* **Suggested.** In pi-extensions, 106 of 350 open titles shared a code
+  identifier with a commit message. Ten also named a file and line.
+  Seven had a later matching change under that package. Six added a line
+  with the identifier. Three pointed to a single commit.
+
+Of the three, [staging][staging] now [logs the failure][log].
+[Audit records][audit] cover [injections][injected] but still miss
+[an early return][silent]. [The third request][quotes] asks for
+documentation. [A new call site][call] cannot supply that.
+The same search missed [a guard][guard] that
+[the code already had][catch].
+
+For now, keep the full citations in a helper and show a message.
+The outside author used the source spans on checklist facts. The
+first line alone often precedes the reference. Revisit a typed
+contribution if two consumers need to filter or follow these groups.
+Try two instances reading the same file before choosing a key.
+A shared mention or a suggested commit cannot close a task.
+
+[lanes]: https://github.com/voxpelli/md-wiki-vec/blob/8119a4ef889afbb23037f4559e23bb92121dbd4b/ROADMAP.md#L88-L91
+[md]: https://github.com/voxpelli/diarie/blob/50fc1c1e069bae5adb231387cd706708c7a1a4b7/lib/extensions/roadmap/ROADMAP.md#L133-L140
+[lig]: https://github.com/voxpelli/diarie/blob/50fc1c1e069bae5adb231387cd706708c7a1a4b7/packages/diarie-liggare/ROADMAP.md#L5-L22
+[staging]: https://github.com/voxpelli/pi-extensions/blob/30e7e6b2a1fac3991636b8b4e3a3a2435c5e288f/extensions/pi-scratchpad/ROADMAP.md#L189
+[log]: https://github.com/voxpelli/pi-extensions/blob/30e7e6b2a1fac3991636b8b4e3a3a2435c5e288f/extensions/pi-scratchpad/lib/session.js#L152-L167
+[audit]: https://github.com/voxpelli/pi-extensions/blob/30e7e6b2a1fac3991636b8b4e3a3a2435c5e288f/extensions/pi-scratchpad/ROADMAP.md#L531
+[injected]: https://github.com/voxpelli/pi-extensions/blob/30e7e6b2a1fac3991636b8b4e3a3a2435c5e288f/extensions/pi-scratchpad/scratchpad.js#L1654-L1687
+[silent]: https://github.com/voxpelli/pi-extensions/blob/30e7e6b2a1fac3991636b8b4e3a3a2435c5e288f/extensions/pi-scratchpad/scratchpad.js#L1561-L1564
+[quotes]: https://github.com/voxpelli/pi-extensions/blob/30e7e6b2a1fac3991636b8b4e3a3a2435c5e288f/extensions/pi-path-guard/ROADMAP.md#L143
+[call]: https://github.com/voxpelli/pi-extensions/commit/9cb48aa0254eb412bf1d09933a5ddd5b64c979b1
+[guard]: https://github.com/voxpelli/pi-extensions/blob/30e7e6b2a1fac3991636b8b4e3a3a2435c5e288f/extensions/pi-scratchpad/ROADMAP.md#L194
+[catch]: https://github.com/voxpelli/pi-extensions/blob/30e7e6b2a1fac3991636b8b4e3a3a2435c5e288f/extensions/pi-scratchpad/scratchpad.js#L1237-L1249
+
 ## Reconcile
 
 `diarie reconcile` was tried on 200 commits of this repository before it was built. It would have

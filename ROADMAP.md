@@ -55,7 +55,9 @@ and preserved every one of the 1,486 open boxes.
 
 * [ ] Find a real discrepancy that [Git evidence](./packages/diarie-git/README.md)
   helps someone resolve. [Three more projects](./lib/extensions/EXPERIMENTS.md#reconcile)
-  yielded no outstanding claims. Before expanding `reconcile`, compare it with
+  yielded no outstanding claims. A [comparison with open checkboxes](./lib/extensions/EXPERIMENTS.md#which-relationships-help-a-reader)
+  suggested three commits. Only one addressed the full request.
+  Before expanding `reconcile`, compare it with
   `ready` on a reopened issue or a task left open after a merge. If it changes
   no decision, consider dropping the command.
 * [ ] Decide where issues belong. On 2026-12-29 the [GitHub reader](./packages/diarie-github/README.md)
