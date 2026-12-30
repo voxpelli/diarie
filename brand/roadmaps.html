@@ -58,6 +58,7 @@
     One team keeps a list in its README. Another gives each piece of work a file
     of its own. Start with the file people actually edit.</p>
     <nav aria-label="On this page">
+      <a href="#next">Now and next</a>
       <a href="#filenames">Filenames</a>
       <a href="#headings">Headings</a>
       <a href="#lists">Nested lists</a>
@@ -68,6 +69,37 @@
       <a href="#zero">Zero boxes</a>
     </nav>
   </div>
+
+  <section class="wrap" id="next">
+    <h2><a href="#next">What does “Next” mean?</a></h2>
+    <div class="pair">
+      <div>
+        <p>Would you start the first item under “Next”?</p>
+        <p>In <a href="https://github.com/stisla/stisla/blob/1b2d21233eb04fd4da745abefd510ab012f49f5f/ROADMAP.md#L17-L25">Stisla</a>, yes. The first item
+        is the next action. In <a href="https://github.com/labstack/echo/blob/207d69645f7c30977d507021d4cf68d604fdaca1/ROADMAP.md#L21-L43">Echo</a>, bring a
+        design to discuss. In <a href="https://github.com/benoitc/gunicorn/blob/5ced50eedef45f46fa77702f6a6c5e3272bb9278/docs/content/roadmap.md#L33-L40">Gunicorn</a>,
+        ask what’s already under way.</p>
+        <p>Some teams explain when to move an item.
+        <a href="https://github.com/jupyterhub/jupyterhub/blob/259db93aa4baa1eeaa10ee2eabe6bb151c5938f1/docs/source/contributing/roadmap.md#L65-L79">JupyterHub</a> moves a proposal
+        from “Soon” to “Now” once there’s a plan someone can act on.
+        A deliberate exclusion deserves its own heading too.
+        Gunicorn explains <a href="https://github.com/benoitc/gunicorn/blob/5ced50eedef45f46fa77702f6a6c5e3272bb9278/docs/content/roadmap.md#L67-L70">why Windows support
+        is outside its plans</a>.</p>
+      </div>
+      <figure>
+        <figcaption class="caption" id="horizon-example">Example · ROADMAP.md</figcaption>
+        <pre tabindex="0" role="region" aria-labelledby="horizon-example"><code>## Now
+- [ ] Test the offline installer
+
+## Next
+Discuss these before starting.
+- [ ] Support network drives</code></pre>
+        <p class="muted">Diarie finds two open candidates. A person reading
+        the second heading learns what to do first. Put that rule where
+        the next contributor will see it.</p>
+      </figure>
+    </div>
+  </section>
 
   <section class="wrap" id="filenames">
     <h2><a href="#filenames">Which file holds the plan?</a></h2>

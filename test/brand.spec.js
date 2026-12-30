@@ -206,9 +206,14 @@ it('reads the lists and settings printed in the roadmap guides', async t => {
   const settings = checkboxes.find(block => block.includes('"markerLabels"'));
   const partial = checkboxes.find(block => block.startsWith('- [~]'));
   const portable = checkboxes.find(block => block.startsWith('- [ ]'));
+  const horizons = roadmaps.find(block => block.startsWith('## Now'));
   const nested = roadmaps.find(block => block.startsWith('## Release'));
-  assert.ok(settings && partial && portable && nested);
+  assert.ok(settings && partial && portable && nested && horizons);
   const file = join(root, 'ROADMAP.md');
+  writeFileSync(file, horizons);
+  const plan = computeStats(await loadProject({ root }));
+  assert.deepEqual(plan.sections?.map(row => [row.headings, row.open]), [[['Now'], 1], [['Next'], 1]]);
+
   writeFileSync(file, nested);
   assert.deepEqual(computeStats(await loadProject({ root })).checklist, { total: 2, checked: 1, open: 1 });
 

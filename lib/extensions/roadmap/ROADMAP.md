@@ -31,6 +31,23 @@ would mix today's work with old plans and templates.
 [chat]: https://github.com/2noise/ChatTTS/blob/77b89ee281cd479f5b1a787ada330dc975ca1f2a/README.md#L29-L53
 [taro]: https://github.com/jd-opensource/taro-ui/blob/d0653307e44015ebf6de382f0a31dab4c9756e15/PLANS.md#L40-L46
 
+### Is “Next” ready?
+
+[Stisla][action] directs the reader to take the first item under “Next”.
+[Echo][proposal] uses the same heading for ideas that still need agreement.
+[Gunicorn][started] includes work that has already started.
+[JupyterHub][soon] says when a proposal moves from “Soon” to “Now”.
+
+Only Stisla had list checkboxes in the files we read. Keep the heading
+path with a candidate and the rule in its original context. The next
+reader trial should check whether someone can find the rule and choose
+between starting, discussing and checking for work in progress.
+
+[action]: https://github.com/stisla/stisla/blob/1b2d21233eb04fd4da745abefd510ab012f49f5f/ROADMAP.md#L17-L25
+[proposal]: https://github.com/labstack/echo/blob/207d69645f7c30977d507021d4cf68d604fdaca1/ROADMAP.md#L21-L43
+[started]: https://github.com/benoitc/gunicorn/blob/5ced50eedef45f46fa77702f6a6c5e3272bb9278/docs/content/roadmap.md#L33-L40
+[soon]: https://github.com/jupyterhub/jupyterhub/blob/259db93aa4baa1eeaa10ee2eabe6bb151c5938f1/docs/source/contributing/roadmap.md#L65-L79
+
 ## Authored IDs and state
 
 * [x] Compare an HTML comment and a visible code span on a copy of a project plan.
