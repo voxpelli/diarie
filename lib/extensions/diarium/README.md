@@ -78,6 +78,11 @@ or an ISO timestamp with `Z` or an explicit offset. Validation and staleness
 use the same check. Beads import checks the full `updated_at` value before
 keeping its calendar date. An invalid timestamp requires `--lossy` to omit it.
 
+An in-progress task can have an `agent` without an `updated` date.
+`stats --stale` lists those undated tasks separately in `missingDates`,
+even when no dated task is stale. An invalid date string goes in
+`malformedDates`. Neither list includes pending tasks.
+
 An unknown key is ignored when computing readiness. The row stays visible.
 `validate` and `ready --strict` both report the key and exit 2. A typo such as
 `depps` can otherwise make blocked work look ready. The standalone

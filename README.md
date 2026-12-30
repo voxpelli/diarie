@@ -559,7 +559,7 @@ Treat the schema collections as read-only in JavaScript too. Calling
 `new Set(VALID_STATUSES)`. The field lists and ranking tables are frozen.
 
 In TypeScript, `computeReady` returns `GlobalId[]` for blockers and open
-children. The same applies to stale tasks and malformed dates in
+children. The same applies to `stale`, `missingDates` and `malformedDates` in
 `computeStats`. Index its counts with a `Status`, `Priority` or `TaskType`.
 Use the corresponding guard such as `isStatus` to narrow external strings.
 

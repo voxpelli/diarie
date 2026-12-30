@@ -15,7 +15,7 @@ import {
   mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync,
 } from 'node:fs';
 
-import { lintProject, loadProject } from 'diarie';
+import { computeStats, lintProject, loadProject } from 'diarie';
 import { parseSnapshot } from 'diarie/extensions';
 import { TRACKER_DIRS } from '../lib/extensions/diarium/schema.js';
 import { computeReady } from '../lib/project-compute.js';
@@ -412,4 +412,28 @@ test('filtering by status explains a strict refusal outside the selected rows', 
   assert.deepEqual(result.searched, { tasks: 3, items: 0 });
   assert.deepEqual(result.attention, [{ id: 'a/A', reason: 'a/C (deferred)' }]);
   assert.match(run(root, ...args).stdout, /a\/A needs attention: a\/C \(deferred\)/);
+});
+
+test('stale claims distinguish an unknown age from a recent update', async t => {
+  const root = store(t, {
+    'tasks/tasks-a.yml': 'tasks:\n' +
+      '  - {id: A, type: task, title: Start, status: in_progress, agent: daisy}\n' +
+      '  - {id: B, type: task, title: Build, status: in_progress, updated: "2021-02-29"}\n' +
+      '  - {id: C, type: task, title: Review, status: in_progress, updated: "2020-02-29"}\n' +
+      '  - {id: D, type: task, title: Ship, status: pending}\n',
+  });
+  const stats = computeStats(await loadProject({ root }));
+  assert.deepEqual(stats.missingDates, ['a/A']);
+  assert.deepEqual(stats.malformedDates, ['a/B']);
+  assert.deepEqual(stats.stale, ['a/C']);
+  for (const flags of [[], ['--stale']]) {
+    const { stdout } = run(root, 'stats', ...flags, '--json');
+    const result = JSON.parse(stdout);
+    assert.deepEqual(result.stale, stats.stale);
+    assert.deepEqual(result.missingDates, stats.missingDates);
+    assert.deepEqual(result.malformedDates, stats.malformedDates);
+    const text = run(root, 'stats', ...flags).stdout;
+    assert.match(text, /missing updated dates: a\/A/);
+    assert.match(text, /malformed updated dates: a\/B/);
+  }
 });
