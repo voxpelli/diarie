@@ -235,12 +235,13 @@ Propagate cancellation so a stopped read cannot look like a missing file or an e
 a project it can read and returns what is wrong with it, as a list that is empty when nothing is.
 It checks the shapes above, and that the extension:
 
-* answers the same way twice;
+* gives the same answer twice for each of `readSnapshot()`, `lintSnapshot()`,
+  `contribute()`, `how()` and `lintTasks()` that it implements;
 * names only files that exist, with paths from the project root;
 * states the same facts in `lintSnapshot()` as in `readSnapshot()`;
 * contributes evidence only about tasks declared in the facts passed to `contribute()`;
 * does not claim to have read all of a project that does not exist;
-* stops when its signal is aborted.
+* finishes each of those hooks within the cancellation deadline when asked to stop.
 
 It can be given `settings`, and `tasks`, `items` and `facts` to work with. Each omitted array
 defaults to the projection of the extension's own snapshot, or an empty array if it has none. A check waits up to

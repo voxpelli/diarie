@@ -69,7 +69,7 @@ test('the check names each way to break the contract', async () => {
   let reads = 0;
   assert.match(await problems({
     readSnapshot: async (/** @type {ExtensionContext} */ context) => ({ ...empty(context), scope: String(reads++) }),
-  }), /two reads .* differ/);
+  }), /readSnapshot.*two answers .* differ/);
 
   assert.match(await problems({
     lintSnapshot: async () => ({
@@ -229,4 +229,27 @@ test('conformance supplies validation data to rules and keeps the lint snapshot 
     },
   }, { root, items }), []);
   assert.ok(!Object.isFrozen(items[0]));
+});
+
+test('conformance catches changing answers and abandoned checks outside the main read', async () => {
+  const report = { errors: ['initial'], warnings: [], notices: [], fileCount: 0 };
+  let calls = 0;
+  const rule = {
+    name: 'review',
+    lintTasks () {
+      calls++;
+      if (calls > 2) return new Promise(() => {});
+      report.errors[0] = String(calls);
+      return report;
+    },
+  };
+  const faults = await problems({ ...rule, readSnapshot: undefined });
+  assert.match(faults, /lintTasks\(\): two answers .* differ/);
+  assert.match(faults, /lintTasks\(\): keeps running/);
+  const two = await problems({
+    how: () => ({ covers: [String(calls++)], limitations: [] }),
+    lintSnapshot: async () => ({ ...empty({}), metadata: { count: calls++ } }),
+  });
+  assert.match(two, /how\(\): two answers .* differ/);
+  assert.match(two, /lintSnapshot\(\): two answers .* differ/);
 });
