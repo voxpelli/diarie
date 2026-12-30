@@ -40,7 +40,7 @@ test('a project can check agreement without reading the wrong roadmap or changin
   assert.match(open.errors.join(' '), /Mac check is open/);
   writeFileSync(mac, macPlan + b + '\n');
   const project = await loadProject(opts);
-  assert.deepEqual(computeReady(project).candidates, []);
+  assert.deepEqual(computeReady(project).items, []);
   assert.deepEqual(project.contributions, []);
   assert.deepEqual(await checkExtension(archiveCheck, project), []);
   const how = await howProject(opts);

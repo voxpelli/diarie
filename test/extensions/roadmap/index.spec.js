@@ -95,8 +95,11 @@ test('CLI reports selected checkboxes without writes and distinguishes absent so
 
   const open = run();
   assert.equal(open.status, 0, open.stderr);
-  assert.equal(JSON.parse(open.stdout).candidates.length, 2);
-  assert.equal(JSON.parse(open.stdout).candidates[1].annotation, '[quoted]');
+  assert.equal(JSON.parse(open.stdout).items.length, 2);
+  assert.equal(JSON.parse(open.stdout).items[1].annotation, '[quoted]');
+  const pending = run('--filter', 'pending');
+  assert.equal(pending.status, 0, pending.stderr);
+  assert.deepEqual(JSON.parse(pending.stdout).items, JSON.parse(open.stdout).items);
 
   assert.equal(JSON.parse(open.stdout).contributions, undefined);
   const unavailable = spawnSync(process.execPath, [cli, 'ready', '--json', '--root', root, '--extension', 'liggare'], {
@@ -112,7 +115,7 @@ test('CLI reports selected checkboxes without writes and distinguishes absent so
     ready: [],
     blocked: [],
     needsAttention: [],
-    candidates: [],
+    items: [],
     coverage: [{
       scope: 'empty.md',
       claim: 'Markdown checkboxes from 1 visited roadmap file(s) and in-project linked roadmaps',
@@ -151,7 +154,7 @@ test('the repository roadmap discovers Liggare checklist items with their origin
     cli, 'ready', '--root', root, 'ROADMAP.md', '--json',
   ], { encoding: 'utf8' });
   assert.equal(run.status, 0, run.stderr || run.stdout);
-  assert.deepEqual(JSON.parse(run.stdout).candidates.filter((/** @type {ChecklistItem} */ item) =>
+  assert.deepEqual(JSON.parse(run.stdout).items.filter((/** @type {ChecklistItem} */ item) =>
     item.source.file === file), expected);
 });
 

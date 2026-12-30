@@ -69,7 +69,7 @@ npm pack --workspace diarie-liggare --pack-destination "$preview"
   ./node_modules/.bin/diarie ready --strict
   node --input-type=module -e '
     import { computeReady, loadProject } from "diarie"
-    console.log(computeReady(await loadProject()).candidates)
+    console.log(computeReady(await loadProject()).items)
   '
   ./node_modules/.bin/diarie how --only liggare
 )

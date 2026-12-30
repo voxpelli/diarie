@@ -358,7 +358,7 @@ describe('init — initStore', () => {
     assert.ok(result.mode === 'partition');
     assert.deepEqual(result.partition.ready.map(task => task.id), ['app/T-1']);
     assert.deepEqual(result.partition.blocked.map(task => task.id), ['app/T-2']);
-    assert.equal(result.partition.candidates?.length, 1);
+    assert.equal(result.partition.items?.length, 1);
   });
 
   it('the store it creates is one `validate` accepts — init must not produce a broken store', async () => {

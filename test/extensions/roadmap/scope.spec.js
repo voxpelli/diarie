@@ -48,7 +48,7 @@ test('limiting the read to selected files keeps navigation without importing the
 
   const run = spawnSync(process.execPath, [cli, 'ready', '--only', 'roadmap', '--strict', '--json', '--root', root], { encoding: 'utf8' });
   assert.equal(run.status, 0, run.stderr || run.stdout);
-  assert.deepEqual(JSON.parse(run.stdout).candidates, project.items);
+  assert.deepEqual(JSON.parse(run.stdout).items, project.items);
 
   // A positional file supplies fresh settings. Following links is still the default.
   const linked = await loadProject({ root, files: [file] });

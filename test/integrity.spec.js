@@ -468,7 +468,7 @@ test('graph queries show whether they read an empty graph or only checkboxes', a
       if (flag === '--blocked') {
         assert.match(answer.hint, checklistOnly ? /No task graph/ : /No graph tasks read/);
         assert.deepEqual(answer.blocked, []);
-        assert.equal(answer.candidates, undefined);
+        assert.equal(answer.items, undefined);
         assert.equal(answer.ready, undefined);
       }
     }

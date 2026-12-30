@@ -63,12 +63,12 @@ function project (t, config) {
  */
 function ready (cwd, ...args) {
   const { status, stdout } = spawnSync(process.execPath, [cli, 'ready', '--json', ...args], { cwd, encoding: 'utf8', env });
-  const { candidates = [], code, contributions = [], error, ready: tasks = [] } = JSON.parse(stdout);
+  const { items = [], code, contributions = [], error, ready: tasks = [] } = JSON.parse(stdout);
   return {
     ...(code && { code, error }),
     messages: contributions.flatMap((/** @type {{messages?:string[]}} */ entry) => entry.messages ?? []),
     status,
-    titles: [...tasks, ...candidates].map(({ title }) => title),
+    titles: [...tasks, ...items].map(({ title }) => title),
   };
 }
 

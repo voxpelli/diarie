@@ -9,7 +9,7 @@ import {
 } from 'node:fs';
 import parser from 'js-yaml';
 import {
-  computeReady, computeStats, howProject, lintProject, loadProject, loadTasksWithWarnings, slugOf,
+  computeReady, computeStats, filterProject, howProject, lintProject, loadProject, loadTasksWithWarnings, slugOf,
 } from 'diarie';
 import { TRACKER_DIRS } from '../../../lib/extensions/diarium/schema.js';
 
@@ -56,10 +56,13 @@ test('YAML and Markdown load together in either order with separate readiness an
     const project = await loadProject({ root, only });
     assert.equal(project.validation.fileCount, 2);
     assert.deepEqual(project.validation.errors, []);
-    const { blocked, candidates, ready } = computeReady(project);
+    const { blocked, items, ready } = computeReady(project);
     assert.deepEqual(ready.map(task => task.id), ['main/A']);
     assert.deepEqual(blocked.map(task => task.id), ['main/B']);
-    assert.deepEqual(candidates?.map(item => item.title), ['Candidate']);
+    assert.deepEqual(items?.map(item => item.title), ['Candidate']);
+    const pending = filterProject(project, 'pending');
+    assert.deepEqual(pending.items, items);
+    assert.equal(pending.tasks.length, 2, 'the pending list includes the blocked task too');
     const stats = computeStats(project);
     assert.equal(stats.total, 3);
     assert.equal(Object.values(stats.byStatus).reduce((sum, count) => sum + count, 0), stats.total);
@@ -71,7 +74,7 @@ test('YAML and Markdown load together in either order with separate readiness an
     assert.deepEqual(stats.sections, [{ source: { file: 'ROADMAP.md', line: 1 }, headings: [], open: 1, checked: 1 }]);
   }
   const graphOnly = await loadProject({ root, only: ['diarium'] });
-  assert.equal(computeReady(graphOnly).candidates, undefined);
+  assert.equal(computeReady(graphOnly).items, undefined);
   assert.equal(computeStats(graphOnly).checklist, undefined);
   assert.equal(computeStats(graphOnly).sections, undefined);
 
@@ -90,7 +93,7 @@ test('YAML contributes graph validation through the extension contract', async t
   const root = setup(t, invalidYaml, '# Empty\n');
   const only = ['roadmap', 'diarium'];
   const project = await loadProject({ root, only });
-  assert.deepEqual(computeReady(project).candidates, []);
+  assert.deepEqual(computeReady(project).items, []);
   const errors = project.validation.errors.join('\n');
   assert.match(errors, /dep "main\/missing" does not exist/);
   assert.match(errors, /missing required field: id/);
@@ -188,7 +191,7 @@ test('a misspelled dependency stays visible in the library and fails validation 
   const project = await loadProject({ root });
   assert.deepEqual(project.validation.errors, errors.map(message => `diarium: ${message}`));
   assert.deepEqual(project.warnings, []);
-  assert.equal(computeReady(project).candidates?.length, 1);
+  assert.equal(computeReady(project).items?.length, 1);
   const cli = fileURLToPath(new URL('../../../cli.js', import.meta.url));
   for (const args of [['validate'], ['ready', '--strict']]) {
     const run = spawnSync(process.execPath, [cli, ...args, '--root', root, '--json'], { encoding: 'utf8' });
@@ -219,7 +222,7 @@ test('a recursive YAML alias in a rejected field leaves the other work readable'
   const answer = JSON.parse(run.stdout);
   assert.deepEqual(answer.errors, project.validation.errors);
   assert.equal(answer.ready[1].id, 'main/B');
-  assert.equal(answer.candidates[0].title, 'Review');
+  assert.equal(answer.items[0].title, 'Review');
 });
 
 test('validate can flag the label before the last child stops blocking its parent', async t => {

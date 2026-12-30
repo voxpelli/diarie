@@ -30,8 +30,8 @@ test('extension selection is rooted, explicit and limited to installed packages'
   assert.match(JSON.parse(run().stdout).error, /name the extensions to use with --only$/);
   const noExtensions = run('--no-extensions');
   assert.equal(noExtensions.status, 0);
-  assert.equal(JSON.parse(noExtensions.stdout).candidates.length, 1);
-  assert.equal(JSON.parse(run('--only', 'roadmap').stdout).candidates.length, 1);
+  assert.equal(JSON.parse(noExtensions.stdout).items.length, 1);
+  assert.equal(JSON.parse(run('--only', 'roadmap').stdout).items.length, 1);
   assert.equal(JSON.parse(run('--extension', 'unknown').stdout).code, 'ECONFIG');
   assert.equal(JSON.parse(run('--extension', './unknown.js').stdout).code, 'EUSAGE');
   assert.equal(JSON.parse(run('--extension', 'liggare', '--no-extensions').stdout).code, 'EUSAGE');

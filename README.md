@@ -127,6 +127,13 @@ Other status filters match graph rows only. When checklists are present,
 `filterProject` and the CLI explain this in a `hint`. A heading like “Postponed”
 can explain a choice without declaring any box deferred.
 
+Use `.items[]` for the checkboxes in both `ready --json` and
+`ready --filter pending --json`. In the library, `computeReady(project).items`
+and `filterProject(project, 'pending').items` give the same open boxes.
+Graph tasks differ. The `ready` list contains work that can start. The
+filtered `tasks` list includes pending tasks with unresolved dependencies too.
+Without a checklist source, the unfiltered result omits `items`.
+
 Use `ready --blocked` to see which tasks are waiting and why. A task
 can be waiting on one prerequisite and need attention for another.
 Look for `attention` on blocked rows as well as `needsAttention`.
@@ -288,7 +295,7 @@ import {
 
 const options = { root: process.cwd() };
 const project = await loadProject(options);
-const { ready, blocked, needsAttention, candidates } = computeReady(project);
+const { ready, blocked, needsAttention, items } = computeReady(project);
 const pending = filterProject(project, 'pending');
 const stats = computeStats(project);
 const comparison = reconcileProject(project);
@@ -616,7 +623,7 @@ Running `ready --filter pending --strict --json` keeps the reason for an
 incomplete read on stdout, even if the matching lists are empty.
 
 `ready --blocked --json` keeps `blocked`, `needsAttention`, the graph count
-when available, coverage and diagnostics. It omits `ready` and `candidates`.
+when available, coverage and diagnostics. It omits `ready` and `items`.
 Use `ready --json` for all three task lists and any open checklist items.
 
 For an existing YAML store, rename the directory with `git mv .diarie diarium`

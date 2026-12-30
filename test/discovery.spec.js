@@ -74,7 +74,7 @@ function answer (cwd) {
   const result = run(cwd, 'ready', '--json', '--no-extensions');
   const parsed = JSON.parse(result.stdout);
   if (result.status !== 0) return [parsed.code];
-  return [...parsed.ready, ...parsed.candidates ?? []].map(entry => entry.title);
+  return [...parsed.ready, ...parsed.items ?? []].map(entry => entry.title);
 }
 
 describe('which project a plain command reads', () => {
