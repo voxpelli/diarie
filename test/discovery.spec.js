@@ -247,6 +247,21 @@ describe('which project a plain command reads', () => {
     assert.match(run(join(linked, 'a'), 'ready').stderr, /ROADMAP\.md is a link to something that does not exist/);
   });
 
+  it('a project without a default source can use the Markdown file it already has', t => {
+    const base = tree(t, { app: ['git'] });
+    const cwd = join(base, 'app');
+    writeFileSync(join(cwd, 'TODO.md'), '# Work\n\n- [ ] Ship\n');
+    const missing = run(cwd, 'ready', '--json');
+    assert.equal(missing.status, 1);
+    const { code, error } = JSON.parse(missing.stdout);
+    assert.equal(code, 'ENOSTORE');
+    assert.match(error, /diarie how TODO\.md/);
+    assert.doesNotMatch(error, /diarie init/);
+    const named = run(cwd, 'how', 'TODO.md', '--json');
+    assert.equal(named.status, 0, named.stdout);
+    assert.deepEqual(JSON.parse(named.stdout).extensions[0].guidance.files, ['TODO.md']);
+  });
+
   it('a search that finds nothing names where it started, not the filesystem root', t => {
     const base = tree(t, { 'a/b': [] });
     const { error } = JSON.parse(run(join(base, 'a/b'), 'ready', '--json').stdout);

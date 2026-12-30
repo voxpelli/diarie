@@ -76,6 +76,11 @@ A checked box alone can’t tell you which build passed.
 
 ## Choose sources
 
+If the plan lives in `TODO.md`, try `diarie how TODO.md` followed by
+`diarie stats --sections TODO.md`. A heading in `README.md` works too.
+Name the file and use the heading path to distinguish the plan from
+other checklists. File arguments select the whole document.
+
 Diarie looks for a YAML store or a `ROADMAP.md`, starting in the current directory
 and [searching upward](#choosing-the-project-root).
 Markdown roadmaps follow relative links to nested `ROADMAP.md` files within the project.
@@ -476,7 +481,7 @@ With `--json`, an operational error is a JSON object on **stdout**.
 ```console
 $ diarie ready --json --root /tmp/not-a-project
 {
-  "error": "no diarium/ (dotted or not) or ROADMAP.md in /tmp/not-a-project — run `diarie init` there, or point --root somewhere else",
+  "error": "no ROADMAP.md or diarium/ (dotted or not) in /tmp/not-a-project — name your Markdown file, e.g. `diarie how TODO.md`, or select another project with --root",
   "code": "ENOSTORE"
 }
 $ echo $?

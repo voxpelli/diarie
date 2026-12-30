@@ -866,7 +866,7 @@ footer .fine a{padding:.45rem .1rem}
       <div class="codes">
         <div class="code e0"><span class="n">0</span>
           <h3>The answer is on stdout</h3>
-          <p>An empty but present store is a legitimate answer.</p></div>
+          <p>A roadmap with no open boxes is a legitimate answer.</p></div>
         <div class="code e1"><span class="n">1</span>
           <h3>The command failed</h3>
           <p>Read the error code. It can be <code>ENOSTORE</code>,
@@ -885,19 +885,18 @@ footer .fine a{padding:.45rem .1rem}
       information, the answer is on stdout with the error beside it. In JSON the error has the code <code>EEXTENSION</code>, or one of the extension's
       own, such as <code>ELIGGARE</code>.</p>
       <figure class="term wrapped">
-<figcaption id="example-missing">Missing store error and exit code</figcaption>
+<figcaption id="example-missing">Missing source error and exit code</figcaption>
 <pre role="region" aria-labelledby="example-missing" tabindex="0"><span class="c">$</span> <span class="g">diarie ready --json --root /tmp/not-a-project</span>
 {
-  <span class="k">"error"</span>: <span class="r">"no diarium/ (dotted or not) or ROADMAP.md in /tmp/not-a-project — run `diarie init` there, or point --root somewhere else"</span>,
+  <span class="k">"error"</span>: <span class="r">"no ROADMAP.md or diarium/ (dotted or not) in /tmp/not-a-project — name your Markdown file, e.g. `diarie how TODO.md`, or select another project with --root"</span>,
   <span class="k">"code"</span>: <span class="r">"ENOSTORE"</span>
 }
 <span class="c">$</span> <span class="g">echo $?</span>
 <span class="r">1</span></pre>
 </figure>
-      <p class="muted measure">A missing store is an
-      <strong>error</strong>, not an empty backlog — so a script can tell
-      <em>“tracks its work elsewhere”</em> from <em>“has no work left.”</em>
-      That distinction is the entire point.</p>
+      <p class="muted measure">A missing source gives you an error.
+      If work lives in <code>TODO.md</code> or a README, name the file.
+      A script can tell that nothing was read even when the backlog is empty.</p>
     </div>
   </section>
 

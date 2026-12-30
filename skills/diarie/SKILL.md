@@ -8,7 +8,9 @@ description: Use Diarie to find the next step in a project roadmap or task graph
 Check the project instructions and config first. Extensions run code and may
 contact services. Use a trusted CLI at the intended root. For Markdown alone,
 put `--only roadmap` **after** the command, as in `diarie how --only roadmap`.
-Keep the same root, files and extension selection throughout.
+If the project plans in a different file, name it instead, as in
+`diarie how TODO.md` or `diarie stats --sections README.md`. Check which
+headings contain the plan. Keep the same files and options throughout.
 
 ## Choose a starting point
 
