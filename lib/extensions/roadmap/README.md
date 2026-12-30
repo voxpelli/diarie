@@ -45,7 +45,26 @@ diarie ready --extension liggare
 Use headings and subheadings as categories for checklist items. In the text
 view, items appear under the roadmap file and heading path. The path is
 available as `headings` on each JSON item. Headings provide context and do not
-assign status or dependencies.
+assign status or dependencies. A heading inside a list item, blockquote or
+footnote applies only within that item, quote or footnote.
+
+Checklists in quotes and footnotes count too. Diarie shows `[quoted]` or
+`[footnote]` beside those items and keeps the marker in `annotation` in JSON.
+For example, the following plan has two checked boxes. Only one records
+a result outside a quotation.
+
+```md
+## Mac
+
+> ### Previous release
+>
+> - [x] Check the archive
+
+- [x] Check the signature
+```
+
+Look at the original before treating a quoted result as current. A project
+can require a plain checkbox for its own release checks.
 
 Checkbox titles use the first paragraph. Hard line breaks separate words.
 HTML comments stay out of titles and heading names. Writing a comment

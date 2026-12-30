@@ -8,7 +8,7 @@ import {
   mkdirSync, mkdtempSync, rmSync, writeFileSync,
 } from 'node:fs';
 
-import { computeStats, loadProject } from 'diarie';
+import { computeStats, howProject, loadProject } from 'diarie';
 
 /** @import { SpawnSyncReturns } from 'node:child_process' */
 /** @import { TestContext } from 'node:test' */
@@ -53,6 +53,8 @@ test('section counts use exact heading paths per file and point to the first ope
     { source: { file, line: 7 }, headings: ['A / B'], open: 1, checked: 0 },
     { source: { file: child, line: 3 }, headings: ['A', 'B'], open: 0, checked: 1 },
   ]);
+  const how = await howProject({ root });
+  assert.doesNotMatch(how.extensions[0]?.guidance?.covers.join(' ') ?? '', /quotes or footnotes/);
   assert.equal(JSON.parse(stats(root, '--json').stdout).sections, undefined);
   const report = stats(root, '--sections', '--json');
   assert.equal(report.status, 0, report.stdout);
@@ -60,6 +62,34 @@ test('section counts use exact heading paths per file and point to the first ope
   const text = stats(root, '--sections');
   assert.match(text.stdout, /2 open.*1 checked.*ROADMAP\.md:5[^\n\rA\u2028\u2029]*A.*B/);
   assert.doesNotMatch(text.stdout, /complete|100%/i);
+});
+
+test('a heading inside a quote, list item or footnote stays inside it', async t => {
+  const root = setup(t, [
+    '# Release', '## Mac', '',
+    '> ### Previous release', '>', '> - [x] Check the archive', '',
+    '- ### Signing', '  - [ ] Inspect signature', '- [ ] Check the archive', '',
+    'Source[^old]', '', '[^old]:', '    ### Beta', '    - [x] Check the archive', '',
+    '- [ ] Tag',
+  ]);
+  const project = await loadProject({ root });
+  const how = await howProject({ root });
+  assert.match(how.extensions[0]?.guidance?.covers.join(' ') ?? '', /quotes or footnotes/);
+  assert.deepEqual(project.items.map(item => [item.title, item.annotation, item.headings]), [
+    ['Check the archive', '[quoted]', ['Release', 'Mac', 'Previous release']],
+    ['Inspect signature', undefined, ['Release', 'Mac', 'Signing']],
+    ['Check the archive', undefined, ['Release', 'Mac']],
+    ['Check the archive', '[footnote]', ['Release', 'Mac', 'Beta']],
+    ['Tag', undefined, ['Release', 'Mac']],
+  ]);
+  const { sections } = computeStats(project);
+  assert.deepEqual(sections?.map(section => [section.open, section.checked, section.source.line]), [
+    [0, 1, 6], [1, 0, 9], [2, 0, 10], [0, 1, 16],
+  ]);
+  const result = spawnSync(process.execPath, [cli, 'ready', '--filter', 'completed', '--root', root], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stdout);
+  assert.match(result.stdout, /\[quoted\] Check the archive .*ROADMAP\.md:6/);
+  assert.match(result.stdout, /\[footnote\] Check the archive .*ROADMAP\.md:16/);
 });
 
 test('section output distinguishes no checkboxes from incomplete input', t => {

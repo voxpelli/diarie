@@ -55,6 +55,7 @@ test('reads actual checkboxes with location, heading context and written referen
     },
     {
       title: 'Deferred consideration.',
+      annotation: '[quoted]',
       checked: false,
       headings: ['Current', 'Later'],
       source: { file: 'ROADMAP.md', line: 17 },
@@ -95,6 +96,7 @@ test('CLI reports selected checkboxes without writes and distinguishes absent so
   const open = run();
   assert.equal(open.status, 0, open.stderr);
   assert.equal(JSON.parse(open.stdout).candidates.length, 2);
+  assert.equal(JSON.parse(open.stdout).candidates[1].annotation, '[quoted]');
 
   assert.equal(JSON.parse(open.stdout).contributions, undefined);
   const unavailable = spawnSync(process.execPath, [cli, 'ready', '--json', '--root', root, '--extension', 'liggare'], {
