@@ -1239,6 +1239,29 @@ describe('a numeric bd id (the parse boundary)', () => {
     dependencies: [{ type: 'blocks', depends_on_id: '12345' }],
   };
 
+  it('preserves large numeric IDs and dependency targets alongside exact string references', t => {
+    const dir = tmpDir(t);
+    const file = join(dir, 'export.jsonl');
+    // Keep the numeric tokens intact until the migrator reads them.
+    const input = [
+      issue({ id: '9007199254740993' }),
+      issue({ id: '9007199254740995' }),
+      issue({
+        id: 'x-2',
+        dependencies: [
+          { type: 'blocks', depends_on_id: '9007199254740993' },
+          { type: 'blocks', depends_on_id: '9007199254740995' },
+        ],
+      }),
+    ].map(row => JSON.stringify({ _type: 'issue', ...row })).join('\n')
+      .replace('"id":"9007199254740993"', '"id":9007199254740993')
+      .replace('"depends_on_id":"9007199254740995"', '"depends_on_id":9007199254740995');
+    writeFileSync(file, input);
+    const result = spawnSync('node', [SCRIPT, file, '--root', dir], { encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(rowsIn(dir).find(r => r.id === 'x-2')?.deps, ['9007199254740993', '9007199254740995']);
+  });
+
   it('keeps the edge when the numeric-id row comes FIRST (this order used to exit 0 on a corrupt store)', (t) => {
     const { code, dir, out } = migrateRecords(t, [target, blocked]);
 
