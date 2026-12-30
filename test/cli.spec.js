@@ -845,12 +845,12 @@ describe('driving cli() with its own args (no ordinary spawn can catch this)', (
 
 describe('validate CLI (against test/fixtures)', () => {
   it('clean fixtures: exit 0 + "passed (2 file(s))"', () => {
-    const { both: out, code } = run(VALIDATE, [], FIXTURES);
+    const { code, out } = run(VALIDATE, [], FIXTURES);
     assert.ok(code === 0 && /passed \(2 file\(s\)\)/.test(out));
   });
 
   it('--json clean: exit 0 + {clean:true}', () => {
-    const { both: out, code } = run(VALIDATE, ['--json'], FIXTURES);
+    const { code, out } = run(VALIDATE, ['--json'], FIXTURES);
     assert.ok(code === 0 && JSON.parse(out).clean === true);
   });
 });
@@ -920,7 +920,7 @@ describe('the absent-vs-empty distinction (the defect this contract exists to ki
 describe('validate CLI (error paths, via tmpdir)', () => {
   it('malformed YAML: exits 2 (ResultError) with a clear message', (t) => {
     const dir = seedStore(tmpDir(t, 'vp-tasks-'), 'x', 'tasks: [ : : not yaml');
-    const { both: out, code } = run(VALIDATE, [], dir);
+    const { code, out } = run(VALIDATE, [], dir);
     // Exit 2, not 1. The CLI distinguishes "you got it wrong" (1: bad flag, no store)
     // from "it ran and the answer is no" (2: your store is invalid). A CI script can
     // now tell a misconfigured diarie from a broken backlog.
@@ -933,16 +933,18 @@ describe('validate CLI (error paths, via tmpdir)', () => {
     // every consumer that reads stdout (both hooks) saw empty output and concluded there was
     // nothing to report. That is on the single commonest hand-edit mistake there is.
     const dir = seedStore(tmpDir(t, 'vp-tasks-'), 'x', 'tasks:\n  - id: T-1\n    title: "unclosed\n');
-    const { both: out, code } = run(VALIDATE, ['--json'], dir);
-    let parsed;
-    try { parsed = JSON.parse(out); } catch { /* stays undefined */ }
-    assert.ok(code === 2 && parsed?.clean === false && /invalid YAML/.test(String(parsed?.errors ?? '')));
+    const { code, err, out } = run(VALIDATE, ['--json'], dir);
+    assert.equal(code, 2);
+    const parsed = JSON.parse(out);
+    assert.equal(parsed.clean, false);
+    assert.match(parsed.errors.join(' '), /invalid YAML/);
+    assert.match(err, /invalid YAML/);
   });
 
   it('duplicate id: exits 2 with "duplicate id"', (t) => {
     const dir = seedStore(tmpDir(t, 'vp-tasks-'), 'x',
       'tasks:\n  - id: T-1\n    title: a\n    status: pending\n    type: task\n  - id: T-1\n    title: b\n    status: pending\n    type: task\n');
-    const { both: out, code } = run(VALIDATE, [], dir);
+    const { code, out } = run(VALIDATE, [], dir);
     assert.ok(code === 2 && /duplicate id/.test(out));
   });
 });

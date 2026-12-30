@@ -357,9 +357,9 @@ test('a missing diarie-liggare names the package to install', t => {
 
 test('text reports problems once and JSON repeats only its own diagnostics on stderr', t => {
   const rejected = store(t, { 'tasks/tasks-a.yml': 'tasks:\n  - {id: T-1, title: 42, status: pending, type: task}\n' });
-  for (const args of [['ready'], ['ready', '--blocked'], ['ready', '--filter', 'pending'], ['stats'], ['stats', '--stale'], ['reconcile']]) {
+  for (const args of [['ready'], ['ready', '--blocked'], ['ready', '--filter', 'pending'], ['stats'], ['stats', '--stale'], ['reconcile'], ['validate']]) {
     const { stderr, stdout } = run(rejected, ...args);
-    assert.match(stdout, /Warnings:\n {2}~ .*title/, args.join(' '));
+    assert.match(stdout, args[0] === 'validate' ? /Task validation failed:[\s\S]*title/ : /Warnings:\n {2}~ .*title/, args.join(' '));
     assert.equal(stderr, '', args.join(' '));
     const json = run(rejected, ...args, '--json');
     const { errors, warnings } = JSON.parse(json.stdout);

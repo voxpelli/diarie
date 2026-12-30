@@ -445,7 +445,7 @@ For scripts, ask for `--json` and keep the exit status.
 | **2** | Validation failed or was incomplete, or a strict readiness or reconciliation check failed.           |
 
 Read the answer on stdout even on exit 2. In text mode, each reader prints
-its diagnostics with the answer. In JSON mode, `ready`, `stats` and `reconcile`
+its diagnostics with the answer. In JSON mode, `ready`, `stats`, `validate` and `reconcile`
 also repeat warnings and errors on stderr so a filter such as `jq .ready`
 can’t hide them from the terminal. `validate` includes informational
 `notices` when present. Notices alone leave the check green.
