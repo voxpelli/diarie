@@ -404,6 +404,12 @@ test('filtering by status explains a strict refusal outside the selected rows', 
       '  - {id: B, title: B, status: pending, type: task}\n' +
       '  - {id: C, title: C, status: deferred, type: task}\n',
   });
+  for (const flags of [[], ['--blocked']]) {
+    const report = run(root, 'ready', '--strict', ...flags);
+    assert.equal(report.status, 2);
+    assert.equal(report.stdout.match(/a\/C \(deferred\)/g)?.length, 1, report.stdout);
+    assert.match(report.stdout, /a\/A .*blocked by a\/B.*needs attention/);
+  }
   const args = ['ready', '--filter', 'completed', '--strict'];
   const json = run(root, ...args, '--json');
   assert.equal(json.status, 2);
@@ -490,4 +496,21 @@ test('asking for blocked work cannot silently become a status search', t => {
   assert.equal(result.status, 1, result.stdout);
   assert.equal(JSON.parse(result.stdout).code, 'EUSAGE');
   assert.match(JSON.parse(result.stdout).error, /--blocked.*--filter/);
+});
+
+test('one blocker does not explain an empty queue when another pending task needs a decision', t => {
+  const root = store(t, {
+    'tasks/tasks-a.yml': 'tasks:\n' +
+      '  - {id: A, type: task, title: Prepare, status: in_progress}\n' +
+      '  - {id: B, type: task, title: Ship, status: pending, deps: [A]}\n' +
+      '  - {id: C, type: task, title: Review, status: pending, labels: [epic]}\n',
+  });
+  const result = run(root, 'ready', '--json', '--strict');
+  assert.equal(result.status, 2, result.stdout);
+  const { blocked, hint, needsAttention } = JSON.parse(result.stdout);
+  assert.equal(blocked[0].id, 'a/B');
+  assert.equal(needsAttention[0].id, 'a/C');
+  assert.match(hint, /blockers/);
+  assert.doesNotMatch(hint, /All pending/);
+  assert.ok(run(root, 'ready').stdout.includes(hint));
 });
