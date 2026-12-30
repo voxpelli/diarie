@@ -3,6 +3,22 @@
 These are candidates for experiments. Ordinary Markdown remains usable with
 the checklist reader. The examples below illustrate proposed semantics.
 
+## Where does the project track work?
+
+One reader caught the [exception in a package table][table]. The reader
+using Diarie missed it. The [file linked there][extra] says it tracks
+the package and has one open box. In four projects we found 655 local
+Markdown links across 49 roadmaps. Three table columns contained
+roadmap links. Just one also listed a differently named Markdown file.
+
+`how` now cites that row. The root still selects 17 files, with 350 of
+648 boxes open. Naming both files gives 351 of 649. The next test is
+whether a reader spots that choice without being told to look for it.
+If the hint mainly turns up unrelated reading, drop the heuristic.
+
+[table]: https://github.com/voxpelli/pi-extensions/blob/30e7e6b2a1fac3991636b8b4e3a3a2435c5e288f/ROADMAP.md#L14
+[extra]: https://github.com/voxpelli/pi-extensions/blob/30e7e6b2a1fac3991636b8b4e3a3a2435c5e288f/extensions/pi-extension-creator/MAINTENANCE.md#L97-L101
+
 ## Authored IDs and state
 
 * [x] Compare an HTML comment and a visible code span on a copy of a project plan.

@@ -26,6 +26,16 @@ the mention unless another path already selected that file. Resolution is relati
 to the file containing the mention. Only the file metadata is checked. To include it,
 link it or name both files explicitly. Diarie does not search the directory tree.
 
+A package table might list several roadmaps and a `MAINTENANCE.md`.
+When cells in the same column each contain a single link, `how` points
+out other local `.md` files listed alongside a `ROADMAP.md`. It checks
+only file metadata and cites the row. The checklist and coverage stay
+the same. To include a file, name it alongside the root roadmap.
+
+```sh
+diarie stats ROADMAP.md packages/example/MAINTENANCE.md
+```
+
 A linked roadmap that is missing, unreadable, or outside the project is skipped with a
 warning that names the target and the linking line, and coverage becomes `partial`.
 Files outside the project are never read through a link. A file named on the command line

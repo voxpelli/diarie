@@ -72,3 +72,41 @@ test('named files stay required and validated, including when a link points at o
   const { errors } = await lintProject({ root, only: [['roadmap', { files: [file], followLinks: false }]] });
   assert.ok(errors.some(message => message.includes('empty checkbox')));
 });
+
+test('how points out another filename in a roadmap column without widening the read', async t => {
+  const root = monorepo(t);
+  const plan = join('app', 'Tracking File.md');
+  writeFileSync(join(root, plan), '- [ ] Check the archive\n');
+  writeFileSync(join(root, 'Notes.md'), '- [ ] Other\n');
+  writeFileSync(join(root, 'ROADMAP.md'), [
+    '| Notes | Plans | External |',
+    '| --- | --- | --- |',
+    '| [Notes](Notes.md) | [App](app/ROADMAP.md) | [Outside](https://example.org/ROADMAP.md) |',
+    '| | [**Tool**][plan] | [Notes](Notes.md) |',
+    '| | [Alias](app/Tracking%20File.md) | |',
+    '| | See [notes](Notes.md) | |',
+    '| | [Missing](absent.md) | |',
+    '',
+    '[plan]: app/Tracking%20File.md#todo',
+  ].join('\n'));
+  const { extensions: [entry] } = await howProject({ root });
+  assert.deepEqual(entry?.guidance?.files, ['ROADMAP.md', file]);
+  assert.deepEqual(entry?.guidance?.limitations, [
+    {
+      description: `a file listed alongside roadmaps, ${plan}. Name it explicitly to include it.`,
+      locations: [{ file: 'ROADMAP.md', line: 4 }],
+    },
+    { description: 'tables', locations: [{ file: 'ROADMAP.md', line: 1 }] },
+  ]);
+  const project = await loadProject({ root });
+  assert.equal(project.items.length, 1);
+  assert.equal(project.snapshots[0]?.coverage[0]?.state, 'complete');
+  const files = ['ROADMAP.md', plan];
+  const expanded = await loadProject({ root, files });
+  assert.equal(expanded.items.length, 2);
+  const selected = await howProject({ root, files });
+  const limited = await howProject({ root, only: [['roadmap', { files: ['ROADMAP.md'], followLinks: false }]] });
+  for (const { extensions: [selection] } of [selected, limited]) {
+    assert.deepEqual(selection?.guidance?.limitations.map(item => item.description), ['tables']);
+  }
+});
