@@ -11,7 +11,14 @@ import { z } from 'zod';
 
 /** @import { ContributorContext, ContributorOutput, Coverage, ExtensionPlugin, Snapshot } from 'diarie/extensions' */
 
-/** @typedef {{id:number,title:string,term:string,condition:string|null,isDue:boolean,source:{file:string,line:number}}} Entry */
+/** @typedef {{id:number,title:string,annotation?:string,term:string,condition:string|null,isDue:boolean,source:{file:string,line:number}}} Entry */
+
+const recordedTags = z.object({
+  scope: z.string().optional(),
+  assignee: z.string().optional(),
+  priority: z.string().optional(),
+  area: z.string().optional(),
+});
 
 const page = z.object({
   total: z.int().nonnegative(),
@@ -25,6 +32,7 @@ const page = z.object({
     term: z.string().min(1),
     comment: z.string(),
     condition_raw: z.string().nullable(),
+    sub_tags: z.string(),
     is_expired: z.union([z.literal(0), z.literal(1)]),
     is_resolved: z.union([z.literal(0), z.literal(1)]),
   })),
@@ -35,10 +43,19 @@ const page = z.object({
  * @returns {Entry}
  */
 function entryOf (row) {
+  // Some scanners remove these tokens from the message. A scoped npm
+  // package and an issue reference can look like an assignee and an area.
+  // Show what was recorded without reparsing the message or guessing roles.
+  const { area, assignee, priority, scope } = recordedTags.parse(JSON.parse(row.sub_tags));
+  const tags = [assignee && `@${assignee}`, priority && `!${priority}`, area && `#${area}`].filter(Boolean).join(' ');
+  const marker = scope ? `${row.term}(${scope})` : row.term;
+  const condition = row.condition_raw && `[${row.condition_raw}]`;
+  const annotation = [marker, condition, tags && `(ledger tags ${tags})`].filter(Boolean).join(' ');
   return {
     id: row.todo_id,
     term: row.term,
     title: row.comment || row.term,
+    ...(scope || condition || tags ? { annotation } : {}),
     condition: row.condition_raw,
     isDue: row.is_expired === 1,
     source: { file: row.file_path, line: row.line },
@@ -201,7 +218,7 @@ async function readSnapshot (context) {
       nativeId: nativeId(String(item.id)),
       payload: {
         title: item.title,
-        ...(item.condition && { annotation: `${item.term} [${item.condition}]` }),
+        ...(item.annotation && { annotation: item.annotation }),
         checked: false,
         headings: ['Liggare', item.isDue ? 'Due' : item.term],
         links: [],
@@ -231,6 +248,7 @@ const liggare = {
       limitations: [
         { description: 'changes since the last `liggare scan`. Diarie only reads the ledger.' },
         { description: 'repeated comments. Identical messages in one file can share a ledger entry even with different conditions.' },
+        { description: 'assignment. A ledger tag like @name may come from a package name or a mention. Check the original comment.' },
       ],
     };
   },

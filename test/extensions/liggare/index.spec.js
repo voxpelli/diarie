@@ -19,6 +19,7 @@ function entry (id) {
     line: 42,
     term: 'TODO',
     condition_raw: '2020-01-01',
+    sub_tags: '{}',
     comment: 'Remove the legacy reader',
     is_expired: 1,
     is_resolved: 0,
@@ -66,6 +67,8 @@ test('distinguishes empty results from errors and incomplete pages', async () =>
     page([], 1, true),
     page([entry(1), entry(1)], 2, false),
     page([entry(1)], 2, false),
+    page([{ ...entry(1), sub_tags: '{' }], 1, false),
+    page([{ ...entry(1), sub_tags: '{"scope":1}' }], 1, false),
   ]) {
     await assert.rejects(readEntries({ callTool: async () => result }));
   }

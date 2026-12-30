@@ -1,0 +1,30 @@
+[
+  {
+    "source": "// TODO(billing) [2020-01-01]: check the fallback @daisy !p1 #payments",
+    "term": "TODO",
+    "condition": "2020-01-01",
+    "main": { "comment": "check the fallback", "subTags": { "scope": "billing", "assignee": "daisy", "priority": "p1", "area": "payments" } },
+    "pr8": { "comment": "check the fallback @daisy !p1 #payments", "subTags": { "scope": "billing" } }
+  },
+  {
+    "source": "// TODO [2099-01-01]: Ask @jo before closing",
+    "term": "TODO",
+    "condition": "2099-01-01",
+    "main": { "comment": "Ask before closing", "subTags": { "assignee": "jo" } },
+    "pr8": { "comment": "Ask @jo before closing", "subTags": {} }
+  },
+  {
+    "source": "// FIXME: Check @voxpelli/plugin-importer for #241",
+    "term": "FIXME",
+    "condition": null,
+    "main": { "comment": "Check/plugin-importer for", "subTags": { "assignee": "voxpelli", "area": "241" } },
+    "pr8": { "comment": "Check @voxpelli/plugin-importer for #241", "subTags": {} }
+  },
+  {
+    "source": "// TODO: Contact team@example.org",
+    "term": "TODO",
+    "condition": null,
+    "main": { "comment": "Contact team@example.org", "subTags": {} },
+    "pr8": { "comment": "Contact team@example.org", "subTags": {} }
+  }
+]

@@ -27,6 +27,14 @@ A candidate with a condition keeps the original marker and condition in
 `drop fallback`. The condition is shown even if a FIXME became a candidate
 on the strength of its marker alone.
 
+Candidates and reminders also show the recorded scope and tags. A source
+line like `FIXME: Check @voxpelli/plugin-importer for #241` can arrive as
+`Check/plugin-importer for` with `@voxpelli` and `#241` stored separately.
+Diarie shows `(ledger tags @voxpelli #241)` beside that message. Follow the
+file and line to read the original. The tags establish neither ownership
+nor an active claim. When the ledger keeps the complete message, Diarie
+leaves it intact.
+
 What is resolved in Liggare is left out. The extension calls `list_todos` through a read-only MCP
 stdio session, with scanning and experimental writes disabled. So it shows the code as of the last
 `liggare scan`. The ledger is `.liggare/ledger.sqlite`, or the path in `LIGGARE_LEDGER`.

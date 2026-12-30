@@ -21,6 +21,7 @@ test('the package itself preserves capped-result coverage', async () => {
             term: 'TODO',
             comment: 'Replace temporary branch',
             condition_raw: '2026-01-01',
+            sub_tags: '{}',
             is_expired: 1,
             is_resolved: 0,
           }],

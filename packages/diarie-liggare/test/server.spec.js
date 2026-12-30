@@ -41,7 +41,7 @@ function project (t, onCall) {
     import { createInterface } from 'node:readline';
     writeFileSync(${JSON.stringify(join(root, 'pid'))}, String(process.pid));
     const entry = {
-      todo_id: 1, file_path: 'lib/a.js', line: 4, term: 'TODO', comment: 'Remove', condition_raw: null, is_expired: 1, is_resolved: 0,
+      todo_id: 1, file_path: 'lib/a.js', line: 4, term: 'TODO', comment: 'Remove', condition_raw: null, sub_tags: '{}', is_expired: 1, is_resolved: 0,
     };
     for await (const line of createInterface({ input: process.stdin })) {
       const { id, method, params } = JSON.parse(line);
@@ -195,4 +195,40 @@ test('overlapping loads of the same ledger keep their own checklist and reminder
     servers.add(title);
   }
   assert.equal(servers.size, 2);
+});
+
+test('recorded tags stay visible without assigning work to a mention or a package name', async t => {
+  /** @type {typeof import('./fixtures/recorded-tags.json')} */
+  const examples = JSON.parse(readFileSync(new URL('fixtures/recorded-tags.json', import.meta.url), 'utf8'));
+  for (const variant of /** @type {const} */ (['main', 'pr8'])) {
+    const rows = examples.map(({ condition, term, [variant]: observed }, index) => ({
+      todo_id: index + 1,
+      line: index + 1,
+      term,
+      comment: observed.comment,
+      condition_raw: condition,
+      sub_tags: JSON.stringify(observed.subTags),
+      is_expired: index === 0 ? 1 : 0,
+    }));
+    const root = project(t, `
+      const entries = ${JSON.stringify(rows)}.map(row => ({ ...entry, ...row }));
+      reply({ content: [], structuredContent: { total: entries.length, returned: entries.length, truncated: false, entries } });
+    `);
+    const { contributions, items, tasks } = await loadProject({ root, only: ['liggare'] });
+    const reminders = contributions[0]?.reminders ?? [];
+    assert.deepEqual(tasks, []);
+    assert.deepEqual(items.map(item => item.source.line), [1, 3]);
+    assert.deepEqual(reminders.map(item => item.source.line), [2, 4]);
+    for (const item of [...items, ...reminders]) {
+      assert.ok(item.source.line);
+      assert.equal(item.title, examples[item.source.line - 1]?.[variant].comment);
+      assert.equal('assignee' in item, false);
+    }
+    assert.equal(items[0]?.annotation, variant === 'main'
+      ? 'TODO(billing) [2020-01-01] (ledger tags @daisy !p1 #payments)'
+      : 'TODO(billing) [2020-01-01]');
+    assert.equal(items[1]?.annotation, variant === 'main' ? 'FIXME (ledger tags @voxpelli #241)' : undefined);
+    assert.equal(reminders[0]?.annotation, variant === 'main' ? 'TODO [2099-01-01] (ledger tags @jo)' : 'TODO [2099-01-01]');
+    assert.equal(reminders[1]?.annotation, undefined);
+  }
 });

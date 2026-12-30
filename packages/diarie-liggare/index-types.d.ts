@@ -12,6 +12,7 @@ export type ListRequest = {
 export type Entry = {
   id: number
   title: string
+  annotation?: string
   term: string
   condition: string | null
   isDue: boolean
