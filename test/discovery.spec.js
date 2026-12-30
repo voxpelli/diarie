@@ -8,6 +8,8 @@ import {
   mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync,
 } from 'node:fs';
 
+import { resolveRoot } from 'diarie';
+
 import { TRACKER_DIRS } from '../lib/extensions/diarium/schema.js';
 
 /** @import { SpawnSyncReturns } from 'node:child_process' */
@@ -96,9 +98,23 @@ describe('which project a plain command reads', () => {
     });
   }
 
-  it('a repository without any source still finds a store outside it', t => {
-    const base = tree(t, { w: ['store'], 'w/app': ['git'] });
-    assert.deepEqual(answer(join(base, 'w/app')), ['Task in w']);
+  it('an empty checkout inherits neither a store nor its configured roadmap', t => {
+    const base = tree(t, { w: ['store', 'roadmap'], 'w/app': ['git'], 'w/app/src': [], 'w/other': ['gitfile'] });
+    const outside = join(base, 'w');
+    writeFileSync(join(outside, 'app', '.git', 'HEAD'), 'ref: refs/heads/main\n');
+    writeFileSync(join(outside, 'plan.md'), '- [ ] Outer plan\n');
+    writeFileSync(join(outside, 'diarie.config.json'), '{"extensions":[["roadmap",{"files":["plan.md"]}]]}');
+    for (const cwd of [join(outside, 'app', 'src'), join(outside, 'other')]) {
+      assert.deepEqual(answer(cwd), ['ENOSTORE']);
+      const plain = run(cwd, 'ready', '--json');
+      assert.equal(plain.status, 1);
+      assert.equal(JSON.parse(plain.stdout).code, 'ENOSTORE');
+      assert.throws(() => resolveRoot({ cwd }), { code: 'ENOSTORE' });
+      assert.equal(resolveRoot({ cwd, root: outside }), outside);
+      const explicit = run(cwd, 'ready', '--root', outside, '--json');
+      assert.equal(explicit.status, 0);
+      assert.equal(JSON.parse(explicit.stdout).items[0].title, 'Outer plan');
+    }
   });
 
   it('a roadmap outside the repository is somebody else\'s', t => {

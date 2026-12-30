@@ -63,7 +63,7 @@ function project (t, config) {
  */
 function ready (cwd, ...args) {
   const { status, stdout } = spawnSync(process.execPath, [cli, 'ready', '--json', ...args], { cwd, encoding: 'utf8', env });
-  const { items = [], code, contributions = [], error, ready: tasks = [] } = JSON.parse(stdout);
+  const { code, contributions = [], error, items = [], ready: tasks = [] } = JSON.parse(stdout);
   return {
     ...(code && { code, error }),
     messages: contributions.flatMap((/** @type {{messages?:string[]}} */ entry) => entry.messages ?? []),
@@ -158,7 +158,8 @@ test('a config marks a project, but not from outside the repository', t => {
   writeFileSync(join(sub, 'diarie.config.json'), '{"extensions":[["roadmap",{"files":["plan.md"]}]]}');
   assert.deepEqual(ready(src).titles, ['Sub'], 'it is nearer than the store');
   mkdirSync(join(src, '.git'));
-  assert.deepEqual(ready(src).titles, ['Store', 'Roadmap'], 'a store outside the repository is still found');
+  assert.equal(ready(src).code, 'ENOSTORE');
+  assert.deepEqual(ready(src, '--root', root).titles, ['Store', 'Roadmap']);
 });
 
 test('a file is found from the root, and a word is taken for an extension', t => {

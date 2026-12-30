@@ -670,9 +670,11 @@ The search takes the nearest **store** or `diarie.config.json`. A `ROADMAP.md` f
 it, because packages inside a project often have one. If the store's own directory has a
 `ROADMAP.md`, that is read too. `diarie how` names a roadmap the search went past.
 
-A git repository is a boundary for roadmaps and configs. If the repository has a `ROADMAP.md` and no store, the
-roadmap is used and a store outside the repository is not. A `ROADMAP.md` or config outside the repository is
-never used. Without any store, the nearest `ROADMAP.md` wins.
+Automatic discovery stops at the Git checkout or worktree root. With no
+store or config there or below it, the nearest `ROADMAP.md` wins. A checkout
+with no sources of its own no longer inherits a parent project's store,
+roadmap or configuration. To use a shared store above the checkout, name
+that project explicitly with `--root` or `DIARIUM_ROOT`.
 
 With `--only` or a file, `DIARIUM_ROOT` is only consulted if `diarium` is among what you name. A file
 that you name is relative to `--root`, or else to the current directory, and can be outside the project.
