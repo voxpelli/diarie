@@ -23,13 +23,31 @@ keep the old one beside it.
 
 ## Now — can a new reader explain the choice?
 
-* [ ] Give a fresh reader the [example skill](./skills/diarie/SKILL.md) and
-  the [md-wiki-vec project][wiki]. Ask what the next tag needs, without giving
-  them the expected answer below. Repeat with the product roadmap missing.
-  Check which claims they can support and whether they flag the gap.
-* [ ] Ask a reader to find the next animation work in [Pocket Relay][relay]
-  from the ai-tickvm root. Watch where they look for the acceptance criteria.
-  Try a heading link alongside the item link only if they miss the context.
+* [ ] Try the [shorter workflow](./skills/diarie/SKILL.md) with a maintainer.
+  What does the next [md-wiki-vec][wiki] tag need? Remove the product roadmap
+  in a copy. Can they identify the missing plan and explain whether it
+  changes the release decision? Keep the [answers](#what-the-packed-cli-could-establish)
+  out of the brief.
+* [ ] Ask a Pocket Relay contributor to check the [pickup animation][pickup].
+  Can they tell what already works and what still needs a device or a person?
+  Try an extra link to the heading only if they miss the acceptance criteria.
+
+Six independent agents tried five paired searches at [50fc1c1][trial].
+One route added the packed CLI and the example skill to ordinary source
+search. It took more shell calls on every assignment. Both routes found the
+release gates, even in a second pair with a missing plan. Only the assisted
+reader cited the broken link. Both routes distinguished section counts from
+epics and found [Pocket Relay][relay] work in A10. These are agent trials.
+We have yet to watch a maintainer make the decision.
+
+The assisted reader's `.items[]?` query silently missed A10. The filtered
+command called the list `items`, the unfiltered one `candidates`. Both now
+use `items`. Replaying the query found [line 1953][pickup] in both results
+and preserved every one of the 1,486 open boxes.
+
+[trial]: https://github.com/voxpelli/diarie/commit/50fc1c1e069bae5adb231387cd706708c7a1a4b7
+
+[pickup]: https://github.com/voxpelli/ai-tickvm/blob/df6e25d18ebaf63d388053cad267338be8da7eb5/games/pocket-relay/ROADMAP.md#L1953-L1958
 
 ## Next — decisions from use
 
@@ -90,7 +108,7 @@ At the same revisions, each linked file counted once and all links were readable
 Run `diarie stats --only roadmap --sections --json` to reproduce the last two columns.
 Count distinct file and heading paths with boxes, then the subset with `open > 0`.
 Each box contributes once. We checked every returned location against the source.
-In ai-tickvm the section view took 79,918 bytes of JSON, down from 1,023,625 for
+In ai-tickvm the section view at [50fc1c1][trial] took 79,918 bytes of JSON, down from 1,023,625 for
 `ready --only roadmap --json`. All 278 sections still have open items. Deciding where
 to start requires reading the project’s own priorities.
 
