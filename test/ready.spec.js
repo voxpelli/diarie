@@ -14,17 +14,13 @@ import { describe, it } from 'node:test';
 import { computeReady, computeStats, nsId } from 'diarie';
 
 /**
- * @import { GlobalId, Priority, Status, TaskType } from '../lib/index.js'
+ * @import { GlobalId, Priority, Status, TaskType } from 'diarie'
  * @import { Task } from '../lib/extensions/diarium/store/load-tasks.js'
  */
 
 /**
  * Mint a fixture id through the production authority.
  *
- * @param {string} id
- * @returns {GlobalId}
- */
-/**
  * @param {string} id
  * @returns {GlobalId}
  */
@@ -116,7 +112,9 @@ describe('computeReady', () => {
       task({ id: 'T-1', status: 'pending', type: 'task' }),
       task({ id: 'T-2', status: 'pending', type: 'task', deps: ['T-1'] }),
     ]);
-    assert.equal(r.blocked.find(t => t.id === gid('T-2'))?.blockers.includes(gid('T-1')), true);
+    /** @satisfies {GlobalId[]|undefined} */
+    const blockers = r.blocked.find(t => t.id === gid('T-2'))?.blockers;
+    assert.deepEqual(blockers, [gid('T-1')]);
   });
 
   it('in_progress dep blocks', () => {
@@ -305,6 +303,15 @@ describe('computeStats', () => {
     task({ id: 'T-3', status: 'pending', type: 'task', priority: 'low', deps: ['T-2'] }),
     task({ id: 'T-4', status: 'in_progress', type: 'task', labels: ['feature'], priority: 'high', updated: '2026-01-01' }),
   ];
+  /**
+   * @satisfies {{
+   *   byStatus: Record<Status, number>,
+   *   byPriority: Record<Priority, number>,
+   *   byType: Record<TaskType, number>,
+   *   stale: GlobalId[],
+   *   malformedDates: GlobalId[]
+   * }}
+   */
   const s = computeStats(tasks, 30, new Date('2026-06-09T00:00:00Z'));
 
   it('stats total counts all tasks', () => {
