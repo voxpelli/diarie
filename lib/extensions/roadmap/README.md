@@ -74,16 +74,20 @@ but misses Diarie.
 
 ### Set your own labels
 
-Diarie labels `- [~] Document the editor` **partial** by default. Some of
-the work may be done. Who is working on it now? Check the original.
-If your project means “in progress”, put this in `diarie.config.json`.
+Diarie labels `- [~] Document the editor` **in progress** by default.
+The item stays outside the open and checked counts. The label alone
+doesn’t establish who owns the work or when it was last active.
+
+This example in `diarie.config.json` uses the
+[GitLab task list](https://docs.gitlab.com/user/markdown/#task-lists)
+meaning of `[~]` and adds a label for `[!]`.
 
 ```json
 {
   "extensions": [
     ["roadmap", {
       "markerLabels": {
-        "[~]": "in progress",
+        "[~]": "inapplicable",
         "[!]": "blocked"
       }
     }]
@@ -96,8 +100,7 @@ the count. In JSON, look for the Markdown entry’s `note` in `coverage`.
 Run `diarie how` with the same selection to see the locations, the defaults
 and any labels you configured. Check the project's own legend. Diarie cites
 examples without trying to interpret prose. Use `"[~]": false` to disable
-the default. For [GitLab task lists](https://docs.gitlab.com/user/markdown/#task-lists),
-use `"[~]": "inapplicable"` instead. Diarie does not guess from a remote.
+the default. Diarie does not guess from a remote.
 
 Keys are one symbol or letter in brackets, case sensitive.
 GFM checkboxes are reserved. Each label applies across the selected files

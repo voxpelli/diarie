@@ -174,8 +174,8 @@ checked counts for one heading path in one file. Follow its source link to the
 first open item, or the first checked item if none are open. Check coverage before
 drawing conclusions. A section can still have work in prose or in a missing file.
 Use `diarie how` to see which parts of your roadmaps the checklist leaves out.
-If a project uses marks such as `[~]`, [set its own labels](./lib/extensions/roadmap/README.md#set-your-own-labels).
-Diarie shows these marks separately from the checkbox count.
+Diarie labels `[~]` **in progress** by default and shows these items separately
+from the checkbox count. Projects can [set their own labels](./lib/extensions/roadmap/README.md#set-your-own-labels).
 
 ## Explain the setup to an agent
 

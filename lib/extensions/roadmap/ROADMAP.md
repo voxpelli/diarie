@@ -79,9 +79,9 @@ list items sit alongside 24 table rows marked `[ ]` for planned work.
 
 Five linked plans in ai-tickvm have 31 entries marked `[~]`. One
 [snapshot format][format] is done while a manifest is still missing.
-“Partial” describes that split. “In progress” could suggest someone is
-working on the manifest. Even a project's own key can mislead. One
-[Stisla row][dropped] says DROPPED after the mark.
+The default “in progress” label doesn’t establish an active claim.
+Even a project's own key can mislead. One [Stisla row][dropped] says
+DROPPED after the mark.
 
 The [marker labels](./README.md) keep both the symbol and the reading.
 Only `[~]` has a default. For `[-]` alone we found [partial][mastra],

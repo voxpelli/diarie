@@ -118,7 +118,7 @@
         <div class="entry checked"><span>2</span><span>Map the lake loop<small>Trail maps</small></span><span>Checked</span></div>
         <div class="entry open"><span>3</span><span>Save maps offline<small>Trail maps</small></span><span>Open</span></div>
         <p>Outside the count</p>
-        <div class="entry marked"><span>4</span><span>Mark water stops</span><span>[~] partial</span></div>
+        <div class="entry marked"><span>4</span><span>Mark water stops</span><span>[~] in progress</span></div>
         <div class="entry"><span>7</span><span>Check the north gate</span><span>Plain list</span></div>
       </div>
     </div>
@@ -151,15 +151,15 @@
 
       <section id="tilde">
         <h2>What does <code>[~]</code> mean?</h2>
-        <p>By default, Diarie interprets <code>[~]</code> as <strong>partially done</strong>.<sup><a href="#note-partial" id="ref-partial">4</a></sup> Some projects use it specifically for <strong>work in progress</strong>.<sup><a href="#note-active" id="ref-active">3</a></sup> <a href="https://docs.gitlab.com/user/markdown/#task-lists">GitLab</a> uses it to mark an item as <strong>not applicable</strong>. <a href="https://tangled.org/tangled.org/core/blob/ecd3fb6347204ac0877ee3e128e63a0600aad2d6/web/src/lib/markup/markdown.ts#L85-L107">Tangled’s renderer</a> leaves <code>[~]</code> as text.</p>
-        <p>The <a href="#reader">browser example</a> lists <code>[~]</code> items under “Outside the count”. A project can define its own labels in <code>diarie.config.json</code>. In the configuration below, <code>[~]</code> means “in progress” and <code>[-]</code> means “deferred”. Custom labels change how Diarie describes these marks without changing the counts.</p>
+        <p>By default, Diarie interprets <code>[~]</code> as <strong>in progress</strong>.<sup><a href="#note-active" id="ref-active">3</a></sup> <a href="https://docs.gitlab.com/user/markdown/#task-lists">GitLab</a> uses it to mark an item as <strong>not applicable</strong>. <a href="https://tangled.org/tangled.org/core/blob/ecd3fb6347204ac0877ee3e128e63a0600aad2d6/web/src/lib/markup/markdown.ts#L85-L107">Tangled’s renderer</a> leaves <code>[~]</code> as text.</p>
+        <p>The <a href="#reader">browser example</a> lists <code>[~]</code> items under “Outside the count”. A project can define its own labels in <code>diarie.config.json</code>. The configuration below uses GitLab’s meaning for <code>[~]</code> and labels <code>[-]</code> as “deferred”.<sup><a href="#note-deferred" id="ref-deferred">4</a></sup> Custom labels change how Diarie describes these marks without changing the counts.</p>
         <figure>
           <figcaption id="legend">diarie.config.json</figcaption>
           <pre tabindex="0" role="region" aria-labelledby="legend"><code>{
   "extensions": [
     ["roadmap", {
       "markerLabels": {
-        "[~]": <span class="g">"in progress"</span>,
+        "[~]": <span class="g">"inapplicable"</span>,
         "[-]": <span class="g">"deferred"</span>
       }
     }]
@@ -224,7 +224,7 @@
         </ol>
         <h3>Two projects</h3>
         <ol start="4">
-          <li id="note-partial"><a href="https://github.com/elsa-workflows/elsa-core/blob/a7b0eab470d0b38560f7401086ffb15f81e8448a/ROADMAP.md#L20-L27">Elsa</a> uses <code>[~]</code> for features that have shipped in part. <a href="https://github.com/nam-techie/recommend_film/blob/4d965adf8b30707ee32c458c83e635d1673ec032/docs/MONETIZATION_FEATURE_ROADMAP_VI.md#L7-L12">CineMind</a> uses it for features with some of the implementation in place. <a href="#ref-partial" aria-label="Back to partial results">↩︎</a></li>
+          <li id="note-deferred"><a href="https://github.com/microsoft/AgentPlatformAdvisor/blob/04355d8d5a77816c78c85b2c3e4656b9568060dd/TODO.md#L6">Agent Platform Advisor</a> and <a href="https://github.com/rayclaw/rayclaw/blob/a08e49a1e39f43e032ad9b4f658aa9453031a7bb/docs/rayclaw-evolution-tasks.md#L10-L14">RayClaw</a> both use <code>[-]</code> for deferred or dropped work. <a href="#ref-deferred" aria-label="Back to custom labels">↩︎</a></li>
         </ol>
         <h3>Individual examples</h3>
         <ol start="5">

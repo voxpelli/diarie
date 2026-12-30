@@ -98,28 +98,29 @@ test('GFM list markers and Diarie labels answer separate questions', async t => 
   const project = await loadProject({ root });
   const counts = { total: 4, open: 2, checked: 2 };
   assert.deepEqual(computeStats(project).checklist, counts);
+  assert.deepEqual(project.tasks, []);
   const example = { marker: '[~]', title: 'Ship examples', file, line: 5 };
   assert.deepEqual(project.snapshots[0]?.metadata?.['markedItems'], [
-    { ...example, label: 'partial', origin: 'default' },
+    { ...example, label: 'in progress', origin: 'default' },
   ]);
-  assert.match(project.coverage[0]?.note ?? '', /1 × \[~\] “partial” \(Diarie default/);
-  const markerLabels = { '[~]': 'partially shipped', '[R]': 'manager review', '[!]': 'important', '[—]': 'deferred' };
+  assert.match(project.coverage[0]?.note ?? '', /1 × \[~\] “in progress” \(Diarie default/);
+  const markerLabels = { '[~]': 'partial', '[R]': 'manager review', '[!]': 'important', '[—]': 'deferred' };
   writeFileSync(join(root, 'diarie.config.json'), JSON.stringify({ extensions: [['roadmap', { markerLabels }]] }));
   const configured = await loadProject({ root });
   assert.deepEqual(configured.items, project.items);
   assert.deepEqual(computeStats(configured).checklist, counts);
   assert.deepEqual(configured.tasks, []);
   assert.deepEqual(configured.snapshots[0]?.metadata?.['markedItems'], [
-    { ...example, label: 'partially shipped', origin: 'configured' },
+    { ...example, label: 'partial', origin: 'configured' },
     { file, line: 6, marker: '[R]', title: 'In review', label: 'manager review', origin: 'configured' },
     { file, line: 7, marker: '[!]', title: 'Urgent', label: 'important', origin: 'configured' },
     { file, line: 8, marker: '[—]', title: 'Later', label: 'deferred', origin: 'configured' },
   ]);
   const { extensions: [entry] } = await howProject({ root });
-  assert.match(entry?.guidance?.covers.join('\n') ?? '', /1 × \[~\] “partially shipped” \(configured\)/);
+  assert.match(entry?.guidance?.covers.join('\n') ?? '', /1 × \[~\] “partial” \(configured\)/);
   assert.doesNotMatch(configured.coverage[0]?.note ?? '', /Diarie default/);
-  const active = await loadProject({ root, only: [['roadmap', { markerLabels: { '[~]': 'in progress' } }]] });
-  assert.match(active.coverage[0]?.note ?? '', /“in progress” \(configured\)/);
+  const explicit = await loadProject({ root, only: [['roadmap', { markerLabels: { '[~]': 'in progress' } }]] });
+  assert.match(explicit.coverage[0]?.note ?? '', /“in progress” \(configured\)/);
   const off = await loadProject({ root, only: [['roadmap', { markerLabels: { '[~]': false } }]] });
   assert.equal(off.snapshots[0]?.metadata?.['markedItems'], undefined);
   assert.match(off.coverage[0]?.note ?? '', /1 × \[~\],/);
@@ -181,12 +182,12 @@ test('plain and JSON results keep marker counts beside the checklist with or wit
   const { checklist, coverage: [coverage] } = JSON.parse(result.stdout);
   assert.deepEqual(checklist, { total: 1, open: 1, checked: 0 });
   assert.equal(coverage.state, 'complete');
-  assert.equal(coverage.note, 'Outside the checkbox count — 2 × [~] “partial” (Diarie default). Run diarie how for locations.');
+  assert.equal(coverage.note, 'Outside the checkbox count — 2 × [~] “in progress” (Diarie default). Run diarie how for locations.');
   for (const args of [['stats'], ['ready', '--strict'], ['ready', '--filter', 'completed']]) {
     const { status, stderr, stdout } = run(...args);
     assert.equal(status, 0, stdout);
     assert.equal(stderr, '');
-    assert.match(stdout, /\n\nOutside the checkbox count\n {2}2 × \[~\] “partial” \(Diarie default\)\n {2}Run `diarie how` for locations\./);
+    assert.match(stdout, /\n\nOutside the checkbox count\n {2}2 × \[~\] “in progress” \(Diarie default\)\n {2}Run `diarie how` for locations\./);
     assert.equal(stdout.split('`diarie how` for locations').length, 2, stdout);
   }
   writeFileSync(join(root, 'ROADMAP.md'), '- [~] Editor\n\n[Missing](child/ROADMAP.md)\n');

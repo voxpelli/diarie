@@ -266,7 +266,7 @@ it('keeps tables, code and custom marks out of the browser count while citing th
   assert.equal(result.counts, '1 open · 1 checked');
   assert.equal(result.tasks[0]?.title, '[quoted] Earlier');
   assert.deepEqual(result.outside.map(row => row.line), [4, 8, 10, 12]);
-  assert.equal(result.outside.at(-1)?.label, '[~] partial');
+  assert.equal(result.outside.at(-1)?.label, '[~] in progress');
 });
 
 it('checks the guide’s commands, linked roadmaps and both settings against the project reader', async t => {
@@ -291,7 +291,7 @@ it('checks the guide’s commands, linked roadmaps and both settings against the
   const config = join(root, 'diarie.config.json');
   writeFileSync(config, settings);
   const configured = await loadProject({ root });
-  assert.match(configured.coverage[0]?.note ?? '', /1 × \[~\] “in progress”/);
+  assert.match(configured.coverage[0]?.note ?? '', /1 × \[~\] “inapplicable” \(configured\)/);
   assert.equal(computeStats(configured).checklist?.open, 1);
   writeFileSync(config, selection);
   const limited = await loadProject({ root });
