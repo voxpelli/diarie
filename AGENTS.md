@@ -81,10 +81,10 @@ using Diarie. In this checkout, use `node cli.js` to run the local source.
   example, `ready` resolves the store before validating `--filter`.
   `migrate` has its own argument parser and reporting in
   `lib/extensions/diarium/migrate/`.
-* YAML task files feed the readiness engine. A pending task is ready when its
-  dependencies are complete and it has no open children or epic label.
-  Documents, decisions, and milestones have their own types. Use labels for
-  distinctions such as bug or feature.
+* For a valid graph, a pending task is ready once its dependencies and child
+  tasks are complete, unless it carries the `epic` label. Documents, decisions,
+  and milestones have their own types. Use labels for distinctions such as
+  bug or feature. Checklists offer open candidates independently.
 * Changes to `.gitignore` can alter Markdown and ast-grep lint scope. Use
   `npm run fix:md` to format Markdown when needed.
 

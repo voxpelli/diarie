@@ -69,6 +69,44 @@ does not follow the link or detect that the document has gone missing.
 
 ## Task fields
 
+A task file groups related rows under one slug. Keep one writer per file.
+A bare ID such as `T-1` belongs to that group. A qualified reference such
+as `release/T-1` names its group explicitly. The same rule applies to
+dependencies and parents.
+
+```yaml
+tasks:
+  - id: T-1
+    title: Publish the release
+    status: pending
+    type: task
+    priority: medium
+    labels: [feature]
+    deps: [T-2]
+    acceptance_criteria:
+      - The archive can be installed from the release page.
+  - id: T-2
+    title: Check the release archive
+    status: in_progress
+    type: task
+    agent: daisy
+    updated: "2026-12-30"
+    acceptance_criteria:
+      - The checksum matches the built artifact.
+```
+
+The first task waits for the second. A task also waits for its own
+child tasks. A missing or ambiguous parent needs attention. A failed
+prerequisite can need attention while another one still blocks the task.
+Check both `attention` on blocked rows and `needsAttention` in the result.
+
+Use `description` for the reasoning behind an item. Beads imports can
+bring long issue bodies with them. Text length alone does not determine
+where to keep a record. In the two stores behind `diarie-frm`, 182 rows
+had a median of about 1,500 characters of prose. The largest had 25,963.
+Decisions and documents live in their own Markdown files under
+`decisions/` and `docs/`. A milestone can be a task-file row.
+
 Each task row needs `id`, `title`, `status` and `type`. Optional keys are
 `priority`, `labels`, `parent`, `deps`, `acceptance_criteria`, `agent`,
 `updated`, `answered` and `description`.

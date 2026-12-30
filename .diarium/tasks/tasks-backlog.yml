@@ -1,6 +1,6 @@
 # The task store. Plain YAML, committed, reviewed in PRs like any other file.
 #
-# A task is ready iff type is task, status is pending, and every dep is completed.
+# Pending tasks wait for dependencies and child tasks. The epic label keeps a container out of ready.
 # Write tasks by editing this file — there is no CRUD command, on purpose.
 #
 #   - id: T-1
