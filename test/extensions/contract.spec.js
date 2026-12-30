@@ -465,3 +465,54 @@ test('graph-capable sources compose relations and detect cross-provider cycles',
   assert.deepEqual(project.tasks[0]?.deps, ['second/B']);
   assert.match(project.validation.errors.join('\n'), /combined graph cycle/);
 });
+
+test('source excerpts belong to diagnostics and survive both validation hooks', async t => {
+  const root = mkdtempSync(join(tmpdir(), 'diarie-excerpts-'));
+  t.after(() => rmSync(root, { force: true, recursive: true }));
+  const at = { file: 'input.csv', line: 2, column: 3, text: '😃?' };
+  const make = (/** @type {unknown} */ location) => ({
+    ...validSnapshotInput,
+    scope: root,
+    diagnostics: [{ severity: 'error', code: 'BAD_CELL', message: 'Unexpected value', at: location }],
+  });
+  const snapshot = parseSnapshot(make(at));
+  const other = { file: 'notes.txt', line: 9, column: 1, text: 'typo' };
+  const extension = /** @satisfies {ExtensionPlugin} */ ({
+    name: 'fixture',
+    async readSnapshot () { return snapshot; },
+    lintTasks () { return { errors: ['Check notes'], warnings: [], notices: [], fileCount: 1, excerpts: [other] }; },
+  });
+  const options = { root, only: [extension] };
+  const project = await loadProject(options);
+  assert.deepEqual(project.diagnostics[0]?.at, at);
+  assert.deepEqual(project.validation.excerpts, [at]);
+  const check = await lintProject(options);
+  assert.deepEqual(check.excerpts, [at, other]);
+  assert.deepEqual(check.errors, ['input.csv:2:3: Unexpected value', 'Check notes']);
+
+  for (const bad of [{ line: 0 }, { column: 0 }, { column: 5 }, { startColumn: 4 }, { startColumn: 0 }, { text: 'x\ny' }, { text: 'x\ry' }]) {
+    assert.equal(isSnapshot(make({ ...at, ...bad })), false);
+  }
+  assert.ok(isSnapshot(make({ ...at, column: 4 })), 'the first missing character may be at the end of the line');
+});
+
+test('validation-only advice keeps its excerpt out of the readiness answer', async t => {
+  const root = mkdtempSync(join(tmpdir(), 'diarie-excerpts-'));
+  t.after(() => rmSync(root, { force: true, recursive: true }));
+  const at = { file: 'plan.csv', line: 2, column: 1, text: 'optional' };
+  const extension = /** @satisfies {ExtensionPlugin} */ ({
+    name: 'fixture',
+    async readSnapshot () {
+      return parseSnapshot({
+        ...validSnapshotInput,
+        diagnostics: [{ severity: 'warning', code: 'STYLE', message: 'Check the spelling', at }],
+      });
+    },
+  });
+  const options = { root, only: [extension] };
+  assert.deepEqual((await lintProject(options)).excerpts, [at]);
+  const result = await doReady({ project: await resolveProject(options), filter: undefined });
+  assert.equal(result.mode, 'partition');
+  assert.equal(result.excerpts, undefined);
+  assert.equal(result.unsound, false);
+});

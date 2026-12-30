@@ -169,11 +169,21 @@ export interface UnknownCoverage {
 
 export type Coverage = CompleteCoverage | PartialCoverage | UnknownCoverage;
 
+/** Text from the line a diagnostic points to. Count lines and UTF-16 columns from one. */
+export interface SourceExcerpt {
+  file: string
+  line: number
+  column: number
+  /** Where text begins in the source line. Defaults to the first column. */
+  startColumn?: number | undefined
+  text: string
+}
+
 export interface SnapshotDiagnostic {
   severity: 'error' | 'warning' | 'notice'
   code: string
   message: string
-  at?: SourceLocation | UrlLocation
+  at?: SourceLocation | UrlLocation | SourceExcerpt
   /** The input was changed or left out, so the answer differs from the source. `ready` and `stats` say so. */
   effect?: 'changed' | 'omitted'
 }
@@ -274,6 +284,7 @@ export interface LintResult {
   notices: string[]
   fileCount: number
   incomplete?: string[] | undefined
+  excerpts?: SourceExcerpt[] | undefined
 }
 
 interface ExtensionMethods<Settings> {

@@ -84,6 +84,19 @@ A snapshot carries at least one coverage entry. An extension that cannot tell sa
 `ready` and `stats` repeat error diagnostics, and warnings with an `effect`: `changed` when input
 was altered, `omitted` when it was left out. Other warnings and all notices belong to `validate`.
 
+When the diagnostic points to a specific character, its `at` may be a
+`SourceExcerpt`. For example, `{ file: 'plan.csv', line: 2, column: 3, text: '😃?' }`
+points to the question mark. Count lines and UTF-16 columns from one. Quote
+only the relevant part of one line. Set `startColumn` when the quoted text
+starts later in the line. The error can be immediately after the final
+character. Omit the excerpt when the location is unknown.
+
+Keep the reason in `message`. The library exposes the original diagnostics
+on `project.diagnostics`. Readers include an optional `excerpts` array
+beside errors and warnings. `lintTasks()` can also supply `excerpts` in
+its validation report. An excerpt provides context and has no effect on
+severity, coverage or readiness.
+
 Diarie checks the combined graph for duplicates, dangling references and cycles.
 Set `metadata.validatesGraph` only if the extension reports its own graph errors.
 When it does, Diarie avoids repeating its local checks in the output.
