@@ -248,12 +248,15 @@ twelve checks and trace both dependencies after moving the task.
 * [x] Load extensions in the library and show Liggare reminders with sources.
 * [x] Load Markdown through a source extension and allow due Liggare TODOs in the same checklist.
 * [x] Load the YAML graph through a source extension alongside checklists.
-* [x] Allow source and contribution extensions to supply lint diagnostics.
+* [x] Let a project [check the selected archive links](./examples/archive-check/README.md)
+  with a validation rule alone. Verify that changing a verdict on identical
+  inputs fails the extension checks.
 * [x] Group Markdown checklist items by source file and heading path in the CLI.
 * [x] Check Diarie, pi-extensions, ai-tickvm and md-wiki-vec against their actual roadmaps.
 * [x] Keep protocol `FactKey` identity structured while preserving `namespace/id`
   display, and report display collisions instead of merging distinct keys.
-* [x] Have one kind of extension, with settings in the config, that states tasks, adds information or both.
+* [x] Use one extension contract for sources, contributions and validation rules.
+  Let projects combine them through configuration.
 * [x] Resolve selected extension packages, check their answers and freeze the facts
   passed to contributors. Give each hook a deadline.
 * [x] Compare tasks and evidence from one loaded project in the library and CLI, including gaps in either.
