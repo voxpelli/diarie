@@ -498,6 +498,11 @@ In the library, use `trackerDirIn(root)` from `diarie` to find the store's
 `RATCHET_TYPES.has(type)` with `IS_RATCHETING_TYPE[type]` for a valid task type.
 A task with a missing or invalid status can have `status === undefined`.
 
+Treat the schema collections as read-only in JavaScript too. Calling
+`add`, `delete` or `clear` on `VALID_STATUSES`, `VALID_PRIORITIES` or
+`VALID_TYPES` throws. To customise a local list, make a copy with
+`new Set(VALID_STATUSES)`. The field lists and ranking tables are frozen.
+
 ## Choosing the project root
 
 Read commands resolve the project root in this order:

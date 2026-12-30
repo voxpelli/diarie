@@ -2111,7 +2111,7 @@ tasks:
       that nothing reads.
     updated: '2026-12-29'
   - id: diarie-frz
-    title: 'Freeze the vocabularies for real — `Object.freeze` does not protect a Set, and the guard that says it does would not guard'
+    title: 'Narrow the result types for readiness and migration after freezing the schema collections'
     status: pending
     type: task
     priority: medium
@@ -2126,6 +2126,7 @@ tasks:
       - "SECOND COMMIT — `fix(ready)!` un-widen the boundary types. lib/ready.js:155 declares `blockers: string[], children?: string[]` while the implementation already uses GlobalId[] (:162); lib/ready.js:298 declares `Record<string, number>` while `tally()` (:33) already infers `Record<T, number>` from its ReadonlySet argument. ❌ `7 test sites go red` is DEAD — measured by applying both narrowings: EXACTLY 3 test sites, 4 error lines, all in test/ready.spec.js (:105, :194, :248 which carries two). Identical with default lib and with --lib es2024. test/cli.spec.js is unaffected because its blockers usages sit behind manual casts on parsed JSON"
       - "THIRD COMMIT — a named `LossReport` type plus a narrowed `censusFields` @returns. NOTE the target MOVED: `censusFields` is now lib/migrate/bd-map.js:467, returns THREE maps { ignored, residue, unplaceable } and takes a second `placed` argument (d4ed4c6). The reasonless-line fallback is no longer inside it — it is in the CONSUMER at lib/migrate/bootstrap.js:985, where `hasOwn(PLACED_BY, f) ? ... : ''` prints a loss-report line naming a field and record ids but stating NO reason when the branch is false. Making unplaceable's keys provably PLACED_BY members is what lets that fallback be deleted rather than merely never taken"
       - "⚠️ TUPLE ORDER IS A MACHINE CONTRACT — verified both halves: lib/ready.js:301-303 seeds byStatus/byPriority/byType via tally(VALID_STATUSES/PRIORITIES/TYPES), and tally() (:33-38) iterates in the Set's own order, i.e. the insertion order of the _MAP literals in schema.js. And lib/flags/filter.js:20 (help text) and :49 (the EUSAGE message) spread VALID_STATUSES into user-facing strings in that same order. Reordering a vocabulary reorders published output"
+      - "Verified 2026-12-30 in test/schema.spec.js. Before this change a JavaScript consumer could admit pendign and remove pending from validation and counts. Membership, extension parsing, filter help and stats now share ordered tuples. The Set views reject ordinary edits. Even bypassing their method overrides leaves the core rules unchanged."
     description: >-
       Deferred out of the diarium-pair branch: it closes no reproduced defect and changes no
       behaviour a user can currently trigger. Filed because the branch repeatedly found guards that
@@ -2134,7 +2135,9 @@ tasks:
       it names.
       REVIVAL TRIGGER: any change to the VALID_* vocabularies, or the first report of a consumer
       mutating one of the exported Sets.
-    updated: '2026-08-06'
+      Reproduced on 2026-12-30. The runtime fix is in place. Check the
+      remaining type changes against the packed library and the migration report.
+    updated: '2026-12-30'
   - id: diarie-snp
     title: 'The YAML parse snippet: the loader throws it away, `validate` puts 5 newlines in a string array — neither channel is right'
     status: pending
