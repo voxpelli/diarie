@@ -89,6 +89,12 @@ describe('validateStaleFlags', () => {
     assert.throws(() => validateStaleFlags({ days: '-1', stale: false }), InputError);
   });
 
+  it('does not turn a blank value into a zero-day threshold', () => {
+    for (const days of ['', '  ', '\t']) {
+      assert.throws(() => validateStaleFlags({ days, stale: true }), { code: 'EUSAGE' });
+    }
+  });
+
   it('rejects Infinity', () => {
     assert.throws(() => validateStaleFlags({ days: 'Infinity', stale: false }), InputError);
   });

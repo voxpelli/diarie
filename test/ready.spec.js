@@ -376,6 +376,20 @@ describe('computeReady — the pinned key order', () => {
 });
 
 describe('computeStats — robustness', () => {
+  it('refuses to decide whether claims are stale with an invalid window or clock', () => {
+    const tasks = [task({ id: 'T-1', status: 'in_progress', updated: '2026-03-01' })];
+    for (const days of [Number.NaN, Number.POSITIVE_INFINITY, -0.5]) {
+      assert.throws(() => computeStats(tasks, days), { code: 'EUSAGE', message: /staleDays/ });
+    }
+    assert.throws(() => computeStats(tasks, 7, new Date('')), { code: 'EUSAGE', message: /now/ });
+  });
+
+  it('uses whole days like --days and keeps a claim at the exact cutoff recent', () => {
+    const row = task({ id: 'T-1', status: 'in_progress', updated: '2026-03-01' });
+    assert.deepEqual(computeStats([row], 7.9, new Date('2026-03-08')).stale, []);
+    assert.deepEqual(computeStats([row], 7.9, new Date('2026-03-08T12:00Z')).stale, [row.id]);
+  });
+
   it('uses the same calendar and clock rules for validation and staleness', () => {
     const now = new Date('2024-03-01T00:00:00Z');
     for (const updated of ['2026-02-29', '2020-04-31T12:00Z', '01/02/2023', '2023-01-01junk', '2023-01-01T01:00:00', '']) {

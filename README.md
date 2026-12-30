@@ -103,6 +103,12 @@ rows. The same distinction applies to `computeReady(project)` and
 `computeStats(project)`. Compare `inProgress` in the stale report with
 `missingDates` and `malformedDates` before assuming all claims are recent.
 
+A claim is stale once the last update is more than 30 days old. Change
+the threshold with `stats --stale --days 7` or `computeStats(project, 7)`.
+Both round down to whole days. Zero is valid. An empty `--days`, a negative
+or non-finite threshold, or an invalid reference date in the library gives
+`EUSAGE`.
+
 `validate` checks the structure Diarie reads. A document with zero checkboxes
 succeeds, and `ready` then points to `diarie how`, which shows what was left out. A missing file that you name reports `ENOSOURCE` and exits 1.
 
