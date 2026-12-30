@@ -69,7 +69,13 @@ header nav{row-gap:.7rem}
 .guide :is(h2,h3) a::after{content:" #" / "";color:var(--hektograf-ljus);font-family:var(--stil-lasare);font-size:.64em;opacity:.9}
 .guide :target :is(h2,h3) a::after{color:var(--fosfor);opacity:1}
 .guide section>h3{font-size:clamp(1.45rem,3vw,2rem);margin:0 0 1.1rem}
-#checkboxes{border-top:var(--hallinje) solid var(--kant)}
+.guide .walkthrough{margin-block:1.6rem .5rem;row-gap:.3rem}
+.guide .walkthrough p{margin:0;font-size:1rem}
+.guide .pair+p{margin-top:1rem}
+.guide .examples section{padding-block:1.6rem .6rem}
+.guide .examples h3{font-size:1.35rem}
+.guide .examples .caption{color:var(--lavendel)}
+.guide summary+.pair{margin-top:1rem}
 .guide .doc{margin-block:1.2rem}
 .guide details{margin-top:1.2rem}
 .guide summary{cursor:pointer;color:var(--fosfor)}
@@ -78,16 +84,18 @@ header nav{row-gap:.7rem}
 .pair>:last-child{font-size:.95rem}
 .pair pre{margin:.65rem 0 1rem}
 .caption{font-family:var(--stil-lasare);font-size:.875rem;color:var(--lavendel)}
-.tally{margin:.65rem 0 1rem;border-top:var(--hallinje) solid var(--kant)}
-.tally>div{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;padding:.6rem 0;border-bottom:var(--hallinje) solid var(--kant)}
-.tally dd{font-family:var(--stil-lasare);font-size:.875rem;text-align:right}
-@media (max-width:920px){.pair{grid-template-columns:minmax(0,34rem)}}
+@media (min-width:921px){
+  .walkthrough{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);column-gap:2rem}
+}
+@media (max-width:920px){
+  .pair{grid-template-columns:minmax(0,34rem)}
+  .guide .walkthrough p+p{margin-top:.75rem}
+}
 @media (max-width:540px){
   header nav{column-gap:1rem}
   .guide h1{font-size:clamp(2rem,10vw,2.6rem)}
   .guide .top{padding-block:1.8rem .5rem}
   .guide section{padding-block:1.8rem}
-  .tally>div{gap:.65rem}
 }
 @media print{
   .skip,.guide :is(h2,h3) a::after{display:none}
@@ -96,7 +104,7 @@ header nav{row-gap:.7rem}
   .pair{display:block}
   .pair>:last-child{margin-top:1rem}
   .caption,.guide summary,.guide pre *{color:#171126}
-  .tally,pre,.reg>div{break-inside:avoid}
+  pre,.reg>div{break-inside:avoid}
   pre{white-space:pre-wrap;overflow-wrap:anywhere}
 }
 

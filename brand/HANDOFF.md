@@ -185,7 +185,10 @@ diarie.dev custom domain (the `CNAME` in the artifact keeps it pinned).
 there. The roadmap guide, including `roadmaps.html#checkboxes`, draws its Diarie
 instructions from `lib/extensions/roadmap/README.md`. These pages share `docs.css`.
 
-Link named tools to their documentation or implementation. For observed
+Lead with what Diarie reads, how to select it and what its output means.
+Keep the opening example runnable. Put supporting research in expandable
+sections next to the relevant behavior. Link named tools to their
+documentation or implementation. For observed
 conventions, lead with the pattern and put project names in section notes.
 Cite the exact revisions. Count each repository once per observation. Group
 examples from three or more projects, compare pairs, and collect individual

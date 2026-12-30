@@ -236,6 +236,31 @@ it('counts distinct repositories behind each observation in the roadmap guide', 
   assert.deepEqual(seen, new Set(tiers));
 });
 
+it('reproduces the roadmap guide’s opening example and linked file selection', async t => {
+  const root = tmpDir(t);
+  const blocks = preBlocks(roadmapGuide);
+  const release = blocks.find(block => block.startsWith('## Release'));
+  const output = blocks.find(block => block.startsWith('total '));
+  const links = blocks.find(block => block.startsWith('[App]'));
+  const files = blocks.find(block => block.includes('"files"'));
+  assert.ok(release && output && links && files);
+
+  const file = join(root, 'ROADMAP.md');
+  writeFileSync(file, release);
+  const stats = run(['stats', '--sections'], root);
+  assert.equal(stats.code, 0);
+  assert.equal(stats.out.trimEnd(), output);
+
+  writeFileSync(file, links);
+  mkdirSync(join(root, 'app'));
+  mkdirSync(join(root, 'core'));
+  writeFileSync(join(root, 'app/ROADMAP.md'), release);
+  writeFileSync(join(root, 'core/MAINTENANCE.md'), '- [ ] Check the archive');
+  assert.equal(computeStats(await loadProject({ root })).checklist?.open, 1);
+  writeFileSync(join(root, 'diarie.config.json'), files);
+  assert.equal(computeStats(await loadProject({ root })).checklist?.open, 2);
+});
+
 it('reads the lists and settings printed in the roadmap guide', async t => {
   const root = tmpDir(t);
   const blocks = preBlocks(await fillDocs(roadmapGuide, async path => readFileSync(join(PKG, path), 'utf8')));
@@ -244,15 +269,11 @@ it('reads the lists and settings printed in the roadmap guide', async t => {
   const dash = blocks.find(block => block.startsWith('- [-]'));
   const portable = blocks.find(block => block.startsWith('- [ ]'));
   const horizons = blocks.find(block => block.startsWith('## Now'));
-  const nested = blocks.find(block => block.startsWith('## Release'));
-  assert.ok(settings && dash && partial && portable && nested && horizons);
+  assert.ok(settings && dash && partial && portable && horizons);
   const file = join(root, 'ROADMAP.md');
   writeFileSync(file, horizons);
   const plan = computeStats(await loadProject({ root }));
   assert.deepEqual(plan.sections?.map(row => [row.headings, row.open]), [[['Now'], 1], [['Next'], 1]]);
-
-  writeFileSync(file, nested);
-  assert.deepEqual(computeStats(await loadProject({ root })).checklist, { total: 2, checked: 1, open: 1 });
 
   writeFileSync(file, `${partial}\n${portable}\n${dash}`);
   const original = await loadProject({ root });
