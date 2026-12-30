@@ -37,9 +37,10 @@ you tell them apart? What would you still need to read before tagging?
 
 ### When do ordinary files need more structure?
 
-* [ ] Find a dependency that people already maintain across files. Test moving
-  and renaming both ends before proposing an ID syntax. Compare the cost of
-  maintaining it with an explicit Diarium graph. See the [Markdown experiments](./lib/extensions/roadmap/ROADMAP.md).
+* [ ] Try the [hauling handoff](./lib/extensions/roadmap/ROADMAP.md#can-a-message-cross-a-partition)
+  with a roadmap author. A descriptive heading link survived one edit that
+  redirected a numbered link. What change would make maintaining an ID
+  worthwhile? Keep dependencies in the graph until a real workflow needs more.
 * [ ] Find a decision that another record replaces in full. Ask a reader to
   trace the current rule. In [three partial revisions](./.diarium/decisions/diarie-dsv.md#revision-on-2026-12-30)
   marking the whole record superseded would discard a rule or evidence

@@ -5,14 +5,13 @@ the checklist reader. The examples below illustrate proposed semantics.
 
 ## Authored IDs and state
 
-* [ ] Prototype an optional metadata suffix on native GitHub task-list items.
-  Try an exact, namespaced HTML comment at the end of the first paragraph.
-  Compare it with a visible code span for authors who want metadata in rendered
-  Markdown. Keep the unannotated checklist behavior.
-* [ ] Test explicit IDs through title edits and moves between headings and files.
-  Keep authored identity separate from file and line provenance, issue links,
-  and Liggare ledger IDs. Define ID scope and report duplicate definitions with
-  both locations. A reference does not create another definition.
+* [x] Compare an HTML comment and a visible code span on a copy of a project plan.
+* [x] Move and rename both ends. Test a duplicate, a missing definition
+  and an example that looks like a definition.
+* [ ] Before adopting either syntax, find an author who needs to move a
+  reference between files and cannot use a descriptive link. Ask them to
+  quote the marker in a real checkbox and to resolve a copied definition.
+  Test a package-only selection before treating an absent target as an error.
 * [ ] Try explicit pending, in-progress, and deferred states on unchecked boxes.
   Keep checked boxes as the completion signal. Settle how failed and cancelled
   work should render before adopting those states. Report contradictions between
@@ -21,8 +20,49 @@ the checklist reader. The examples below illustrate proposed semantics.
   An active claim carries lifecycle state and can have a claimant and timestamp.
 
 ```md
-- [ ] Rotate signing keys <!-- diarie id=rotate-keys state=pending assignee=daisy -->
+- [ ] Rotate signing keys <!-- diarie id=release/rotate-keys state=pending assignee=daisy -->
 ```
+
+### Can a message cross a partition?
+
+[Neonhold’s proposed experiment][mail] needs firmware and M4 hauling.
+[The root][m4] and [the game][game] both list “hauling”. Among 1,492
+checkboxes, eight titles appeared more than once. Nothing in that wording says
+which result to record or whether a single trip satisfies both.
+
+We tried linking to the sixth “Neonhold” heading. In a copy of the root
+plan, adding another such heading at the top redirected `#neonhold-5`
+from M4 (original line 1274) to M1 (1227) with no broken link.
+We used `github-slugger` locally. Linking to the descriptive M4 heading
+survived the insertion. All 19 relative links to roadmap headings in
+the [three controls](../../../ROADMAP.md#markdown-controls) resolved in
+this local check. Start there when the reader needs directions.
+
+We also tried an explicit pair in a small Markdown copy. These are
+experimental spellings. Neither changes how Diarie reads the boxes.
+
+```md
+* [ ] Carry cargo between regions. <!-- diarie id=neonhold/hauling -->
+* [ ] Deliver a message. <!-- diarie ref=neonhold/hauling -->
+```
+
+Changing both suffixes to code spans such as `diarie id=neonhold/hauling`
+kept the ID visible. We matched only the final inline node of the first
+paragraph. Both forms survived moving and renaming both boxes. A copy
+gave two possible definitions. Selecting only the referring file gave
+none. Neither case justified choosing a target. A fenced example was
+harmless, but a checkbox explaining the syntax could still match.
+
+In Diarium, moving hauling to a new file group required updating a
+dependency. Validation caught the stale reference. After the repair,
+completing hauling still left delivery blocked on firmware. That second
+prerequisite is why a reference alone cannot establish readiness.
+
+[mail]: https://github.com/voxpelli/ai-tickvm/blob/df6e25d18ebaf63d388053cad267338be8da7eb5/games/neonhold/ROADMAP.md#L2371-L2384
+
+[m4]: https://github.com/voxpelli/ai-tickvm/blob/df6e25d18ebaf63d388053cad267338be8da7eb5/ROADMAP.md#L1265-L1281
+
+[game]: https://github.com/voxpelli/ai-tickvm/blob/df6e25d18ebaf63d388053cad267338be8da7eb5/games/neonhold/ROADMAP.md#L1929-L1940
 
 ## Epics from headings and roadmaps
 
