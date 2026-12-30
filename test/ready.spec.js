@@ -11,7 +11,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { computeReady, computeStats, nsId } from 'diarie';
+import {
+  computeReady, computeStats, lintTasks, nsId,
+} from 'diarie';
 
 /**
  * @import { GlobalId, Priority, Status, TaskType } from 'diarie'
@@ -396,6 +398,27 @@ describe('computeReady — the pinned key order', () => {
 });
 
 describe('computeStats — robustness', () => {
+  it('uses the same calendar and clock rules for validation and staleness', () => {
+    const now = new Date('2024-03-01T00:00:00Z');
+    for (const updated of ['2026-02-29', '2020-04-31T12:00Z', '01/02/2023', '2023-01-01junk', '2023-01-01T01:00:00', '']) {
+      const row = task({ id: 'check', type: 'task', status: 'in_progress', updated });
+      const { errors } = lintTasks([{ name: 'fixture', tasks: [{ ...row, id: 'check', title: 'Build' }] }]);
+      assert.ok(errors.some(message => message.includes('invalid updated')), updated);
+      const stats = computeStats([row], 1, now);
+      assert.deepEqual(stats.malformedDates, [row.id], updated);
+      assert.deepEqual(stats.stale, [], updated);
+    }
+    for (const [updated, stale] of /** @type {const} */ ([
+      ['2024-02-29', false], ['2024-02-29T00:00Z', false],
+      ['2024-02-29T00:15:00+01:00', true], ['2024-02-28T23:15:00.123-01:00', false],
+    ])) {
+      const row = task({ id: 'check', type: 'task', status: 'in_progress', updated });
+      const stats = computeStats([row], 1, now);
+      assert.deepEqual(stats.malformedDates, [], updated);
+      assert.deepEqual(stats.stale, stale ? [row.id] : [], updated);
+    }
+  });
+
   it('a malformed updated date lands in malformedDates, not stale', () => {
     const s = computeStats([task({ id: 'T-x', status: 'in_progress', updated: 'yesterday' })], 30, new Date('2026-06-09T00:00:00Z'));
     assert.ok(s.malformedDates.includes(gid('T-x')) && !s.stale.includes(gid('T-x')));

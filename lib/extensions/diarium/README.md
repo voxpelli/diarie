@@ -73,6 +73,11 @@ Each task row needs `id`, `title`, `status` and `type`. Optional keys are
 `priority`, `labels`, `parent`, `deps`, `acceptance_criteria`, `agent`,
 `updated`, `answered` and `description`.
 
+For `updated`, quote a calendar date such as `"2024-02-29"` (midnight UTC)
+or an ISO timestamp with `Z` or an explicit offset. Validation and staleness
+use the same check. Beads import checks the full `updated_at` value before
+keeping its calendar date. An invalid timestamp requires `--lossy` to omit it.
+
 An unknown key is ignored when computing readiness. The row stays visible.
 `validate` and `ready --strict` both report the key and exit 2. A typo such as
 `depps` can otherwise make blocked work look ready. The standalone

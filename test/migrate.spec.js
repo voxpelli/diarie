@@ -1695,6 +1695,8 @@ describe('a migration that succeeds passes `diarie validate`', () => {
       { dependencies: [edge('parent-child', 'e-1'), edge('parent-child', 'e-2')] }, { id: 'e-1' }, { id: 'e-2' },
     ]],
     ['an unparseable date', /updated_at — 1 record/, [{ updated_at: 'yesterday' }]],
+    ['an impossible calendar date', /updated_at — 1 record/, [{ updated_at: '2026-02-29T12:45:00Z' }]],
+    ['a date with trailing text', /updated_at — 1 record/, [{ updated_at: '2026-02-01junk' }]],
     ['a numeric date', /updated_at — 1 record/, [{ updated_at: 5 }]],
     ['a description that is not text', /description — 1 record/, [{ description: ['a'] }]],
     ['dependencies that are not a list', /dependencies — 1 record/, [{ dependencies: { a: 1 } }]],

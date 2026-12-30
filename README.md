@@ -540,7 +540,11 @@ or `git mv .diarie .diarium`. Replace `TASKS_ROOT` with `DIARIUM_ROOT` if you
 set it. Run `diarie validate --only diarium`, then `diarie ready --only diarium --strict`.
 Omit `--only diarium` to include the roadmap and configured extensions too.
 
-Check unknown task keys, unquoted dates and record frontmatter. For example,
+Check unknown task keys, unquoted dates and record frontmatter. Use a valid
+calendar date for `updated`. Timestamps need a time zone, as in
+`"2026-03-01T14:30:00+01:00"`, so two machines agree on the age of a claim.
+
+Check for colons in decision titles too. For example,
 the title in `decisions/diarie-dsv.md` in Diarie’s own 0.2.2 store contained
 `status: pending`. Quoting the entire title made it valid YAML.
 
