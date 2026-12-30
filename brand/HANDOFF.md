@@ -182,10 +182,17 @@ diarie.dev custom domain (the `CNAME` in the artifact keeps it pinned).
 
 `extensions.html` holds the extension docs. It is written by hand, except for the contract and
 "Write one", which `render-docs.js` fills in from the Markdown in `lib/extensions/`. Edit those
-there. The guides to roadmap and checkbox conventions in `roadmaps.html` and
-`checkboxes.html` draw their Diarie instructions from `lib/extensions/roadmap/README.md`.
-Edit the examples and their source links in the HTML. Cite the revision where the
-example was seen so readers can check for themselves. These pages share `docs.css`.
+there. The roadmap guide, including `roadmaps.html#checkboxes`, draws its Diarie
+instructions from `lib/extensions/roadmap/README.md`. These pages share `docs.css`.
+
+Link named tools to their documentation or implementation. For observed
+conventions, lead with the pattern and put project names in section notes.
+Cite the exact revisions. Count each repository once per observation. Group
+examples from three or more projects, compare pairs, and collect individual
+variations at the end of each topic. A symbol can be widespread while a
+particular interpretation occurs only once. The guide test checks the number
+of distinct repositories per note. Read the cited lines to check the meaning.
+
 List new pages with Markdown excerpts in `doc-pages.js` and add any new Markdown
 inputs to the Pages workflow.
 

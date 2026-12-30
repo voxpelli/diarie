@@ -64,10 +64,12 @@ header nav{row-gap:.7rem}
 .guide section p+figure{margin-top:1.6rem}
 .guide pre{white-space:pre-wrap;overflow-wrap:anywhere}
 .guide section+section{border-top:var(--hallinje) solid var(--kant)}
-.guide h2 a{color:inherit;text-decoration:none}
-.guide h2 a:hover,.guide h2 a:focus-visible{text-decoration:underline;text-decoration-thickness:.05em}
-.guide h2 a::after{content:" #" / "";color:var(--hektograf-ljus);font-family:var(--stil-lasare);font-size:.64em;opacity:.9}
-.guide :target h2 a::after{color:var(--fosfor);opacity:1}
+.guide :is(h2,h3) a{color:inherit;text-decoration:none}
+.guide :is(h2,h3) a:hover,.guide :is(h2,h3) a:focus-visible{text-decoration:underline;text-decoration-thickness:.05em}
+.guide :is(h2,h3) a::after{content:" #" / "";color:var(--hektograf-ljus);font-family:var(--stil-lasare);font-size:.64em;opacity:.9}
+.guide :target :is(h2,h3) a::after{color:var(--fosfor);opacity:1}
+.guide section>h3{font-size:clamp(1.45rem,3vw,2rem);margin:0 0 1.1rem}
+#checkboxes{border-top:var(--hallinje) solid var(--kant)}
 .guide .doc{margin-block:1.2rem}
 .guide details{margin-top:1.2rem}
 .guide summary{cursor:pointer;color:var(--fosfor)}
@@ -88,7 +90,7 @@ header nav{row-gap:.7rem}
   .tally>div{gap:.65rem}
 }
 @media print{
-  .skip,.guide h2 a::after{display:none}
+  .skip,.guide :is(h2,h3) a::after{display:none}
   .guide section{padding-block:1rem}
   .guide h2,.guide h3{break-after:avoid}
   .pair{display:block}
@@ -96,4 +98,21 @@ header nav{row-gap:.7rem}
   .caption,.guide summary,.guide pre *{color:#171126}
   .tally,pre,.reg>div{break-inside:avoid}
   pre{white-space:pre-wrap;overflow-wrap:anywhere}
+}
+
+/* Section notes keep project names with the evidence for each observation. */
+.guide section>.caption{margin-bottom:.55rem;color:var(--fosfor)}
+.guide sup{font-family:var(--stil-lasare);font-size:.76em;line-height:0}
+.guide sup a{padding:.35rem .25rem}
+.sources{max-width:62rem;margin-top:1.6rem;padding:1rem 0 0 1.65rem;border-top:var(--hallinje) solid var(--kant);font-size:.875rem;line-height:1.65;color:var(--lavendel)}
+.sources li+li{margin-top:.4rem}
+.sources li::marker{font-family:var(--stil-lasare);font-size:.82rem}
+.sources a{color:inherit;overflow-wrap:anywhere}
+.sources a:last-child{padding:.3rem;color:var(--fosfor);text-decoration:none}
+.sources a:hover,.sources a:focus-visible{color:var(--papper)}
+.sources li:target,.guide sup a:target{outline:2px solid var(--fosfor);outline-offset:.18rem}
+@media print{
+  .guide section>.caption,.sources{color:#171126}
+  .sources a:last-child{display:none}
+  .sources li{break-inside:avoid}
 }

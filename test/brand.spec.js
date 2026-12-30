@@ -35,6 +35,7 @@ import {
 
 import { computeStats, loadProject } from 'diarie';
 import { fromHtml } from 'hast-util-from-html';
+import { toString } from 'mdast-util-to-string';
 import { visit } from 'unist-util-visit';
 
 import { fillDocs } from '../brand/render-docs.js';
@@ -56,7 +57,7 @@ const PKG = fileURLToPath(new URL('..', import.meta.url));
 /** The real CLI, invoked exactly as a reader of the page would invoke it. */
 const CLI = join(PKG, 'cli.js');
 /** diarie.dev. */
-const pages = ['index.html', 'brand-book.html', 'foundations.html', 'roadmaps.html', 'checkboxes.html'];
+const pages = ['index.html', 'brand-book.html', 'foundations.html', 'roadmaps.html'];
 
 /**
  * The store behind the page's `ready` + `stats` transcript.
@@ -196,19 +197,55 @@ function preBlocks (source) {
   return blocks;
 }
 
-it('reads the lists and settings printed in the roadmap guides', async t => {
+const roadmapGuide = readFileSync(join(PKG, 'brand/roadmaps.html'), 'utf8');
+
+it('counts distinct repositories behind each observation in the roadmap guide', () => {
+  const tiers = ['One project per example', 'Two projects', 'Three or more projects'];
+  const seen = new Set();
+  const tree = fromHtml(roadmapGuide);
+  visit(tree, 'element', section => {
+    if (section.tagName !== 'section') return;
+    const caption = section.children.find(node => node.type === 'element');
+    if (caption?.tagName !== 'p') return;
+    const tier = toString(caption);
+    const notes = section.children.find(node => node.type === 'element' && node.tagName === 'ol');
+    assert.ok(notes?.type === 'element', tier);
+    let number = 0;
+    for (const note of notes.children) {
+      if (note.type !== 'element' || note.tagName !== 'li') continue;
+      const { id } = note.properties;
+      const sources = new Set();
+      number++;
+      visit(note, 'element', link => {
+        const { href } = link.properties;
+        if (typeof href !== 'string' || href.startsWith('#')) return;
+        const repo = /^(https:\/\/[^/]+\/[^/]+\/[^/]+)\/blob\/[a-f0-9]{40}\//.exec(href)?.[1];
+        assert.ok(repo, href);
+        sources.add(repo.toLowerCase());
+      });
+      assert.equal(tiers[Math.min(sources.size, 3) - 1], tier, String(id));
+      /** @type {string[]} */
+      const references = [];
+      visit(section, 'element', link => {
+        if (link.properties['href'] === '#' + String(id)) references.push(toString(link));
+      });
+      assert.deepEqual(references, [String(number)], String(id));
+      seen.add(tier);
+    }
+  });
+  assert.deepEqual(seen, new Set(tiers));
+});
+
+it('reads the lists and settings printed in the roadmap guide', async t => {
   const root = tmpDir(t);
-  const roadmaps = preBlocks(readFileSync(join(PKG, 'brand/roadmaps.html'), 'utf8'));
-  const checkboxes = preBlocks(await fillDocs(
-    readFileSync(join(PKG, 'brand/checkboxes.html'), 'utf8'),
-    async path => readFileSync(join(PKG, path), 'utf8')
-  ));
-  const settings = checkboxes.find(block => block.includes('"markerLabels"'));
-  const partial = checkboxes.find(block => block.startsWith('- [~]'));
-  const portable = checkboxes.find(block => block.startsWith('- [ ]'));
-  const horizons = roadmaps.find(block => block.startsWith('## Now'));
-  const nested = roadmaps.find(block => block.startsWith('## Release'));
-  assert.ok(settings && partial && portable && nested && horizons);
+  const blocks = preBlocks(await fillDocs(roadmapGuide, async path => readFileSync(join(PKG, path), 'utf8')));
+  const settings = blocks.find(block => block.includes('"markerLabels"'));
+  const partial = blocks.find(block => block.startsWith('- [~]'));
+  const dash = blocks.find(block => block.startsWith('- [-]'));
+  const portable = blocks.find(block => block.startsWith('- [ ]'));
+  const horizons = blocks.find(block => block.startsWith('## Now'));
+  const nested = blocks.find(block => block.startsWith('## Release'));
+  assert.ok(settings && dash && partial && portable && nested && horizons);
   const file = join(root, 'ROADMAP.md');
   writeFileSync(file, horizons);
   const plan = computeStats(await loadProject({ root }));
@@ -217,7 +254,7 @@ it('reads the lists and settings printed in the roadmap guides', async t => {
   writeFileSync(file, nested);
   assert.deepEqual(computeStats(await loadProject({ root })).checklist, { total: 2, checked: 1, open: 1 });
 
-  writeFileSync(file, `${partial}\n${portable}`);
+  writeFileSync(file, `${partial}\n${portable}\n${dash}`);
   const original = await loadProject({ root });
   assert.match(original.coverage[0]?.note ?? '', /1 × \[~\] “partial”/);
   assert.deepEqual(computeStats(original).checklist, { total: 3, checked: 2, open: 1 });

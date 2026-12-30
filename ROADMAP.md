@@ -197,8 +197,9 @@ Can a reader tell partial work from an active claim?
 When a project uses [other filenames](./lib/extensions/roadmap/ROADMAP.md#other-filenames),
 try the actual file before starting another plan.
 
-The [roadmap guide](./brand/roadmaps.html) and [checkbox conventions](./brand/checkboxes.html)
-pair examples with the limits of each reading. In the next trial, ask a
+The [roadmap guide](./brand/roadmaps.html) includes checkbox conventions.
+It separates tool rules from local examples and counts distinct repositories
+for each observation. In the next trial, ask a
 reader to explain why an [open epic can have no open boxes](./lib/extensions/roadmap/ROADMAP.md#when-is-an-epic-done).
 Can they find the project’s own test for closing it?
 
