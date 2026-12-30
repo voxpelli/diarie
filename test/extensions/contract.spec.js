@@ -608,3 +608,15 @@ test('a misspelled validation hook cannot register as an extension that does not
     code: 'ECONFIG', message: /lintTasks/,
   });
 });
+
+test('a contributor cannot silently skip a validation snapshot', async () => {
+  const misplaced = {
+    name: 'review',
+    async contribute () { return {}; },
+    async lintSnapshot () { throw new Error('never reached'); },
+  };
+  // @ts-expect-error Only a reader has a validation snapshot.
+  await assert.rejects(lintProject({ root: import.meta.dirname, extensions: [misplaced] }), {
+    code: 'ECONFIG', message: /lintSnapshot.*readSnapshot.*lintTasks/,
+  });
+});

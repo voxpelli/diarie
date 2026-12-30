@@ -138,6 +138,8 @@ project, also through a link, and never take a command to run from it.
 An extension can supply just `name` and `lintTasks()`. Select it alongside
 a source. For example, a project can require two reviewers to link to the
 same build in their checklists. That rule belongs to the project.
+Only a source with `readSnapshot()` may add `lintSnapshot()`. A rule
+that checks other sources uses `lintTasks()` instead.
 
 `validate` and `lintProject()` read each source once, using `lintSnapshot()`
 when present and `readSnapshot()` otherwise. Then every `lintTasks()` hook

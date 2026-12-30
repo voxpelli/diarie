@@ -88,6 +88,8 @@ test('the check names each way to break the contract', async () => {
   assert.match(await problems({ contribute: hangsLater }), /contribute\(\): keeps running/);
   assert.match(await problems({ contribute: async () => ({ error: 'spoofed' }) }), /^contribute\(\):/);
   assert.match(await problems({ contribute: async () => ({}), lintTasks: () => 'fine' }), /^lintTasks\(\):/);
+  assert.match(await problems({ readSnapshot: undefined, contribute: async () => ({}), lintSnapshot: empty }), /lintSnapshot.*readSnapshot/);
+  assert.match(await problems({ lintTasks: false }), /lintTasks must be a function/);
   assert.equal(await problems({ readSnapshot: undefined }), 'expected readSnapshot(), contribute() or lintTasks()');
 });
 

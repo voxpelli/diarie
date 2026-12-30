@@ -327,8 +327,10 @@ interface ExtensionBase<Settings> extends PluginDefinition, ExtensionAbout, Part
 /** One or more hooks. A validation rule can rely entirely on other sources. */
 export type ExtensionPlugin<Settings = undefined> = ExtensionBase<Settings> & (
   Pick<ExtensionMethods<Settings>, 'readSnapshot'> |
-  Pick<ExtensionMethods<Settings>, 'contribute'> |
-  Pick<ExtensionMethods<Settings>, 'lintTasks'>
+  ({ lintSnapshot?: never } & (
+    Pick<ExtensionMethods<Settings>, 'contribute'> |
+    Pick<ExtensionMethods<Settings>, 'lintTasks'>
+  ))
 );
 
 export type ParsedSnapshot = Snapshot;
