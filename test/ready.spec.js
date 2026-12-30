@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import {
-  computeReady, computeStats, lintTasks, nsId,
+  computeReady, computeStats, lintTaskFiles, nsId,
 } from 'diarie';
 
 /**
@@ -394,7 +394,7 @@ describe('computeStats — robustness', () => {
     const now = new Date('2024-03-01T00:00:00Z');
     for (const updated of ['2026-02-29', '2020-04-31T12:00Z', '01/02/2023', '2023-01-01junk', '2023-01-01T01:00:00', '']) {
       const row = task({ id: 'check', type: 'task', status: 'in_progress', updated });
-      const { errors } = lintTasks([{ name: 'fixture', tasks: [{ ...row, id: 'check', title: 'Build' }] }]);
+      const { errors } = lintTaskFiles([{ name: 'fixture', tasks: [{ ...row, id: 'check', title: 'Build' }] }]);
       assert.ok(errors.some(message => message.includes('invalid updated')), updated);
       const stats = computeStats([row], 1, now);
       assert.deepEqual(stats.malformedDates, [row.id], updated);

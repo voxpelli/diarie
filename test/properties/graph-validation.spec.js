@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { lintTasks } from 'diarie';
+import { lintTaskFiles } from 'diarie';
 import * as fc from 'fast-check';
 
 import { blockingCycles } from '../../lib/blocking-cycles.js';
@@ -21,7 +21,7 @@ test('lint cycle existence agrees with an independent DFS oracle', async () => {
   await fc.assert(fc.property(
     generatedGraphs,
     rows => {
-      const result = lintTasks([{
+      const result = lintTaskFiles([{
         name: 'generated',
         tasks: rows.map(row => ({
           ...row,

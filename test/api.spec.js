@@ -53,7 +53,7 @@ const PUBLIC_API = [
 
   // the computations, and the renderers that make their output printable
   'attentionLine', 'blockedLine', 'computeReady', 'computeStats', 'filterProject', 'formatStats', 'line',
-  'lintTasks', 'howProject', 'lintProject', 'loadProject', 'reconcileProject',
+  'lintTaskFiles', 'howProject', 'lintProject', 'loadProject', 'reconcileProject',
 ];
 
 /**

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { computeStats, lintTasks } from 'diarie';
+import { computeStats, lintTaskFiles } from 'diarie';
 import {
   IS_RATCHETING_TYPE, isPriority, isStatus, isTaskType, PRIORITY_RANK, REQUIRED_FIELDS,
   STRING_FIELDS, VALID_ERROR_CODES, VALID_PRIORITIES, VALID_STATUSES, VALID_TYPES,
@@ -23,7 +23,7 @@ test('the exported schema cannot change required fields, priority order or compl
   for (const values of [REQUIRED_FIELDS, STRING_FIELDS, VALID_ERROR_CODES]) {
     assert.equal(Reflect.set(values, 'length', 0), false);
   }
-  const { errors } = lintTasks([{ name: 'work', tasks: [{ id: 'A', type: 'task', status: 'pending' }] }]);
+  const { errors } = lintTaskFiles([{ name: 'work', tasks: [{ id: 'A', type: 'task', status: 'pending' }] }]);
   assert.match(errors.join('\n'), /missing required field: title/);
 });
 

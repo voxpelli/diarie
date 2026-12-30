@@ -92,6 +92,6 @@ frontmatter can carry extra metadata.
 
 Only the exact label `epic` keeps a task out of the ready list after its
 children finish. For example, `labels: [Epic]` can mean a project category
-or a typo. `validate` and `lintTasks()` warn about case, surrounding spaces
+or a typo. `validate` and `lintTaskFiles()` warn about case, surrounding spaces
 and the plural `epics`. The warning leaves the label and readiness unchanged.
 Use `labels: [epic]` for a container.

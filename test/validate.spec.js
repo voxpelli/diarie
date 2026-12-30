@@ -1,5 +1,5 @@
 /**
- * Unit tests for the integrity gate (lintTasks).
+ * Unit tests for the integrity gate (lintTaskFiles).
  *
  * Plants each violation class and asserts it is caught, plus clean cases that
  * must stay silent. Pure — inline data, no file IO.
@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { lintTasks } from 'diarie';
+import { lintTaskFiles } from 'diarie';
 
 /**
  * Build a valid task, overridable per-field.
@@ -21,16 +21,16 @@ const ok = (task) => ({ id: 'T-1', title: 'x', status: 'pending', type: 'task', 
 /**
  * Lint a single inline file of tasks.
  *
- * `tasks` is deliberately `unknown` — lintTasks' whole job is to narrow untrusted
+ * `tasks` is deliberately `unknown` — lintTaskFiles' whole job is to narrow untrusted
  * YAML, so the shape-guard cases below must be able to hand it malformed input.
  *
  * @param {unknown} tasks
  * @param {string} [name]
  * @returns {{ errors: string[], warnings: string[] }}
  */
-const lint = (tasks, name = 'demo') => lintTasks([{ name, tasks }]);
+const lint = (tasks, name = 'demo') => lintTaskFiles([{ name, tasks }]);
 
-describe('lintTasks — Pass 1 (structural)', () => {
+describe('lintTaskFiles — Pass 1 (structural)', () => {
   it('a well-formed task file is clean', () => {
     const r = lint([ok({ id: 'T-1' }), ok({ id: 'T-2', status: 'completed', acceptance_criteria: ['done'] })]);
     assert.ok(r.errors.length === 0 && r.warnings.length === 0);
@@ -93,7 +93,7 @@ describe('lintTasks — Pass 1 (structural)', () => {
   });
 });
 
-describe('lintTasks — Pass 2 (dep graph)', () => {
+describe('lintTaskFiles — Pass 2 (dep graph)', () => {
   it('dangling dep errors', () => {
     assert.ok(lint([ok({ id: 'T-1', deps: ['T-99'] })]).errors.some(e => /dep "demo\/T-99" does not exist/.test(e)));
   });
@@ -112,7 +112,7 @@ describe('lintTasks — Pass 2 (dep graph)', () => {
   });
 
   it('cross-file dep (slug/id) resolves without dangling error', () => {
-    const r = lintTasks([
+    const r = lintTaskFiles([
       { name: 'a', tasks: [ok({ id: 'T-1', status: 'completed', acceptance_criteria: ['x'] })] },
       { name: 'b', tasks: [ok({ id: 'T-1', deps: ['a/T-1'] })] },
     ]);
@@ -120,7 +120,7 @@ describe('lintTasks — Pass 2 (dep graph)', () => {
   });
 });
 
-describe('lintTasks — Pass 3 (transition sanity)', () => {
+describe('lintTaskFiles — Pass 3 (transition sanity)', () => {
   it('in_progress claimed before a pending blocker warns', () => {
     const r = lint([ok({ id: 'T-1', status: 'pending' }), ok({ id: 'T-2', status: 'in_progress', deps: ['T-1'] })]);
     assert.ok(r.warnings.some(w => /claimed before blockers resolved/.test(w)));
@@ -140,7 +140,7 @@ describe('lintTasks — Pass 3 (transition sanity)', () => {
   }
 });
 
-describe('lintTasks — Pass 4 (test-ratchet)', () => {
+describe('lintTaskFiles — Pass 4 (test-ratchet)', () => {
   it('completed task with no acceptance_criteria warns', () => {
     assert.ok(lint([ok({ id: 'T-1', status: 'completed', type: 'task' })]).warnings.some(w => /no acceptance_criteria/.test(w)));
   });
@@ -166,7 +166,7 @@ describe('lintTasks — Pass 4 (test-ratchet)', () => {
   });
 });
 
-describe('lintTasks — Pass 0 (shape guard)', () => {
+describe('lintTaskFiles — Pass 0 (shape guard)', () => {
   it('deps as a scalar string errors (not char-split)', () => {
     assert.ok(lint([ok({ id: 'T-1', deps: 'T-2' })]).errors.some(e => /"deps" must be a list/.test(e)));
   });
@@ -176,11 +176,11 @@ describe('lintTasks — Pass 0 (shape guard)', () => {
   });
 
   it('top-level tasks as a non-array errors cleanly', () => {
-    assert.ok(lintTasks([{ name: 'demo', tasks: 'oops' }]).errors.some(e => /"tasks" must be a list/.test(e)));
+    assert.ok(lintTaskFiles([{ name: 'demo', tasks: 'oops' }]).errors.some(e => /"tasks" must be a list/.test(e)));
   });
 
   it('a non-mapping task entry errors', () => {
-    assert.ok(lintTasks([{ name: 'demo', tasks: ['oops'] }]).errors.some(e => /is not a mapping/.test(e)));
+    assert.ok(lintTaskFiles([{ name: 'demo', tasks: ['oops'] }]).errors.some(e => /is not a mapping/.test(e)));
   });
 
   it('warns about a possible epic typo without assigning a project label a new meaning', () => {
@@ -211,7 +211,7 @@ describe('lintTasks — Pass 0 (shape guard)', () => {
   });
 });
 
-describe('lintTasks — Pass 2 (cycle exhaustiveness + hints)', () => {
+describe('lintTaskFiles — Pass 2 (cycle exhaustiveness + hints)', () => {
   it('two disjoint 2-cycles each produce a distinct cycle error', () => {
     const r = lint([
       ok({ id: 'T-1', deps: ['T-2'] }), ok({ id: 'T-2', deps: ['T-1'] }),
@@ -237,7 +237,7 @@ describe('lintTasks — Pass 2 (cycle exhaustiveness + hints)', () => {
   });
 
   it('a dangling bare dep matching another slug suggests it', () => {
-    const r = lintTasks([
+    const r = lintTaskFiles([
       { name: 'a', tasks: [ok({ id: 'T-1', status: 'completed', acceptance_criteria: ['x'] })] },
       { name: 'b', tasks: [ok({ id: 'T-2', deps: ['T-1'] })] }, // bare 'T-1' → 'b/T-1' (dangling)
     ]);
@@ -245,7 +245,7 @@ describe('lintTasks — Pass 2 (cycle exhaustiveness + hints)', () => {
   });
 });
 
-describe('lintTasks — Pass 1 (updated date)', () => {
+describe('lintTaskFiles — Pass 1 (updated date)', () => {
   it('malformed updated date errors', () => {
     assert.deepEqual(lint([ok({ id: 'T-1', answered: ['c2d9e77 why', 'https://example.com/1 why'] })]).errors, []);
     // Unquoted, an answer with a colon is a mapping, and a bare hash can be a number.

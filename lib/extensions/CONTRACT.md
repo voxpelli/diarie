@@ -154,6 +154,10 @@ provided inputs returns zero. Cite the source in each message.
 Use `incomplete` for checks you could not finish. An error or incomplete
 check makes validation fail. Other rules still run.
 
+The library function `lintTaskFiles(files)` checks parsed task files.
+It does not load a project or run hooks. Use `lintProject(options)` to
+invoke an extension’s `lintTasks(context)` rule.
+
 Validation skips `contribute()`. Readiness, including `ready --strict`,
 skips `lintTasks()`. Run `validate` to enforce project rules. Use `how` to
 see which extensions supply validation.

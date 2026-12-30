@@ -221,7 +221,7 @@ from `diarie/extensions/testing`.
 An extension can state tasks, add information or check a project rule.
 Tasks come as versioned snapshots of declarations, observations and
 relations, with diagnostics and coverage. Only snapshots affect readiness.
-`validate` and `lintProject()` run `lintTasks()` on a frozen copy of the
+`validate` and `lintProject()` run each extension’s `lintTasks()` hook on a frozen copy of the
 selected tasks, checklists and facts. A project can add a rule on its
 own, for example to compare the archive links in two release checks.
 Run validation separately even if `ready --strict` succeeds.
@@ -303,6 +303,13 @@ This example sets the current directory as the project root, like
 After setting up Liggare, add `extensions: ['liggare']` to `options`
 for `--extension liggare`. Use `only` or `files` to select sources, or
 `config: false` for `--no-extensions`.
+
+Use `lintProject(options)` to check a project. With Markdown alone,
+`project.tasks` is empty even when an extension finds a problem in a
+checklist. To check parsed task files in memory, use
+`lintTaskFiles([{ name: 'release', tasks: rows }])`. Here `name` is the
+file slug and `rows` contains the original task mappings. Include all the
+files together so their references can resolve.
 
 The Diarium-specific `loadTasks()` and `loadTasksWithWarnings()` exports read a resolved YAML project
 root. Shared enums and readiness vocabulary come from `diarie/schema`.
@@ -624,6 +631,10 @@ calendar date for `updated`. Timestamps need a time zone, as in
 Check for colons in decision titles too. For example,
 the title in `decisions/diarie-dsv.md` in Diarie’s own 0.2.2 store contained
 `status: pending`. Quoting the entire title made it valid YAML.
+
+The library export `lintTasks(files)` is now `lintTaskFiles(files)`.
+The extension hook `lintTasks(context)` checks the combined project
+during validation.
 
 In the library, use `trackerDirIn(root)` from `diarie` to find the store's
 `name` and `path`. The `TRACKER_DIR` constant is gone. Replace
