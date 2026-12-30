@@ -2233,6 +2233,7 @@ tasks:
       - chore
     acceptance_criteria:
       - "npm can only attach a trusted publisher to a package that exists, and `npm view diarie-liggare` was a 404 on 2026-12-29. The release workflow cannot make the first publish"
-      - "until then the `publish` job fails at `diarie-liggare`. It comes after `diarie` on purpose, so `diarie` itself still ships"
-      - "the README tells readers to `npm install --save-dev diarie-liggare`, which fails until this is done"
-    updated: '2026-12-29'
+      - "Once Liggare and a compatible diarie are available, publish the tested extension tarball and configure its trusted publisher for release-please.yml and the npm environment"
+      - "Verify the README installation commands and remove the preview notice after publication"
+      - "For the next extension version, verify that selecting diarie-liggare in force-release publishes only the extension with provenance"
+    updated: '2026-12-30'

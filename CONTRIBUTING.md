@@ -79,3 +79,24 @@ The CLI and library should both point to `ROADMAP.md` line 3. The last
 command should explain Liggare without starting a server. Reading its
 candidates also requires a ledger and `liggare-mcp` on PATH. The preview
 directory holds the tarballs and the installed project. Nothing is published.
+
+## Publish a package
+
+[Release Please](.github/workflows/release-please.yml) tracks both versions.
+A new root release on `main` publishes only `diarie` to npm. An extension
+release can have a GitHub tag before it is on npm.
+
+For the first `diarie-liggare` release, wait until Liggare is available and
+a published `diarie` satisfies the extension's peer dependency. Publish the
+tested extension tarball by hand, then configure its npm trusted publisher
+for `voxpelli/diarie`, workflow `release-please.yml`, environment `npm`.
+
+For subsequent extension releases or a retry, run **Release Please** on
+`main` in GitHub Actions. The `force-release` choice selects one package.
+
+* `none` runs normal Release Please automation.
+* `diarie` publishes the root package only.
+* `diarie-liggare` publishes the extension only.
+
+Selecting a package uses its current version on `main` and skips the release
+bot. An existing version on npm is left alone.

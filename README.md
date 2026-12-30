@@ -202,6 +202,10 @@ shows FIXMEs and any TODO or XXX comments the ledger marks due as open candidate
 Other unresolved comments appear as reminders. For example, `TODO [+typescript]`
 shows the dependency condition beside the title and source line.
 
+Until the first npm release of `diarie-liggare`, the
+[local package preview](https://github.com/voxpelli/diarie/blob/main/CONTRIBUTING.md#try-the-packages-before-release)
+installs both packages from a checkout. Once published, the extension installs with
+
 ```sh
 npm install --save-dev diarie-liggare
 diarie ready --extension liggare
