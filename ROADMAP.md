@@ -15,6 +15,12 @@ named two different builds. A second read from the root passed the wrong
 release. Checking the items already read pointed to both lines in the
 selected plans. Comparing links still leaves the test results to the reviewers.
 
+What if one result quotes a previous release? Both boxes can be checked
+and both links can agree. In [the same trial](./test/extensions/roadmap/archive-check.spec.js)
+the rule accepted a quote as the Mac result until the Markdown reader
+preserved that context. The project can now require one direct result and
+keep the old one beside it.
+
 ## Now — can a new reader explain the choice?
 
 * [ ] Give a fresh reader the [example skill](./skills/diarie/SKILL.md) and
@@ -231,8 +237,8 @@ twelve checks and trace both dependencies after moving the task.
   Report active claims with missing dates separately from stale claims.
 * [x] Preserve source coverage, warnings and reasons for a strict refusal
   in filtered JSON. [Replay the handoff](./test/extensions/roadmap/handoff.spec.js)
-  through the library and CLI. Both find the moved item. Only a reader who
-  compares the recorded commits can tell if both platforms tested the same build.
+  through the library and CLI. Both find the moved item. When the commits
+  are recorded in prose, a reviewer still has to compare them.
 * [x] [Compare search with a direct link](./lib/extensions/EXPERIMENTS.md#related-notes)
   for a release condition outside the checklist. The link won. Leave the
   md-wiki-vec adapter out until a reader needs an unlinked note.
