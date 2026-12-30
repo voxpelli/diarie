@@ -35,9 +35,17 @@ file and line to read the original. The tags establish neither ownership
 nor an active claim. When the ledger keeps the complete message, Diarie
 leaves it intact.
 
-What is resolved in Liggare is left out. The extension calls `list_todos` through a read-only MCP
-stdio session, with scanning and experimental writes disabled. So it shows the code as of the last
-`liggare scan`. The ledger is `.liggare/ledger.sqlite`, or the path in `LIGGARE_LEDGER`.
+The extension calls only `list_todos` over MCP stdio. It disables scans and
+experimental writes and leaves out resolved comments. The ledger is
+`.liggare/ledger.sqlite`, or the file named in `LIGGARE_LEDGER`.
+
+Liggare applies its schema on open. Diarie passes the server a
+[read-only SQLite URI](https://www.sqlite.org/uri.html#uri_parameters)
+so even a mistaken path cannot initialise a ledger in another database.
+The server starts in a private temporary directory. If it creates a file
+there, Diarie rejects the answer. SQLite can still create `-shm` and `-wal`
+files beside an open ledger. If you see a read-only error, check the
+path and schema with Liggare before retrying.
 
 Each project load uses one listing, following its pages as needed. The checklist and
 reminders use the same comments, even if a scan runs between the two hooks. A new

@@ -1,11 +1,14 @@
-import { stat } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import {
-  dirname, isAbsolute, relative, resolve, sep,
+  mkdtemp, readdir, rm, stat,
+} from 'node:fs/promises';
+import {
+  isAbsolute, join, relative, resolve, sep,
 } from 'node:path';
 
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
-import { isErrorWithCode } from '@voxpelli/typed-utils';
+import { isErrorWithCode, isKeyWithType } from '@voxpelli/typed-utils';
 import { nativeId, parseContribution, providerId } from 'diarie/extensions';
 import { z } from 'zod';
 
@@ -81,8 +84,16 @@ export async function readEntries (client) {
       name: 'list_todos',
       arguments: { limit: 1000, offset: ids.size },
     });
-    const envelope = z.object({ isError: z.boolean().optional(), structuredContent: z.unknown() }).parse(result);
-    if (envelope.isError) throw new Error('list_todos failed');
+    const envelope = z.object({
+      isError: z.boolean().optional(),
+      content: z.array(z.unknown()).optional(),
+      structuredContent: z.unknown().optional(),
+    }).parse(result);
+    if (envelope.isError) {
+      const first = envelope.content?.[0];
+      const detail = isKeyWithType(first, 'text', 'string') ? `: ${first.text}` : '';
+      throw new Error(`list_todos failed${detail}`);
+    }
     const answer = page.parse(envelope.structuredContent);
     if (answer.entries.length !== answer.returned ||
         answer.total < ids.size + answer.returned ||
@@ -147,21 +158,47 @@ function inProject (root, file) {
 
 /**
  * @param {ReadContext} context
- * @returns {Promise<{entries:Entry[],coverage:'complete'|'partial'}>}
+ * @param {string} ledger
+ * @returns {ReturnType<typeof readEntries>}
  */
-async function readLiggare ({ root, signal, version = 'unknown' }) {
-  const ledger = ledgerPath(root);
+async function readLiggare (context, ledger) {
+  const { signal } = context;
   const info = await stat(ledger).catch(cause => {
     if (!isErrorWithCode(cause) || cause.code !== 'ENOENT') throw cause;
     throw Object.assign(new Error(`There is no Liggare ledger at ${ledger}. Run \`liggare scan\` to make one`, { cause }), { code: 'ENOSOURCE' });
   });
   if (!info.isFile() || !info.size) throw new Error(`Expected an existing ledger at ${ledger}`);
 
+  // Liggare applies its schema on open, even for list_todos. Pass a
+  // read-only SQLite URI. Encode separators too so its directory setup
+  // sees "." and never tries to create a directory named "file:".
+  const uri = `file:${encodeURIComponent(ledger)}?mode=ro`;
+  signal?.throwIfAborted();
+  const cwd = await mkdtemp(join(tmpdir(), 'diarie-liggare-'));
+  try {
+    const result = await listLedger(context, cwd, uri);
+    // A server treating the URI as a filename could create an empty
+    // register and return success. Never accept that as the real list.
+    const created = await readdir(cwd);
+    if (created.length) throw new Error('liggare-mcp did not open the ledger read-only');
+    return result;
+  } finally {
+    await rm(cwd, { force: true, recursive: true });
+  }
+}
+
+/**
+ * @param {ReadContext} context
+ * @param {string} cwd A private, empty working directory.
+ * @param {string} uri
+ * @returns {ReturnType<typeof readEntries>}
+ */
+async function listLedger ({ root, signal, version = 'unknown' }, cwd, uri) {
   const client = new Client({ name: 'diarie-liggare', version });
   const transport = new StdioClientTransport({
     command: 'liggare-mcp',
-    cwd: dirname(process.execPath),
-    env: { LIGGARE_LEDGER: ledger, LIGGARE_ENABLE_SCAN: '0', LIGGARE_EXPERIMENTAL_WRITES: '0' },
+    cwd,
+    env: { LIGGARE_LEDGER: uri, LIGGARE_ENABLE_SCAN: '0', LIGGARE_EXPERIMENTAL_WRITES: '0' },
     stderr: 'ignore',
   });
   // `client.close()` waits for the server to end by itself, and Diarie will not wait for that. The
@@ -184,11 +221,10 @@ async function readLiggare ({ root, signal, version = 'unknown' }) {
 
 /**
  * @param {'complete'|'partial'} state
- * @param {string} root
+ * @param {string} scope
  * @returns {Coverage[]}
  */
-function coverageOf (state, root) {
-  const scope = ledgerPath(root);
+function coverageOf (state, scope) {
   const claim = 'the unresolved comments on file in the Liggare ledger';
   return [state === 'partial'
     ? { scope, claim, state, reason: 'the Liggare posting was capped before its full scope was available' }
@@ -200,18 +236,18 @@ function coverageOf (state, root) {
  * @returns {Promise<Snapshot>}
  */
 async function readSnapshot (context) {
-  const { root } = context;
-  const result = await readLiggare(context).catch(cause => {
+  const ledger = ledgerPath(context.root);
+  const result = await readLiggare(context, ledger).catch(cause => {
     if (isErrorWithCode(cause) && cause.code === 'ENOSOURCE') throw cause;
     throw Object.assign(
-      new Error(`Cannot read the Liggare ledger: ${String(cause)}`, { cause }),
+      new Error(`Cannot read the Liggare ledger at ${ledger}`, { cause }),
       { code: 'EREAD' }
     );
   });
   return {
     protocol: 1,
     provider: providerId('liggare'),
-    scope: ledgerPath(root),
+    scope: ledger,
     facts: result.entries.filter(item => isWork(item)).map(item => ({
       kind: /** @type {const} */ ('observation'),
       role: /** @type {const} */ ('checklist'),
@@ -227,7 +263,7 @@ async function readSnapshot (context) {
       at: { file: item.source.file, start: item.source.line, end: item.source.line, unit: /** @type {const} */ ('line') },
     })),
     diagnostics: [],
-    coverage: coverageOf(result.coverage, root),
+    coverage: coverageOf(result.coverage, ledger),
     metadata: { fileCount: 1, kind: 'checklist', reminders: remindersOf(result.entries) },
   };
 }
@@ -267,8 +303,9 @@ const liggare = {
         if (!Array.isArray(reminders)) throw new Error('Liggare snapshot is missing its reminders');
         return parseContribution({ reminders, coverage: snapshot.coverage });
       }
-      const result = await readLiggare(context);
-      return { reminders: remindersOf(result.entries), coverage: coverageOf(result.coverage, context.root) };
+      const ledger = ledgerPath(context.root);
+      const result = await readLiggare(context, ledger);
+      return { reminders: remindersOf(result.entries), coverage: coverageOf(result.coverage, ledger) };
     } catch (cause) {
       throw Object.assign(new Error(cause instanceof Error ? cause.message : String(cause), { cause }), { code: 'ELIGGARE' });
     }

@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import {
@@ -231,4 +232,55 @@ test('recorded tags stay visible without assigning work to a mention or a packag
     assert.equal(reminders[0]?.annotation, variant === 'main' ? 'TODO [2099-01-01] (ledger tags @jo)' : 'TODO [2099-01-01]');
     assert.equal(reminders[1]?.annotation, undefined);
   }
+});
+
+test('the MCP server can see a live change but cannot initialise or update the database', async t => {
+  const root = project(t, `
+    const { DatabaseSync } = await import('node:sqlite');
+    const { default: assert } = await import('node:assert/strict');
+    assert.equal(process.env.LIGGARE_ENABLE_SCAN, '0');
+    assert.equal(process.env.LIGGARE_EXPERIMENTAL_WRITES, '0');
+    assert.equal(params.name, 'list_todos');
+    const db = new DatabaseSync(process.env.LIGGARE_LEDGER);
+    entry.comment = db.prepare('SELECT message FROM notes').get().message;
+    assert.throws(() => db.exec('CREATE TABLE todos (title TEXT)'), /readonly/);
+    db.close();
+    ${answer}
+  `);
+  const ledger = join(root, 'test #1 & 100%.sqlite');
+  const db = new DatabaseSync(ledger);
+  const old = process.env['LIGGARE_LEDGER'];
+  try {
+    db.exec("PRAGMA journal_mode = WAL; PRAGMA wal_autocheckpoint = 0; CREATE TABLE notes(message); INSERT INTO notes VALUES('Repair')");
+    const before = readFileSync(ledger);
+    process.env['LIGGARE_LEDGER'] = ledger;
+    const reading = liggare.readSnapshot({ root });
+    process.env['LIGGARE_LEDGER'] = 'another.sqlite';
+    const snapshot = await reading;
+    assert.equal(snapshot.scope, ledger);
+    assert.equal(snapshot.coverage[0]?.scope, ledger);
+    assert.equal(snapshot.facts[0]?.kind, 'observation');
+    assert.equal(snapshot.facts[0].payload.title, 'Repair');
+    assert.deepEqual(readFileSync(ledger), before);
+    assert.equal(db.prepare("SELECT name FROM sqlite_schema WHERE name = 'todos'").get(), undefined);
+  } finally {
+    db.close();
+    if (old === undefined) delete process.env['LIGGARE_LEDGER'];
+    else process.env['LIGGARE_LEDGER'] = old;
+  }
+});
+
+test('rejects a server that created a different ledger in its working directory', async t => {
+  const root = project(t, `
+    writeFileSync('wrong.sqlite', 'wrong file');
+    reply({ content: [], structuredContent: { total: 0, returned: 0, truncated: false, entries: [] } });
+  `);
+  await assert.rejects(loadProject({ root, only: ['liggare'] }), { code: 'EREAD', message: /read-only/ });
+});
+
+test('a failed tool explains why the ledger could not be opened', async t => {
+  const root = project(t, "reply({ isError: true, content: [{ type: 'text', text: 'attempt to write a readonly database' }] });");
+  await assert.rejects(loadProject({ root, only: ['liggare'] }), {
+    code: 'EREAD', message: /ledger\.sqlite.*list_todos failed: attempt to write a readonly database/,
+  });
 });
