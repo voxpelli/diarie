@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { computeStats, howProject, loadProject } from 'diarie';
 
 import { parseRoadmap } from '../../../lib/extensions/roadmap/parse.js';
@@ -44,7 +46,7 @@ test('how cites the local legend and uncounted marks without assigning a graph s
   const project = await loadProject({ root });
   assert.deepEqual(computeStats(project).checklist, { total: 2, open: 1, checked: 1 });
   assert.equal(project.coverage[0]?.state, 'complete');
-  assert.match(project.coverage[0]?.claim ?? '', /Found \[~\] \[ \] outside this count.*diarie how/);
+  assert.match(project.coverage[0]?.note ?? '', /4 × \[~\].*1 × \[ \] in tables, 1 × \[~\] in tables.*diarie how/);
 });
 
 test('marker hints skip links, inline examples, literal tags and ordinary boxes', () => {
@@ -93,7 +95,7 @@ test('GFM list markers and Diarie labels answer separate questions', async t => 
   assert.deepEqual(project.snapshots[0]?.metadata?.['markedItems'], [
     { ...example, label: 'partial', origin: 'default' },
   ]);
-  assert.match(project.coverage[0]?.claim ?? '', /1 × \[~\] “partial” \(Diarie default/);
+  assert.match(project.coverage[0]?.note ?? '', /1 × \[~\] “partial” \(Diarie default/);
   const markerLabels = { '[~]': 'partially shipped', '[R]': 'manager review', '[!]': 'important', '[—]': 'deferred' };
   writeFileSync(join(root, 'diarie.config.json'), JSON.stringify({ extensions: [['roadmap', { markerLabels }]] }));
   const configured = await loadProject({ root });
@@ -108,12 +110,12 @@ test('GFM list markers and Diarie labels answer separate questions', async t => 
   ]);
   const { extensions: [entry] } = await howProject({ root });
   assert.match(entry?.guidance?.covers.join('\n') ?? '', /1 × \[~\] “partially shipped” \(configured\)/);
-  assert.doesNotMatch(configured.coverage[0]?.claim ?? '', /Diarie default/);
+  assert.doesNotMatch(configured.coverage[0]?.note ?? '', /Diarie default/);
   const active = await loadProject({ root, only: [['roadmap', { markerLabels: { '[~]': 'in progress' } }]] });
-  assert.match(active.coverage[0]?.claim ?? '', /“in progress” \(configured\)/);
+  assert.match(active.coverage[0]?.note ?? '', /“in progress” \(configured\)/);
   const off = await loadProject({ root, only: [['roadmap', { markerLabels: { '[~]': false } }]] });
   assert.equal(off.snapshots[0]?.metadata?.['markedItems'], undefined);
-  assert.match(off.coverage[0]?.claim ?? '', /Found \[~\]/);
+  assert.match(off.coverage[0]?.note ?? '', /1 × \[~\],/);
 });
 
 test('marker labels cannot redefine GFM, hide typos or smuggle in a second line', async t => {
@@ -159,4 +161,29 @@ test('only literal markers on list entries with titles receive a reading', () =>
   assert.deepEqual(gaps.filter(gap => gap.description.includes('code spans')), [
     { line: 1, description: 'list items starting with [~] in code spans' },
   ]);
+});
+
+test('plain and JSON results keep marker counts beside the checklist with or without matches', t => {
+  const root = mkdtempSync(join(tmpdir(), 'roadmap-marks-'));
+  t.after(() => rmSync(root, { force: true, recursive: true }));
+  writeFileSync(join(root, 'ROADMAP.md'), '- [ ] Planned\n- [~] Editor\n- [~] Settings\n');
+  const cli = fileURLToPath(new URL('../../../cli.js', import.meta.url));
+  const run = (/** @type {string[]} */ ...args) =>
+    spawnSync(process.execPath, [cli, ...args, '--root', root], { encoding: 'utf8' });
+  const result = run('stats', '--json');
+  const { checklist, coverage: [coverage] } = JSON.parse(result.stdout);
+  assert.deepEqual(checklist, { total: 1, open: 1, checked: 0 });
+  assert.equal(coverage.state, 'complete');
+  assert.match(coverage.note, /2 × \[~\] .*diarie how/);
+  for (const args of [['stats'], ['ready', '--strict'], ['ready', '--filter', 'completed']]) {
+    const { status, stderr, stdout } = run(...args);
+    assert.equal(status, 0, stdout);
+    assert.equal(stderr, '');
+    assert.equal(stdout.split(coverage.note).length, 2, stdout);
+  }
+  writeFileSync(join(root, 'ROADMAP.md'), '- [~] Editor\n\n[Missing](child/ROADMAP.md)\n');
+  const partial = run('ready', '--strict');
+  assert.equal(partial.status, 2);
+  assert.match(partial.stdout, /Incomplete \(partial\)/);
+  assert.match(partial.stdout, /1 × \[~\]/);
 });

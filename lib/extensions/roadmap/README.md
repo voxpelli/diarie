@@ -80,8 +80,10 @@ If your project means “in progress”, put this in `diarie.config.json`.
 { "extensions": [["roadmap", { "markerLabels": { "[~]": "in progress", "[!]": "blocked" } }]] }
 ```
 
-Run `diarie how` to see which labels are defaults, which you configured
-and where the marks occur. Check the project's own legend. Diarie cites
+`diarie stats` and `diarie ready` show up to four groups of marks outside
+the count. In JSON, look for the Markdown entry’s `note` in `coverage`.
+Run `diarie how` with the same selection to see the locations, the defaults
+and any labels you configured. Check the project's own legend. Diarie cites
 examples without trying to interpret prose. Use `"[~]": false` to disable
 the default. For [GitLab task lists](https://docs.gitlab.com/user/markdown/#task-lists),
 use `"[~]": "inapplicable"` instead. Diarie does not guess from a remote.
