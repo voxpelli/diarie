@@ -402,6 +402,13 @@ The codes are part of the machine contract:
 | `EWRITE`       | `init` or `migrate` could not write the store. Check the named output and any recovery instructions. |
 | `EREAD`        | What an extension reads exists but could not be read.                                                               |
 
+For a YAML syntax error, open the file at the reported line and column.
+The line includes the opening `---` of a Markdown record. When the parser
+provides a location, `--json` keeps the reason in `errors` and puts the
+marked text in [`excerpts`](./lib/extensions/CONTRACT.md#diagnostics-and-coverage).
+Long lines show just the area around the error. A tab appears as `→`
+in the terminal and stays a tab in the parsed JSON.
+
 A bare `diarie` (or `diarie --help`) is help on stdout with exit 0 — you asked for orientation, so
 orientation is the answer in every mode. A **flag standing where a command belongs** is not that:
 `diarie --json ready` exits 1 with `EUSAGE`, because the command was given and would otherwise be

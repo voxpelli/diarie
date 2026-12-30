@@ -2148,7 +2148,7 @@ tasks:
     updated: '2026-12-30'
   - id: diarie-snp
     title: 'The YAML parse snippet: the loader throws it away, `validate` puts 5 newlines in a string array — neither channel is right'
-    status: pending
+    status: completed
     type: task
     priority: medium
     labels:
@@ -2160,6 +2160,7 @@ tasks:
       - "🚨 SO THE TWO CHANNELS ARE WRONG IN OPPOSITE DIRECTIONS, and that is the actual finding: the loader is machine-safe and human-poor; validate is human-good and machine-hostile. Fixing either one in isolation just moves the defect. The right shape is the structured `Diagnostic[]` — snippet, line, column as FIELDS rather than embedded newlines — at which point both channels can carry the full diagnostic without either lying"
       - "DO NOT `fix` this by making the loader multi-line. `ready --json`'s `warnings[]` is payload a machine consumer reads, and it is the ONE channel this project holds up as the model to copy (payload AND stderr AND the --strict exit code). Putting newlines into it would break the model rather than extend it"
       - "HOW IT SURVIVED, worth recording because it is the reusable part: this was listed under `what is ALREADY GOOD — do not break it` in the remediation plan, as `js-yaml's parse snippet passed through verbatim with the caret and → for tabs`. Nobody re-checks a thing already labelled good, so the label suppressed the check that would have caught it. A do-not-break list is load-bearing documentation that no gate validates"
+      - '2026-12-30 — The shared task reader had since lost the snippet in both commands, and frontmatter marked a tab on line 3 as line 2. SourceExcerpt now preserves a bounded slice of the affected line, with file coordinates, separately from the reason. CLI and library tests cover both file types, CRLF, missing marks and a long line.'
     description: >-
       Found 2026-08-06 while verifying a do-not-break list against the real binary, rather than by
       any gate — no test asserts either channel's rendering of a parse failure.
@@ -2168,7 +2169,7 @@ tasks:
       that says WHERE the file broke, for the reader who only runs `ready`.
       SEQUENCING: this is the same defect the structured-diagnostics work exists to fix, seen from
       the loader's side. Do them together, or do this one second.
-    updated: '2026-08-06'
+    updated: '2026-12-30'
   - id: diarie-fxa
     title: '`npm run fix` aborts before its two working fixers when an ast-grep invariant fires'
     status: pending

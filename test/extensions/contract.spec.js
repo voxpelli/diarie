@@ -510,7 +510,8 @@ test('validation-only advice keeps its excerpt out of the readiness answer', asy
     },
   });
   const options = { root, only: [extension] };
-  assert.deepEqual((await lintProject(options)).excerpts, [at]);
+  const report = await lintProject(options);
+  assert.deepEqual(report.excerpts, [at]);
   const result = await doReady({ project: await resolveProject(options), filter: undefined });
   assert.equal(result.mode, 'partition');
   assert.equal(result.excerpts, undefined);

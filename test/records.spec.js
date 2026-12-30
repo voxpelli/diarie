@@ -103,13 +103,13 @@ describe('parseFrontmatter — four failures, not one', () => {
     assert.match(parsed.reason, /unterminated/);
   });
 
-  it('YAML that throws is reported with js-yaml\'s own message kept intact', () => {
-    // The parse snippet with its caret is the most actionable thing in the message —
-    // paraphrasing it would cost the column the reader needs.
+  it('reports the YAML error and its position in the original document', () => {
     const parsed = parseFrontmatter(doc('title: has a `status: pending` colon'));
     assert.ok(!parsed.ok);
     assert.match(parsed.reason, /invalid YAML in frontmatter/);
-    assert.match(parsed.reason, /\^/);
+    assert.doesNotMatch(parsed.reason, /\n/);
+    assert.equal(parsed.point?.line, 2);
+    assert.equal(parsed.point?.text[parsed.point.column - 1], ':');
   });
 
   it('frontmatter that parses to a SCALAR holds no fields, and says so', () => {
@@ -320,7 +320,7 @@ describe('validate — the whole store, end to end', () => {
     const result = await validateWork({ project: await resolveProject({ root }) });
 
     assert.equal(result.errors.length, 1);
-    assert.match(result.errors[0] ?? '', /decisions\/a\.md: invalid YAML in frontmatter/);
+    assert.match(result.errors[0] ?? '', /decisions[\\/]a\.md:2:\d+: invalid YAML in frontmatter/);
   });
 
   it('a stray entry is a WARNING in the payload, never a stderr-only aside', async () => {
