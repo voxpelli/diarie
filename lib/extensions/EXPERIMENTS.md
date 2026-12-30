@@ -1,7 +1,60 @@
 # Extension contract experiments
 
-The normative protocol is documented in [CONTRACT.md](./CONTRACT.md). This file tracks
-ideas that are deliberately outside protocol 1.
+The normative protocol is documented in [CONTRACT.md](./CONTRACT.md).
+These notes cover what we learned, when to publish an extension and
+which ideas remain outside protocol 1.
+
+## When to publish an extension
+
+The [Git](../../packages/diarie-git/ROADMAP.md),
+[GitHub](../../packages/diarie-github/ROADMAP.md) and
+[Tangled](../../packages/diarie-tangled/ROADMAP.md) workspaces are private
+experiments. Each can progress independently. The Liggare extension has
+[separate release instructions](https://github.com/voxpelli/diarie/blob/main/CONTRIBUTING.md#publish-a-package).
+The archive check in the release exercise stays a teaching example.
+
+### Private experiment
+
+Keep `private: true` while testing a specific question. For each trial,
+record the project and revision, what the maintainer would have done with
+their usual tools, what Diarie showed and what they actually did. Cite the
+source and record misleading results too. A change to the shared contract
+can be a useful outcome even if the package stays private.
+
+### Public preview
+
+Consider an npm prerelease under the `next` tag when the package roadmap
+has evidence for each of its preview conditions. Before publishing, verify
+all of the following.
+
+* A fresh project outside the checkout can install the packed extension
+  alongside a released version of Diarie. It uses public exports, passes
+  `checkExtension()` and works through the library and CLI without a
+  package-specific exception in core.
+* The README and `diarie how` explain what the extension reads, any access
+  it needs and what it can miss. We expect `how()` from extensions we
+  publish. It remains optional in protocol 1.
+* The extension is read-only and runs only when selected. Readers can
+  distinguish a missing or partial source from an empty result. Removing
+  the extension leaves the project's files, issues and workflow intact.
+* The package has its own version and release path. Rehearse publishing
+  just its tarball without releasing core or another extension.
+
+### Supported extension
+
+Move to regular releases under `latest` when maintainers keep using the
+preview in real planning sessions, the useful cases and known failures
+have regression tests, and someone commits to maintaining the integration
+as Diarie and the source evolve.
+
+### When to retire an experiment
+
+Retire a reader if repeated comparisons show that the source's own tools
+answer the same question just as well, or if upkeep outweighs the benefit.
+Stop if the only way forward requires special treatment in core, background
+sync or writes to project data.
+Keep the useful fixtures and findings. Review any shared contract features
+separately, since another extension may now rely on them.
 
 ## Authored Markdown metadata
 
@@ -73,8 +126,9 @@ the task closed, it disappeared from the comparison, including with `--all`.
 What it did not do is find the two tasks that prompted it. `diarie-mig` and `diarie-gig` were
 finished without any commit saying so. It can only be as good as the habit of writing "Closes".
 
-Delete it, and the role with it, if it comes to need an exception in core, if most of what it
-shows turns out to be wrong, or if no second extension has a use for evidence.
+The [Git trial](../../packages/diarie-git/ROADMAP.md) tests whether the
+claims help maintainers. If we retire the reader, check whether a second
+extension uses `evidence` before proposing a change to the protocol.
 
 ## Which relationships help a reader?
 
@@ -179,7 +233,9 @@ Filtering by title or bot author would also hide useful automation.
 out simpler: no key, and two requests. It needed no change to the protocol, which is the best sign
 so far that `url` locations and issue IDs fit more than GitHub.
 
-Delete either if it needs an exception in core, or if the site's own list turns out to be enough.
+The [GitHub trial](../../packages/diarie-github/ROADMAP.md) starts with
+a triaged list. The [Tangled trial](../../packages/diarie-tangled/ROADMAP.md)
+compares reminders with candidates when the source has no blocker data.
 
 ## Reopening criteria
 

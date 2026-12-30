@@ -53,19 +53,16 @@ and preserved every one of the 1,486 open boxes.
 
 ### Which signals deserve to change the answer?
 
-* [ ] Find a real discrepancy that [Git evidence](./packages/diarie-git/README.md)
-  helps someone resolve. [Three more projects](./lib/extensions/EXPERIMENTS.md#reconcile)
-  yielded no outstanding claims. A [comparison with open checkboxes](./lib/extensions/EXPERIMENTS.md#which-relationships-help-a-reader)
-  suggested three commits. Only one addressed the full request.
-  Before expanding `reconcile`, compare it with
-  `ready` on a reopened issue or a task left open after a merge. If it changes
-  no decision, consider dropping the command.
-* [ ] Decide where issues belong. On 2026-12-29 the [GitHub reader](./packages/diarie-github/README.md)
-  offered [Renovate’s dashboard](https://github.com/voxpelli/diarie/issues/6) as
-  Diarie’s only ready issue. The [Tangled reader](./packages/diarie-tangled/README.md)
-  found no open issues here. Try a maintainer’s triaged list with a real blocker
-  and a reopened issue. Keep both adapters experimental until their output
-  distinguishes actionable work from an unblocked inbox.
+* [ ] Compare the [GitHub](./packages/diarie-github/ROADMAP.md) and
+  [Tangled](./packages/diarie-tangled/ROADMAP.md) trials. Can a reader tell
+  which issues are open, which have no known blockers and which the
+  maintainer has chosen to work on? Check whether the same distinction
+  helps with Markdown checklists and due Liggare reminders.
+* [ ] During the [Git trial](./packages/diarie-git/ROADMAP.md), compare
+  `ready` with `reconcile` on a reopened issue or a task left open after a
+  merge. Keep the separate command if it changes what someone decides to
+  edit. [Graph consistency](./lib/extensions/EXPERIMENTS.md#reconcile)
+  may belong in validation even if Git evidence proves useful.
 
 ### When do ordinary files need more structure?
 
@@ -80,8 +77,10 @@ and preserved every one of the 1,486 open boxes.
   and cycles before relying on it.
 
 The [Liggare roadmap](./packages/diarie-liggare/ROADMAP.md) tracks ledger coverage,
-scanner reuse and reminders. The [extension experiments](./lib/extensions/EXPERIMENTS.md)
-record why each adapter exists and when to remove it.
+scanner reuse and reminders. The adapter can ship once Liggare and a
+compatible Diarie version are available.
+The three private experiments each have their own trials and share
+[criteria for publication and retirement](./lib/extensions/EXPERIMENTS.md#when-to-publish-an-extension).
 
 [apfs]: https://github.com/voxpelli/md-wiki-vec/blob/8119a4ef889afbb23037f4559e23bb92121dbd4b/ROADMAP.md#L1427
 
