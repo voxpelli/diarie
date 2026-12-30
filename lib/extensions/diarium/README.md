@@ -39,6 +39,18 @@ combined graph for duplicate identities, missing endpoints and cycles.
 Markdown and Liggare supply observations. Their open items remain candidates
 without adding dependencies to the graph.
 
+## What applies today?
+
+`diarie how --only diarium` names the task files and gives examples of
+decision and document files to read. It also points out entries the store
+reader skips. Run `validate` to check the contents.
+
+For decisions, read the body and dated revisions. Validation checks required
+frontmatter, including status, and that the ID and type match the file and
+directory. A decision can say `pending` long after someone settled it.
+A field such as `superseded_by` is extra metadata. Diarie cannot follow it
+or detect a missing successor or a cycle there.
+
 ## Task fields
 
 Each task row needs `id`, `title`, `status` and `type`. Optional keys are

@@ -93,6 +93,51 @@ test('YAML contributes graph validation through the extension contract', async t
   assert.match(info.extensions[1]?.guidance?.covers.join('\n') ?? '', /dependencies/);
 });
 
+for (const store of TRACKER_DIRS) {
+  test(`how names the files and record limits of the selected ${store} store`, async t => {
+    const root = mkdtempSync(join(tmpdir(), 'diarie-how-store-'));
+    t.after(() => rmSync(root, { force: true, recursive: true }));
+    const tasks = join(store, 'tasks', 'tasks-release.yaml');
+    mkdirSync(join(root, store, 'tasks'), { recursive: true });
+    writeFileSync(join(root, tasks), yaml);
+
+    const describe = async () => {
+      const { extensions } = await howProject({ root, only: ['diarium'] });
+      return extensions[0]?.guidance;
+    };
+    const plan = await describe();
+    assert.deepEqual(plan?.files, [tasks]);
+    assert.deepEqual(plan?.limitations, []);
+
+    const decisions = join(store, 'decisions');
+    mkdirSync(join(root, decisions));
+    for (const id of ['one', 'two', 'three', 'four']) {
+      writeFileSync(join(root, decisions, `${id}.md`), [
+        '---', `id: ${id}`, `title: Decision ${id}`, 'type: decision', 'status: pending', '---',
+        'Accepted after review.',
+      ].join('\n'));
+    }
+    const withRecords = await describe();
+    const [limit] = withRecords?.limitations ?? [];
+    assert.match(limit?.description ?? '', /decision history/);
+    assert.deepEqual(limit?.locations, ['four', 'one', 'three'].map(id => ({
+      file: join(decisions, `${id}.md`), line: 1,
+    })));
+    assert.equal(limit?.additionalLocations, 1);
+
+    const document = join(store, 'docs', 'design.md');
+    mkdirSync(join(root, store, 'docs'));
+    writeFileSync(join(root, document), '---\nid: design\ntype: doc\ntitle: Design\nstatus: pending\n---\n');
+    mkdirSync(join(root, store, 'decisons'));
+    writeFileSync(join(root, store, 'tasks', 'typo.yaml'), yaml);
+    const ignored = await describe();
+    assert.deepEqual(ignored?.files, [tasks]);
+    const documentLimit = ignored?.limitations.find(item => item.description.includes('document contents'));
+    assert.deepEqual(documentLimit?.locations, [{ file: document, line: 1 }]);
+    assert.ok(ignored?.limitations.some(item => item.description.includes('typo.yaml') && item.description.includes('decisons')));
+  });
+}
+
 test('missing and unusable IDs leave one gap per file without losing valid siblings', async t => {
   const root = setup(t, yaml + '  - {title: Lost}\n  - {id: 42, title: Also lost}\n', '- [ ] Check\n');
   const project = await loadProject({ root });
