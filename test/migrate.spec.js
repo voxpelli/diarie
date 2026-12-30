@@ -25,11 +25,11 @@ import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { env } from 'node:process';
+import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
   existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync,
 } from 'node:fs';
-import { describe, it } from 'node:test';
 
 import { isObject, isStringArray } from '@voxpelli/typed-utils';
 import { load } from 'js-yaml';
@@ -1826,11 +1826,40 @@ describe('the write itself', () => {
     assert.equal(readFileSync(archive, 'utf8'), jsonl({}));
   });
 
-  it('a write that fails halfway removes the store it had started', (t) => {
-    // A 300-character id is valid but longer than a filename may be, so the decision is the
-    // write that fails, after the archive and the task file.
-    const result = migrateText(t, jsonl({}, { id: 'd'.repeat(300), issue_type: 'decision' }));
+  it('a failed redo preserves the original archive and tasks and prints just one error', t => {
+    const dir = tmpDir(t);
+    const store = join(dir, 'diarium');
+    const tasks = join(store, 'tasks', 'tasks-backlog.yml');
+    const archive = join(store, '_archive', 'bd-final-export.jsonl');
+    mkdirSync(join(store, 'tasks'), { recursive: true });
+    mkdirSync(join(store, '_archive'));
+    mkdirSync(join(store, 'decisions', 'fx-decn.md'), { recursive: true });
+    writeFileSync(tasks, 'tasks: []\n');
+    writeFileSync(archive, 'original archive\n');
+    const result = runDiarie(['migrate', EXPORT, '--root', dir, '--force', '--json'], dir);
     assert.equal(result.code, 1);
-    assert.deepEqual(readdirSync(result.dir), []);
+    const failure = JSON.parse(result.stdout);
+    assert.equal(failure.code, 'EWRITE');
+    assert.match(failure.error, /fx-decn\.md/);
+    assert.equal(readFileSync(tasks, 'utf8'), 'tasks: []\n');
+    assert.equal(readFileSync(archive, 'utf8'), 'original archive\n');
+    assert.deepEqual(readdirSync(dir), ['diarium']);
+  });
+
+  it('a migration cannot take a store while init holds its lock', t => {
+    const dir = tmpDir(t);
+    const lock = join(dir, '.diarium-init-lock');
+    mkdirSync(lock);
+    writeFileSync(join(lock, 'held'), 'keep');
+    const result = runDiarie(['migrate', EXPORT, '--root', dir, '--json'], dir);
+    assert.equal(result.code, 1);
+    assert.equal(JSON.parse(result.stdout).code, 'EEXIST');
+    assert.deepEqual(readdirSync(dir), ['.diarium-init-lock']);
+    assert.equal(readFileSync(join(lock, 'held'), 'utf8'), 'keep');
+  });
+
+  it('a decision filename too long to write leaves the root empty', t => {
+    const result = migrateText(t, jsonl({}, { id: 'd'.repeat(300), issue_type: 'decision' }));
+    assertRefused(result, 'EWRITE');
   });
 });

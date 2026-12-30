@@ -1760,6 +1760,15 @@ describe('every store and CLI error code, through the real CLI boundary', () => 
       run: () => run(READY, ['.', '--json'], ''),
     },
     {
+      code: 'EWRITE',
+      why: 'a directory in place of a migration output',
+      run: t => {
+        const dir = tmpDir(t, 'bad-output-');
+        mkdirSync(join(dir, 'diarium', '_archive', 'bd-final-export.jsonl'), { recursive: true });
+        return run(['migrate'], [join(FIXTURES, 'bd-export.jsonl'), '--root', dir, '--force', '--json'], '');
+      },
+    },
+    {
       code: 'ECONFIG',
       why: 'malformed config',
       run: t => {

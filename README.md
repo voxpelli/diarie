@@ -366,7 +366,7 @@ So:
 | exit  | meaning                                                                                                                                                                                                |
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **0** | The answer is on stdout. An **empty but present** store is a legitimate answer. A bare `diarie`, or `--help`/`--version`, also exits 0 — with the help on stdout.                                      |
-| **1** | Input or operational failure. A machine-readable `code` says how: `ENOSTORE`, `EUSAGE`, `EEXIST`, `ETWOSTORES`, `ELEGACY`, `ELOSSY`, `EPLUGINSTORE`, `ECONFIG`, `EUNTRUSTED`, `ENOSOURCE`, or `EREAD`. |
+| **1** | Input or operational failure. A machine-readable `code` says how: `ENOSTORE`, `EUSAGE`, `EEXIST`, `ETWOSTORES`, `ELEGACY`, `ELOSSY`, `EPLUGINSTORE`, `ECONFIG`, `EUNTRUSTED`, `ENOSOURCE`, `EREAD`, or `EWRITE`. |
 | **2** | It ran, and the answer is **no**: the store is unsound (`validate` found errors, or `ready --strict` on a store with dropped rows or dropped files).                                                   |
 
 With `--json`, an error is a JSON object on **stdout**, not a message on stderr:
@@ -398,6 +398,7 @@ The codes are part of the machine contract:
 | `ECONFIG`      | Extension/project configuration, dependency ordering, or extension loading failed.                                  |
 | `EUNTRUSTED`   | `diarie.config.json` names an extension that only a project without its own Diarie could supply.                    |
 | `ENOSOURCE`    | A file or an extension's data is missing.                                                                           |
+| `EWRITE`       | Migration could not write the store. Check the named output and any recovery instructions. |
 | `EREAD`        | What an extension reads exists but could not be read.                                                               |
 
 A bare `diarie` (or `diarie --help`) is help on stdout with exit 0 — you asked for orientation, so
@@ -457,6 +458,16 @@ or `--default-slug`. An earlier copy under a different slug is a separate task.
 Before writing, Diarie validates the combined graph and records. If a surviving
 task depends on a task the redo would remove, the command refuses and leaves
 the previous archive intact.
+
+Migration prepares all outputs under `.diarium-init-lock/` in the project
+root. A new store appears in one rename. A redo replaces regular files
+one at a time and tries to restore them if a write fails. A directory or
+symlink in place of a file stops the redo. Allow space for the new files
+and copies of the originals. Keep other writers out during a redo.
+
+A crash can interrupt a redo. If the lock remains, first check whether
+another operation is running. Compare the store with any backups under
+`.diarium-init-lock/previous/` before clearing the lock and retrying.
 
 `--force` cannot choose between `diarium/` and `.diarium/`
 when both exist, cannot write beside legacy `.diarie/`, and cannot turn `--dotted` into a store

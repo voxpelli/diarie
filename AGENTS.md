@@ -100,6 +100,7 @@ JSON keeps the original, and goes through `jsonOut()`.
 * `0` means success.
 * `1` means an input, configuration, read, or operational error. With `--json`, report errors on
   stdout with their machine-readable code, such as `ENOSTORE` or `EUSAGE`.
+  A failed migration write uses `EWRITE`. Keep reports off stdout until the write succeeds.
 * `2` means the operation found an invalid result, such as a validation failure
   or a readiness check with `--strict`. Reserve it for `ResultError` and use the
   exit helper in `lib/utils/exit.js` so stdout can finish writing.
