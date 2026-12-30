@@ -164,6 +164,19 @@ test('a Markdown-only read keeps the project root without choosing between two s
   await assert.rejects(loadProject({ root, only: ['diarium'] }), { code: 'ETWOSTORES' });
 });
 
+test('a dangling store link stops discovery unless only the roadmap is selected', { skip: process.platform === 'win32' }, t => {
+  for (const name of TRACKER_DIRS) {
+    const root = project(t);
+    rmSync(join(root, TRACKER_DIRS[0]), { recursive: true });
+    symlinkSync('missing-store', join(root, name));
+    const result = ready(root, '--strict');
+    assert.equal(result.status, 1);
+    assert.equal(result.code, 'EREAD');
+    assert.ok(result.error?.includes(join(root, name)));
+    assert.deepEqual(ready(root, '--only', 'roadmap').titles, ['Roadmap']);
+  }
+});
+
 test('a retired store does not block a selected roadmap', async t => {
   const root = join(project(t), 'docs');
   mkdirSync(join(root, LEGACY_TRACKER_DIRS[0]));
