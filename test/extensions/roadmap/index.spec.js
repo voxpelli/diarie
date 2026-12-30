@@ -140,7 +140,7 @@ test('library preserves source order and counts every checkbox', async t => {
   writeFileSync(join(root, 'ROADMAP.md'), '- [x] First\n- [ ] Later\n');
   writeFileSync(join(root, 'PLAN.md'), '- [x] Second\n');
   const result = await loadProject({ root, files });
-  assert.equal(computeStats(result).total, 3);
+  assert.equal(computeStats(result).checklist?.total, 3);
   assert.deepEqual(result.items.filter(item => item.checked).map(item => item.source.file), files);
 });
 
@@ -188,7 +188,7 @@ test('linked roadmaps follow document order and skip duplicates, cycles and out-
   const project = await loadProject({ root, files: ['ROADMAP.md', 'second/ROADMAP.md'] });
   assert.deepEqual(project.items.map(item => item.title), ['Root', 'First', 'Deep', 'Second']);
   assert.equal(project.validation.fileCount, 4);
-  assert.equal(computeStats(project).total, 4);
+  assert.equal(computeStats(project).checklist?.total, 4);
 });
 
 test('an unread linked roadmap is reported and leaves the rest usable', async t => {

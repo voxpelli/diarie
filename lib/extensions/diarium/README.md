@@ -45,7 +45,7 @@ so you can spot an old copy left under a different slug. Review the
 [Beads import notes](../../../README.md#migrate-a-beads-export-safely) for
 the difference between the live store and its archive.
 
-In a mixed view, `stats.total` counts graph tasks from all selected sources.
+In a project, `stats.graph.total` counts graph tasks from all selected sources.
 `stats.checklist` counts open and checked items separately. Core checks the
 combined graph for duplicate identities, missing endpoints and cycles.
 Markdown and Liggare supply observations. Their open items remain candidates

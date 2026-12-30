@@ -63,15 +63,16 @@ test('YAML and Markdown load together in either order with separate readiness an
     const pending = filterProject(project, 'pending');
     assert.deepEqual(pending.items, items);
     assert.equal(pending.tasks.length, 2, 'the pending list includes the blocked task too');
-    const stats = computeStats(project);
+    const { checklist, graph: stats, sections } = computeStats(project);
+    assert.ok(stats);
     assert.equal(stats.total, 3);
     assert.equal(Object.values(stats.byStatus).reduce((sum, count) => sum + count, 0), stats.total);
     assert.equal(stats.ready, 1);
     assert.equal(stats.byStatus['pending'], 2);
     assert.equal(stats.byStatus['completed'], 0);
     assert.deepEqual(stats.stale, ['main/C']);
-    assert.deepEqual(stats.checklist, { total: 2, open: 1, checked: 1 });
-    assert.deepEqual(stats.sections, [{ source: { file: 'ROADMAP.md', line: 1 }, headings: [], open: 1, checked: 1 }]);
+    assert.deepEqual(checklist, { total: 2, open: 1, checked: 1 });
+    assert.deepEqual(sections, [{ source: { file: 'ROADMAP.md', line: 1 }, headings: [], open: 1, checked: 1 }]);
   }
   const graphOnly = await loadProject({ root, only: ['diarium'] });
   assert.equal(computeReady(graphOnly).items, undefined);

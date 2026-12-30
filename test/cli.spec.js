@@ -1325,7 +1325,7 @@ describe('THE FOUNDING DEFECT, for a MALFORMED ROW: a --json consumer must never
   it('`stats --json` carries it too — "present in the sum, absent from every answer"', (t) => {
     const { out } = run(STATS, ['--json'], brokenRow(t));
     const parsed = JSON.parse(out);
-    assert.equal(parsed.total, 1);
+    assert.equal(parsed.graph.total, 1);
     assert.ok(Array.isArray(parsed.warnings));
   });
 

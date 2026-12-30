@@ -147,10 +147,10 @@ describe('stats — doTheWork', () => {
   it('returns the summary as data', async () => {
     const { summary, warnings } = await statsWork({ days: 30, project: await resolveProject({ root: FIXTURES }) });
 
-    assert.equal(typeof summary.total, 'number');
-    assert.ok(summary.total > 0);
-    assert.equal(summary.ready, 3);
-    assert.ok(Array.isArray(summary.stale));
+    assert.ok(summary.graph);
+    assert.ok(summary.graph.total > 0);
+    assert.equal(summary.graph.ready, 3);
+    assert.ok(Array.isArray(summary.graph?.stale));
     assert.deepEqual(warnings, []);
   });
 
@@ -158,7 +158,7 @@ describe('stats — doTheWork', () => {
     // The coercion happened in setupCommand (validateStaleFlags). By the time the work
     // runs, `days` cannot be NaN — which is what stops the silent zero-stale answer.
     const { summary } = await statsWork({ days: 0, project: await resolveProject({ root: FIXTURES }) });
-    assert.ok(Array.isArray(summary.stale));
+    assert.ok(Array.isArray(summary.graph?.stale));
   });
 });
 

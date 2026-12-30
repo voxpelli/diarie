@@ -116,9 +116,13 @@ two roadmaps in the checkout's `examples/release/` directory.
 
 ## Read the results
 
-In a mixed view, `stats` keeps checklist counts separate from
-graph status and stale claims, and `total` counts graph tasks. See the [roadmap extension](lib/extensions/roadmap/README.md)
-and [Diarium extension](lib/extensions/diarium/README.md) for their contracts.
+`diarie stats --json` and `computeStats(project)` report each source kind
+separately. Read `checklist.open`, `checklist.checked` and `checklist.total`
+for checkboxes. Read `graph.total`, `graph.byStatus` and `graph.ready` for
+graph tasks. An absent group means no source reported that kind. A total
+of zero means one did and returned no rows. Check coverage in either case.
+See the [roadmap extension](lib/extensions/roadmap/README.md)
+and [Diarium extension](lib/extensions/diarium/README.md) for what they count.
 
 `ready` presents unchecked boxes as open candidates. Readiness requires a task
 graph with explicit states and dependencies. `ready --filter pending` selects
@@ -140,8 +144,8 @@ Look for `attention` on blocked rows as well as `needsAttention`.
 
 For `ready --blocked` and `stats --stale`, check `graphTaskCount` in JSON.
 An absent field means there was no graph. Zero means the graph yielded no
-rows. The same distinction applies to `computeReady(project)` and
-`computeStats(project)`. Compare `inProgress` in the stale report with
+rows. The same distinction applies to `computeReady(project).graphTaskCount`
+and `computeStats(project).graph?.total`. Compare `inProgress` in the stale report with
 `missingDates` and `malformedDates` before assuming all claims are recent.
 
 A claim is stale once the last update is more than 30 days old. Change
@@ -625,6 +629,13 @@ incomplete read on stdout, even if the matching lists are empty.
 `ready --blocked --json` keeps `blocked`, `needsAttention`, the graph count
 when available, coverage and diagnostics. It omits `ready` and `items`.
 Use `ready --json` for all three task lists and any open checklist items.
+
+**Statistics have separate groups.** For `stats --json`, move graph
+queries like `.total` and `.byStatus.pending` to `.graph.total` and
+`.graph.byStatus.pending`. The focused `stats --stale --json` report
+keeps `stale` at the top level. In JavaScript, use `computeStats(project).graph`
+for a selected graph. Calling `computeStats(tasks)` with a task array
+returns the graph counts directly.
 
 For an existing YAML store, rename the directory with `git mv .diarie diarium`
 or `git mv .diarie .diarium`. Replace `TASKS_ROOT` with `DIARIUM_ROOT` if you

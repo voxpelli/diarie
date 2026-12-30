@@ -58,7 +58,7 @@ test('a task whose parent does not exist needs attention and is never ready', t 
   assert.deepEqual(result.ready, []);
   assert.match(result.needsAttention[0].reason, /parent a\/TYPO \(missing\)/);
   assert.match(run(root, 'ready').stdout, /needs attention: parent a\/TYPO/);
-  assert.equal(JSON.parse(run(root, 'stats', '--json').stdout).ready, 0);
+  assert.equal(JSON.parse(run(root, 'stats', '--json').stdout).graph.ready, 0);
 });
 
 test('duplicate rows are counted, listed, and keep blocking what depends on them', t => {
@@ -69,7 +69,7 @@ test('duplicate rows are counted, listed, and keep blocking what depends on them
       '  - {id: A, title: Two, status: in_progress, type: task, updated: "2020-01-01"}\n',
   });
   const stats = JSON.parse(run(root, 'stats', '--json').stdout);
-  assert.equal(stats.total, 3);
+  assert.equal(stats.graph.total, 3);
   assert.match(stats.errors.join('\n'), /duplicate id/);
   const stale = JSON.parse(run(root, 'stats', '--stale', '--json').stdout);
   assert.deepEqual(stale.stale, ['a/A']);
@@ -376,7 +376,7 @@ test('text reports problems once and JSON repeats only its own diagnostics on st
   const { stdout } = run(dangling, 'stats');
   assert.match(stdout, /^total 2 {2}ready 0 {2}blocked 0 {2}stale 0 {2}needs attention 2$/m);
   assert.match(stdout, /Errors:\n {2}- .*NOPE/);
-  assert.equal(JSON.parse(run(dangling, 'stats', '--json').stdout).needsAttention, 2);
+  assert.equal(JSON.parse(run(dangling, 'stats', '--json').stdout).graph.needsAttention, 2);
 });
 
 test('a healthy store gets no problem lines', t => {
@@ -434,13 +434,15 @@ test('stale claims distinguish an unknown age from a recent update', async t => 
       '  - {id: C, type: task, title: Review, status: in_progress, updated: "2020-02-29"}\n' +
       '  - {id: D, type: task, title: Ship, status: pending}\n',
   });
-  const stats = computeStats(await loadProject({ root }));
+  const { graph: stats } = computeStats(await loadProject({ root }));
+  assert.ok(stats);
   assert.deepEqual(stats.missingDates, ['a/A']);
   assert.deepEqual(stats.malformedDates, ['a/B']);
   assert.deepEqual(stats.stale, ['a/C']);
   for (const flags of [[], ['--stale']]) {
     const { stdout } = run(root, 'stats', ...flags, '--json');
-    const result = JSON.parse(stdout);
+    const parsed = JSON.parse(stdout);
+    const result = flags.length ? parsed : parsed.graph;
     assert.deepEqual(result.stale, stats.stale);
     assert.deepEqual(result.missingDates, stats.missingDates);
     assert.deepEqual(result.malformedDates, stats.malformedDates);
@@ -474,7 +476,19 @@ test('graph queries show whether they read an empty graph or only checkboxes', a
     }
   }
   const project = await loadProject({ root });
-  assert.equal(computeStats(project).graphTaskCount, 0);
+  const mixed = computeStats(project);
+  const checklistOnly = computeStats(await loadProject({ root, only: ['roadmap'] }));
+  assert.deepEqual(checklistOnly.checklist, { total: 1, open: 1, checked: 0 });
+  assert.equal(checklistOnly.graph, undefined);
+  assert.deepEqual(mixed.checklist, checklistOnly.checklist);
+  assert.equal(mixed.graph?.total, 0);
+  assert.deepEqual(mixed.graph, computeStats(project.tasks));
+  for (const flags of [[], ['--only', 'roadmap']]) {
+    const output = JSON.parse(run(root, 'stats', '--json', ...flags).stdout);
+    assert.deepEqual(output.checklist, mixed.checklist);
+    assert.deepEqual(output.graph, flags.length ? undefined : JSON.parse(JSON.stringify(mixed.graph)));
+    assert.equal(output.total, undefined);
+  }
   assert.equal(computeReady(project).graphTaskCount, 0);
 });
 

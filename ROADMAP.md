@@ -129,6 +129,13 @@ readiness. The library and CLI agreed on each section.
 | [Pocket Relay][relay]         |             242 |                220 |               220 |
 | [code-wiki-vec][wiki-package] |             176 |                 90 |                28 |
 
+Adding an empty task store beside the selected [pi-scratchpad][scratchpad]
+plan made `stats.total` fall from 188 to 0 at [50fc1c1][trial]. The field
+had switched from counting boxes to counting graph tasks. Now
+`checklist.total` stays at 188 and `checklist.open` at 92. Only `graph`
+appears, with zero tasks. [The same test](./test/integrity.spec.js)
+covers both the CLI and the library.
+
 ### What the packed CLI could establish
 
 * **Pocket Relay.** “A welcoming place to glance” has 37 open boxes. The

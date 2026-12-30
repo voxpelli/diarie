@@ -37,7 +37,7 @@ test('limiting the read to selected files keeps navigation without importing the
   const scope = { files: [file], followLinks: false };
   writeFileSync(join(root, 'diarie.config.json'), JSON.stringify({ extensions: [['roadmap', scope]] }));
   const project = await loadProject({ root });
-  assert.equal(computeStats(project).total, 1);
+  assert.equal(computeStats(project).checklist?.total, 1);
   assert.deepEqual(project.items[0]?.links, ['../ROADMAP.md#shared']);
   assert.ok(project.snapshots[0]?.facts.some(fact => fact.kind === 'relation' && fact.relation === 'links-to'));
   assert.equal(project.coverage[0]?.state, 'complete');
@@ -52,7 +52,7 @@ test('limiting the read to selected files keeps navigation without importing the
 
   // A positional file supplies fresh settings. Following links is still the default.
   const linked = await loadProject({ root, files: [file] });
-  assert.equal(computeStats(linked).total, 2);
+  assert.equal(computeStats(linked).checklist?.total, 2);
   assert.equal(linked.coverage[0]?.state, 'partial');
   const explicit = await loadProject({ root, only: [['roadmap', { ...scope, followLinks: true }]] });
   assert.deepEqual(explicit.items, linked.items);

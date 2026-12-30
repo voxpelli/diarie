@@ -148,8 +148,8 @@ test('how cites an existing roadmap mentioned in code without adding it to the c
   assert.deepEqual(selected?.guidance?.limitations, []);
   const stats = spawnSync(process.execPath, [cli, 'stats', '--root', root, '--json'], { encoding: 'utf8' });
   assert.equal(stats.status, 0, stats.stdout);
-  const { candidates, coverage } = JSON.parse(stats.stdout);
-  assert.equal(candidates, 4);
+  const { checklist, coverage } = JSON.parse(stats.stdout);
+  assert.equal(checklist.open, 4);
   assert.equal(coverage[0].state, 'complete', 'the claim is limited to linked roadmaps');
 });
 
