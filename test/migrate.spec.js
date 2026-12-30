@@ -38,7 +38,7 @@ import { load } from 'js-yaml';
 
 import { isPriority, isStatus, isTaskType } from '../lib/schema.js';
 import {
-  CONSUMED_BD_FIELDS, parseBdExport, projectRecords, STATUS_MAP, TYPE_MAP,
+  CONSUMED_BD_FIELDS, parseBdExport, PRIORITY_MAP, projectRecords, STATUS_MAP, TYPE_MAP,
 } from '../lib/extensions/diarium/migrate/bd-map.js';
 import {
   groupTasks, MIGRATE_OPTIONS, normalizeBody, PLACED_BY, projectLive, splitBody, USAGE,
@@ -816,6 +816,16 @@ describe('the vocabulary maps carry VALID values, not merely known keys', () => 
   // by mutation: `bug: { type: 'bugg' }` turns the second one RED. JSDoc has no runtime effect,
   // so the predicate here runs against the real value whatever the annotations claim about it.
 
+  it('each priority maps identically from a number and its text representation', () => {
+    for (const [bd, mapped] of Object.entries(PRIORITY_MAP)) {
+      assert.ok(isPriority(mapped));
+      for (const priority of [bd, Number(bd)]) {
+        const task = projectLive(issue({ priority }), new Set(['p-1']), []);
+        assert.equal(task.priority, mapped);
+      }
+    }
+  });
+
   it('every STATUS_MAP value is a real task status', () => {
     for (const [bd, mapped] of Object.entries(STATUS_MAP)) {
       assert.ok(isStatus(mapped), `STATUS_MAP.${bd} → "${mapped}" is not a task status`);
@@ -916,6 +926,35 @@ describe('CONSUMED IS NOT PLACED: a field the projector names but cannot read', 
     assert.match(out, /acceptance_criteria — 1 record\(s\): x-1/);
     assert.match(out, /notes — 1 record\(s\): x-1/);
     assert.match(out, /design — 1 record\(s\): x-1/);
+  });
+
+  it('reports structured values without asking them to convert themselves to strings', t => {
+    const value = { toString: 'text' };
+    const { code, dir, stderr, stdout } = migrateOne(t, {
+      notes: value, custom: value, dependencies: value,
+    }, ['--json'], true);
+    assert.equal(code, 1);
+    assert.equal(stderr, '');
+    const report = JSON.parse(stdout);
+    assert.equal(report.code, 'ELOSSY');
+    assert.match(report.body, /custom — 1 record\(s\): x-1/);
+    assert.match(report.body, /notes .*placed only from a string/);
+    assert.match(report.body, /dependencies .*placed only from a list/);
+    assert.ok(!existsSync(join(dir, 'diarium')));
+  });
+
+  it('reports a structured dependency kind even when the object has a toString field', t => {
+    const type = { toString: 'links' };
+    const { code, stdout } = migrateOne(t, { dependencies: [{ type, depends_on_id: 'p-2' }, { type }] }, [], true);
+    assert.equal(code, 0);
+    assert.match(stdout, /"toString":"links".*malformed edge/);
+    assert.match(stdout, /"toString":"links".*untranslated edge type/);
+  });
+
+  it('a priority array cannot silently become the critical priority', t => {
+    const { code, stdout } = migrateOne(t, { priority: [0] }, [], true);
+    assert.equal(code, 0);
+    assert.match(stdout, /bd priority: \[0\]\) → medium/);
   });
 
   it('leaves NO TRACE, exactly as an unknown-field refusal does', (t) => {
