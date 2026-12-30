@@ -143,7 +143,7 @@
         <dl class="key">
           <div><dt><code>- [ ]</code></dt><dd><strong>Open.</strong> <code>diarie ready</code> lists the item as a candidate. Diarie doesn’t infer ownership or dependencies from the checkbox.</dd></div>
           <div><dt><code>- [x]</code> <code>- [X]</code></dt><dd><strong>Checked.</strong> <code>diarie stats</code> counts the item as checked. Nested items can still be open.</dd></div>
-          <div><dt><code>| [ ] |</code></dt><dd><strong>Table cell.</strong> A box in a table stays outside the checklist.<sup><a href="#note-table" id="ref-table">4</a></sup></dd></div>
+          <div><dt><code>| [ ] |</code></dt><dd><strong>Table cell.</strong> A box in a table stays outside the checklist.<sup><a href="#note-table" id="ref-table">5</a></sup></dd></div>
         </dl>
         <p>Checkboxes in numbered lists count too. Diarie labels items from quotes and footnotes as <code>[quoted]</code> and <code>[footnote]</code>. It skips checkboxes inside code blocks.</p>
         <p class="aside"><a href="https://github.github.com/gfm/#task-list-items-extension-">GitHub Flavored Markdown</a> defines two checkbox states, checked and unchecked. Ordinary spaces inside an empty box and before its title give the most consistent results across tools.</p>
@@ -151,10 +151,8 @@
 
       <section id="tilde">
         <h2>What does <code>[~]</code> mean?</h2>
-        <p>By default, Diarie reads <code>[~]</code> as <strong>partial</strong>. It lists these items separately from open and checked items.</p>
-        <p>The meaning of <code>[~]</code> varies between projects. Some use it for features that are already available but still need work.<sup><a href="#note-partial" id="ref-partial">3</a></sup> Others use it to mean <strong>in progress</strong>.<sup><a href="#note-active" id="ref-active">5</a></sup></p>
-        <p><a href="https://docs.gitlab.com/user/markdown/#task-lists">GitLab</a> uses <code>[~]</code> for an item that doesn’t apply. <a href="https://tangled.org/tangled.org/core/blob/ecd3fb6347204ac0877ee3e128e63a0600aad2d6/web/src/lib/markup/markdown.ts#L85-L107">Tangled’s renderer</a> leaves it as text.</p>
-        <p>A project can define its own labels in <code>diarie.config.json</code>. In this example, <code>[~]</code> means “in progress” and <code>[-]</code> means “deferred”. Custom labels change how Diarie describes these marks without changing the counts.</p>
+        <p>By default, Diarie interprets <code>[~]</code> as <strong>partially done</strong>.<sup><a href="#note-partial" id="ref-partial">4</a></sup> Some projects use it specifically for <strong>work in progress</strong>.<sup><a href="#note-active" id="ref-active">3</a></sup> <a href="https://docs.gitlab.com/user/markdown/#task-lists">GitLab</a> uses it to mark an item as <strong>not applicable</strong>. <a href="https://tangled.org/tangled.org/core/blob/ecd3fb6347204ac0877ee3e128e63a0600aad2d6/web/src/lib/markup/markdown.ts#L85-L107">Tangled’s renderer</a> leaves <code>[~]</code> as text.</p>
+        <p>The <a href="#reader">browser example</a> lists <code>[~]</code> items under “Outside the count”. A project can define its own labels in <code>diarie.config.json</code>. In the configuration below, <code>[~]</code> means “in progress” and <code>[-]</code> means “deferred”. Custom labels change how Diarie describes these marks without changing the counts.</p>
         <figure>
           <figcaption id="legend">diarie.config.json</figcaption>
           <pre tabindex="0" role="region" aria-labelledby="legend"><code>{
@@ -222,15 +220,15 @@
         <ol>
           <li id="note-next">Different uses of “Next” in <a href="https://github.com/stisla/stisla/blob/1b2d21233eb04fd4da745abefd510ab012f49f5f/ROADMAP.md#L17-L25">Stisla</a>, <a href="https://github.com/labstack/echo/blob/207d69645f7c30977d507021d4cf68d604fdaca1/ROADMAP.md#L21-L43">Echo</a> and <a href="https://github.com/benoitc/gunicorn/blob/5ced50eedef45f46fa77702f6a6c5e3272bb9278/docs/content/roadmap.md#L33-L40">Gunicorn</a>. <a href="#ref-next" aria-label="Back to headings">↩︎</a></li>
           <li id="note-files">Plans in <a href="https://github.com/2noise/ChatTTS/blob/77b89ee281cd479f5b1a787ada330dc975ca1f2a/README.md#L29-L53">ChatTTS</a>, <a href="https://github.com/groue/GRDB.swift/blob/ba709ef3c4976c5bde0eea7e997d6a7e31ac1c8d/TODO.md">GRDB.swift</a> and <a href="https://github.com/jd-opensource/taro-ui/blob/d0653307e44015ebf6de382f0a31dab4c9756e15/PLANS.md#L40-L46">Taro UI</a>. <a href="#ref-files" aria-label="Back to filenames">↩︎</a></li>
+          <li id="note-active"><a href="https://github.com/stisla/stisla/blob/1b2d21233eb04fd4da745abefd510ab012f49f5f/ROADMAP.md#L25">Stisla</a>, <a href="https://github.com/pass-with-high-score/universal-installer/blob/edd23982c236580f9ab471d5f3ad0e530970e20c/docs/TV_ROADMAP.md#L8">Universal Installer</a> and <a href="https://github.com/endel/quic-zig/blob/a8db82a8133d909f55101995f1198c150edbbb9d/TODO.md#L9">quic-zig</a> all define <code>[~]</code> as “in progress”. <a href="#ref-active" aria-label="Back to work in progress">↩︎</a></li>
         </ol>
         <h3>Two projects</h3>
-        <ol start="3">
-          <li id="note-partial">Partial releases in <a href="https://github.com/elsa-workflows/elsa-core/blob/5061966b124117641086b7a1a871bc6d21ab9508/ROADMAP.md#L18-L31">Elsa</a> and <a href="https://github.com/voxpelli/ai-tickvm/blob/df6e25d18ebaf63d388053cad267338be8da7eb5/ROADMAP.md#L749-L752">ai-tickvm</a>. <a href="#ref-partial" aria-label="Back to partial results">↩︎</a></li>
+        <ol start="4">
+          <li id="note-partial"><a href="https://github.com/elsa-workflows/elsa-core/blob/a7b0eab470d0b38560f7401086ffb15f81e8448a/ROADMAP.md#L20-L27">Elsa</a> uses <code>[~]</code> for features that have shipped in part. <a href="https://github.com/nam-techie/recommend_film/blob/4d965adf8b30707ee32c458c83e635d1673ec032/docs/MONETIZATION_FEATURE_ROADMAP_VI.md#L7-L12">CineMind</a> uses it for features with some of the implementation in place. <a href="#ref-partial" aria-label="Back to partial results">↩︎</a></li>
         </ol>
         <h3>Individual examples</h3>
-        <ol start="4">
+        <ol start="5">
           <li id="note-table">Table cells in <a href="https://github.com/beehive-lab/TornadoVM/blob/2eee6c2620479e7c1218cb1cc590042539a5ec25/tornado-native-libs/tornado-cudnn/ROADMAP.md#L7-L139">TornadoVM</a>. <a href="#ref-table" aria-label="Back to table cells">↩︎</a></li>
-          <li id="note-active">The key for work in progress in <a href="https://github.com/stisla/stisla/blob/1b2d21233eb04fd4da745abefd510ab012f49f5f/ROADMAP.md#L25">Stisla</a>. <a href="#ref-active" aria-label="Back to work in progress">↩︎</a></li>
         </ol>
       </section>
     </article>
