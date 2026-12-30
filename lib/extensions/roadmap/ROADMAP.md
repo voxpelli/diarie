@@ -35,7 +35,7 @@ plan, adding another such heading at the top redirected `#neonhold-5`
 from M4 (original line 1274) to M1 (1227) with no broken link.
 We used `github-slugger` locally. Linking to the descriptive M4 heading
 survived the insertion. All 19 relative links to roadmap headings in
-the [three controls](../../../ROADMAP.md#markdown-controls) resolved in
+the [three controls](https://github.com/voxpelli/diarie/blob/961865a59e7de8cfc77fae0d5aa86b5a7a1787df/ROADMAP.md#markdown-controls) resolved in
 this local check. Start there when the reader needs directions.
 
 We also tried an explicit pair in a small Markdown copy. These are
