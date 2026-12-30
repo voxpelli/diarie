@@ -76,11 +76,14 @@ readiness stay the same.
 ## Diagnostics and coverage
 
 Snapshots carry native diagnostics with `error`, `warning`, or `notice` severity.
-Coverage is a discriminated union of `complete`, `partial`, and `unknown`; the latter
-two require a reason. Reading every page of a capped view is not complete coverage of the
-underlying data, and an empty capped view is still incomplete.
+Every snapshot has at least one coverage entry. Its `scope` names where
+the extension looked, `claim` says what it set out to read there and
+`state` says how much it could read. Give a reason for `partial` or `unknown`.
 
-A snapshot carries at least one coverage entry. An extension that cannot tell says `unknown`.
+For example, a read of [named files only](roadmap/README.md#limit-the-read-to-named-files)
+can be `complete` even with a broken link. If the read includes linked
+roadmaps, that broken roadmap link makes it `partial`. Use `unknown` when
+the source cannot tell whether it returned everything.
 
 `ready` and `stats` repeat error diagnostics, and warnings with an `effect`: `changed` when input
 was altered, `omitted` when it was left out. Other warnings and all notices belong to `validate`.

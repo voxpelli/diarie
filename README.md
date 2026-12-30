@@ -109,10 +109,10 @@ rest of the answer still is, with a warning and `partial` coverage. `validate` a
 For example, `diarie ready --filter pending --strict --json` can show an empty
 `items` list both when every box is checked and when a linked file is missing.
 Check `searched.items` for the number of boxes read before filtering.
-Look at the scope and claim in `coverage`. A successful search of just the
-root file can miss work in another file. If a link broke, `warnings`
-points to the link you can repair. Try all three outcomes with the
-two roadmaps in the checkout's `examples/release/` directory.
+Read [`coverage`](lib/extensions/CONTRACT.md#diagnostics-and-coverage) to
+see where Diarie looked. A complete read of the root file alone says nothing
+about work in another file. If a link broke, `warnings` points to the line
+you can repair. Try all three outcomes in the checkout's `examples/release/` directory.
 
 ## Read the results
 
@@ -145,11 +145,13 @@ Look for `attention` on blocked rows as well as `needsAttention`.
 For `ready --blocked` and `stats --stale`, check `graphTaskCount` in JSON.
 An absent field means there was no graph. Zero means the graph yielded no
 rows. The same distinction applies to `computeReady(project).graphTaskCount`
-and `computeStats(project).graph?.total`. Compare `inProgress` in the stale report with
-`missingDates` and `malformedDates` before assuming all claims are recent.
+and `computeStats(project).graph?.total`.
 
-A claim is stale once the last update is more than 30 days old. Change
-the threshold with `stats --stale --days 7` or `computeStats(project, 7)`.
+`stats --stale` checks every `in_progress` task, even without an assignee.
+When [someone claims a task](#the-write-side-is-your-editor), keep its
+`updated` date current. Check `missingDates` and `malformedDates` for tasks
+whose age Diarie cannot tell. An in-progress task is stale when its last
+update was more than 30 days ago. Change the threshold with `stats --stale --days 7` or `computeStats(project, 7)`.
 Both round down to whole days. Zero is valid. An empty `--days`, a negative
 or non-finite threshold, or an invalid reference date in the library gives
 `EUSAGE`.
@@ -256,17 +258,18 @@ affected extension has `error` and `code` fields.
 
 ### Check evidence against the graph
 
-An extension can bring evidence that an open task is already done. `ready` lists it under
-"Worth checking", and as `worthChecking` in JSON. It never changes what is ready.
+A commit can say it finished a task that is still open. Diarie flags an unanswered
+[completion claim](lib/extensions/CONTRACT.md#evidence) under “Worth checking”
+in `ready` and as `worthChecking` in JSON. The task keeps its status and readiness.
 
 `diarie reconcile` checks the task graph for completed tasks with unfinished
 dependencies or children. This works even without a separate evidence provider.
-Add `--extension <name>` to compare the graph with claims about those tasks.
+Add `--extension <name>` to compare the graph with completion claims.
 A Markdown checklist alone has no declared graph tasks. Use `ready` to see its
 open candidates.
 
 Diarie points to the original task and suggests edits for Diarium rows. It changes
-nothing itself. To leave a Diarium task open, answer the claim in the task:
+nothing itself. To keep a Diarium task open, record what the commit left undone.
 
 ```yaml
 answered:
@@ -589,16 +592,18 @@ It reports a divergent value rather than silently aiming the write elsewhere.
 
 ## The write side is your editor
 
-There is no `diarie add`, no `diarie close`, no `diarie assign`. Claiming a task is:
+To claim a [Diarium task](lib/extensions/diarium/README.md#task-fields),
+mark it in progress and say who is working on it. For example, Alice can
+make this edit on the day she starts.
 
 ```yaml
     status: in_progress
     agent: alice
+    updated: "2026-03-01"
 ```
 
-Completing it is `status: completed`. That is not an omission — a CRUD layer would make `diarie` the
-owner of your data, and the point is that you own it. The files are the API; `git` is the audit log;
-`diarie validate` is the integrity gate. Run it after you edit.
+To finish the task, set `status: completed`. Run `diarie validate` after
+editing. The files are the API and Git keeps the history.
 
 ## Where the store lives
 
