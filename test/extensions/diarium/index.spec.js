@@ -234,7 +234,9 @@ test('validate can flag the label before the last child stops blocking its paren
   const report = await lintProject(options);
   assert.deepEqual(report.errors, []);
   assert.match(report.warnings.join('\n'), /main: task P: label "Epic".*container/);
-  const first = computeReady(await loadProject(options));
+  const project = await loadProject(options);
+  assert.deepEqual(project.warnings, [], 'the label suggestion is advisory');
+  const first = computeReady(project);
   assert.deepEqual(first.blocked.map(row => row.id), ['main/P']);
 
   const file = join(root, TRACKER_DIRS[0], 'tasks', 'tasks-main.yml');
@@ -246,6 +248,25 @@ test('validate can flag the label before the last child stops blocking its paren
   const fixed = await lintProject(options);
   assert.deepEqual(fixed.warnings, []);
   assert.deepEqual(computeReady(await loadProject(options)).needsAttention.map(row => row.id), ['main/P']);
+});
+
+test('a misspelled task directory signals omitted work to strict readiness', async t => {
+  const root = mkdtempSync(join(tmpdir(), 'diarie-stray-'));
+  t.after(() => rmSync(root, { force: true, recursive: true }));
+  const dir = join(root, TRACKER_DIRS[0], 'taks');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'tasks-backlog.yml'), yaml);
+  const project = await loadProject({ root });
+  assert.equal(project.diagnostics[0]?.effect, 'omitted');
+  assert.match(project.coverage[0]?.claim ?? '', /0 matching files.*1 other entry skipped/);
+  assert.match(project.warnings[0] ?? '', /taks\/.*unrecognized directory/);
+  const report = await lintProject({ root });
+  assert.deepEqual(report.warnings, [project.diagnostics[0]?.message]);
+
+  const cli = fileURLToPath(new URL('../../../cli.js', import.meta.url));
+  const result = spawnSync(process.execPath, [cli, 'ready', '--strict', '--json', '--root', root], { encoding: 'utf8' });
+  assert.equal(result.status, 2, result.stdout);
+  assert.deepEqual(JSON.parse(result.stdout).warnings, project.warnings);
 });
 
 test('coverage counts matching files and distinguishes an ignored entry from an empty task list', async t => {
