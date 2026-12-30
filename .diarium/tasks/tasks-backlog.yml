@@ -2111,8 +2111,8 @@ tasks:
       that nothing reads.
     updated: '2026-12-29'
   - id: diarie-frz
-    title: 'Narrow the result types for readiness and migration after freezing the schema collections'
-    status: pending
+    title: 'Protect task vocabularies and preserve IDs, tally keys and migration field types'
+    status: completed
     type: task
     priority: medium
     labels:
@@ -2135,8 +2135,10 @@ tasks:
       it names.
       REVIVAL TRIGGER: any change to the VALID_* vocabularies, or the first report of a consumer
       mutating one of the exported Sets.
-      Reproduced on 2026-12-30. The runtime fix is in place. Check the
-      remaining type changes against the packed library and the migration report.
+      Reproduced on 2026-12-30. Frozen tuples now drive the schema and the
+      extension parser. The installed package accepted typed IDs and count
+      keys and rejected a misspelled status. The migration report ties each
+      unplaceable field to the format its reader accepts.
     updated: '2026-12-30'
   - id: diarie-snp
     title: 'The YAML parse snippet: the loader throws it away, `validate` puts 5 newlines in a string array — neither channel is right'
