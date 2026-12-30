@@ -583,7 +583,8 @@ task depends on a task the redo would remove, the command refuses and leaves
 the previous archive intact.
 
 Migration prepares all outputs under `.diarium-init-lock/` in the project
-root. A new store appears in one rename. A redo replaces regular files
+root. A new store appears in one rename. A redo takes the lock before reading
+the files it will keep and holds it through validation and writing. It replaces regular files
 one at a time and tries to restore them if a write fails. A directory or
 symlink in place of a file stops the redo. Allow space for the new files
 and copies of the originals. Keep other writers out during a redo.
