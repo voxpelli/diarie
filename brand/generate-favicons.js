@@ -28,6 +28,8 @@ import {
   readFile, rm, stat, writeFile,
 } from 'node:fs/promises';
 
+/** @import { Stats } from 'node:fs' */
+
 // Invoked as the bare binary: npm puts node_modules/.bin on PATH for every
 // script, and this only ever runs via `brand:3-favicon`/`brand`. If it is
 // ever run outside npm, execFileSync throws ENOENT — loud, not silent.
@@ -81,7 +83,7 @@ try {
   await rm(FLAT_SVG, { force: true }); // the staged flattened SVG never ships
 }
 
-/** @type {import('node:fs').Stats} */
+/** @type {Stats} */
 let info;
 try {
   info = await stat(OUT);
