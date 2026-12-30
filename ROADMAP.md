@@ -113,8 +113,12 @@ readiness. The library and CLI agreed on each section.
   open item. Validation passed and the graph’s ready set stayed unchanged.
 
 The md-wiki-vec [package roadmap][wiki-package] links to a [product roadmap][wiki-product].
-Omitting the latter leaves 113 checkboxes. Diarie reports partial coverage, cites the
-link on line 92 of the package roadmap and fails validation.
+Omitting the latter leaves 113 checkboxes, 30 open. A literal search for
+`[ ]` in the same files also found 30. Diarie reports partial coverage,
+cites the link on line 92 of the package roadmap and fails validation.
+In contrast, an intentional root-only search finds two open boxes among
+23 and succeeds. Check `searched.items` and `coverage` together in
+`ready --filter pending --strict --json`.
 
 This also tests what “complete” means. The pinned md-wiki-vec tree has 12 roadmap
 files. Three are reachable by links. Eight more are in other packages and one is

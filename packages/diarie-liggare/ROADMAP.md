@@ -2,13 +2,10 @@
 
 ## Now — can a reader account for each comment?
 
-* [ ] Compare source occurrences with ledger entries using two comments in
-  the same file. Give both the message `drop fallback`, one with the condition
-  `[2020-01-01]` and the other with `[+typescript]`. The
-  [current ledger](https://github.com/voxpelli/liggare-mcp/blob/0f94630a562d4c99e76066720668d7f8db06ea44/lib/core/storage/content-hash.js#L9-L20)
-  returned one entry for both. Changing one message gave two. Try this case
-  in the [shared fixtures](https://github.com/voxpelli/liggare-mcp/issues/41)
-  before treating a ledger ID as a durable source reference.
+* [ ] Test both orders of the comments below in the
+  [shared fixtures](https://github.com/voxpelli/liggare-mcp/issues/41).
+  Check which message, condition, line and tags survive a scan and which
+  work appears due. Try moving a comment before scanning again.
 * [ ] Check a scan that stops early. [Liggare #8](https://github.com/voxpelli/liggare-mcp/pull/8)
   describes `capped` on `scan` and `due_todos`. Diarie reads `list_todos`.
   Verify whether it reports the cap before claiming coverage beyond the
@@ -27,6 +24,32 @@
   the read-only interface to saved reminders.
 
 ## Verified
+
+### Can reversing two lines change what is due?
+
+```js
+// TODO(billing) [2020-01-01]: check the fallback @daisy !p1 #payments
+// TODO [2099-01-01]: check the fallback @mika
+```
+
+In the [current ledger](https://github.com/voxpelli/liggare-mcp/blob/0f94630a562d4c99e76066720668d7f8db06ea44/lib/core/storage/content-hash.js#L9-L20)
+these lines in one file shared an entry. In this order Diarie showed a
+reminder tagged `@mika`. In reverse order it showed a due candidate tagged
+`@daisy` with the same ledger ID. Changing one message gave two entries.
+Moving a line without scanning left the old location in the ledger.
+Complete ledger coverage cannot establish that every occurrence was read.
+
+### Who is named in the comment?
+
+The [scanner cases](https://github.com/voxpelli/diarie/blob/25fbf55bcec9bea790009057927b2b740bfc13d0/packages/diarie-liggare/test/fixtures/recorded-tags.json)
+record the [main scanner](https://github.com/voxpelli/liggare-mcp/tree/0f94630a562d4c99e76066720668d7f8db06ea44/lib/core/scanner)
+and [PR #8 scanner](https://github.com/voxpelli/liggare-mcp/tree/1fce1693f1e028be3ef14aa200a329542d7d4124/lib/core/scanner)
+outputs for four source lines. Both LF and CRLF gave those results.
+The first scanner extracted a name from a scoped package and an area
+from an issue reference. The second kept both in the message.
+
+* [x] Preserve recorded tags and scope in the checklist and reminders.
+  Leave assignment to the person who can read the original.
 
 * [x] Use one listing of the ledger for both open candidates and reminders,
   keeping concurrent project loads independent.
