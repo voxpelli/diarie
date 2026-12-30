@@ -4,10 +4,41 @@ title: 'Decision records carry an inert `status: pending` — give them their ow
 status: pending
 type: decision
 priority: medium
-updated: '2026-07-20'
+updated: '2026-12-30'
 ---
 
+## Revision on 2026-12-30
+
+The original proposal below predates frontmatter validation. Today `validate`
+reads decisions and checks their status against the task vocabulary. All
+16 decisions here say `pending`, including [the settled directory choice](./diarie-pos.md)
+and this open proposal. Read the body and its revisions to find out what applies.
+
+In copies of [the root flag decision](./diarie-spa.md#revisions) and
+[the directory decision](./diarie-pos.md), `status: superseded` failed
+validation. `completed` passed but gave no indication of what changed.
+An experimental `superseded_by: diarie-pos` also passed. So did pointing it
+at a missing decision and having both records point at one another. The
+validator allows extra frontmatter. It does not interpret those links.
+
+More importantly, even a link to the right file would retire too much.
+The name became `DIARIUM_ROOT`. The proposals for nested stores and a
+resolver command remained deferred. Two other projects show why the scope
+matters.
+
+* [md-wiki-vec](https://github.com/voxpelli/md-wiki-vec/blob/8119a4ef889afbb23037f4559e23bb92121dbd4b/docs/TRANSFORMERS-V4-DECISION.md#L50-L72)
+  withdrew a verdict and kept the measurements in the same record.
+* [pi-extensions](https://github.com/voxpelli/pi-extensions/blob/30e7e6b2a1fac3991636b8b4e3a3a2435c5e288f/ecosystem-requests/REQ-041.md#L1-L5)
+  replaced the premise of a request that stayed open.
+
+For these cases, keep a dated revision saying which part changed and link
+to the evidence. A whole-record replacement still needs an example where a
+reader needs to follow the successor. This comparison leaves the status
+vocabulary open.
+
 ## Decision
+
+Original proposal from July 2026.
 
 **Not yet made — recorded so the choice happens on purpose, and because this record is
 itself an instance of the problem it describes.** Every file in `.diarie/decisions/` carries

@@ -38,9 +38,11 @@ the files already there, before installing an extension or creating a task store
 * [ ] Find a dependency that people already maintain across files. Test moving
   and renaming both ends before proposing an ID syntax. Compare the cost of
   maintaining it with an explicit Diarium graph. See the [Markdown experiments](./lib/extensions/roadmap/ROADMAP.md).
-* [ ] Choose how to record a superseded or reversed decision. Compare a
-  `superseded_by` link with a mapped status using a real decision and its
-  successor. Validation should catch a dangling link and a cycle.
+* [ ] Find a decision that another record replaces in full. Ask a reader to
+  trace the current rule. In [three partial revisions](./.diarium/decisions/diarie-dsv.md#revision-on-2026-12-30)
+  marking the whole record superseded would discard a rule or evidence
+  still in use. If a replacement link earns its place, test dangling links
+  and cycles before relying on it.
 
 The [Liggare roadmap](./packages/diarie-liggare/ROADMAP.md) tracks ledger coverage,
 scanner reuse and reminders. The [extension experiments](./lib/extensions/EXPERIMENTS.md)
