@@ -13,8 +13,11 @@ const MAX_COMMITS = 5000;
 /** `#1`, `owner/repo#1` or the address of an issue, which are the forms GitHub links. */
 const ISSUE = String.raw`(?:https://github\.com/([\w.-]+/[\w.-]+)/issues/|([\w.-]+/[\w.-]+)?#)(\d+)`;
 const NAME = String.raw`\x60?(?:${ISSUE.replaceAll('([', '(?:[').replace('(\\d', '(?:\\d')}\b|\w[\w./-]*)\x60?`;
+const VERB = String.raw`(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|completes)`;
+const SEPARATOR = String.raw`(?:\s*,\s*(?:and\s+)?|\s+and\s+|\s*&\s*)`;
+// Leave the next verb for matchAll in e.g. "Fixes #12, closes #15".
 const CLAIM = new RegExp(
-  String.raw`\b(close[sd]?|fix(?:e[sd])?|resolve[sd]?|completes):?\s+(${NAME}(?:(?:\s*,\s*(?:and\s+)?|\s+and\s+|\s*&\s*)${NAME})*)`,
+  String.raw`\b(${VERB}):?\s+(${NAME}(?:${SEPARATOR}(?!${VERB}:?\s+${NAME})${NAME})*)`,
   'gi'
 );
 /** The words that work for any task. "Fix parser" is a title more often than a claim. */

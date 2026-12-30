@@ -158,6 +158,15 @@ test('reads GitHub issues the way GitHub writes them', async t => {
   }
 });
 
+test('a repeated closing keyword starts a new claim even after a list separator', async t => {
+  const facts = tasks('Me/App/#12', 'Me/App/#15', 'a/closes', 'a/T-1');
+  for (const separator of [', ', ' and ', ', and ', ' & ']) {
+    const message = `Fixes #12${separator}closes #15, T-1`;
+    const { root } = repository(t, message);
+    assert.deepEqual(await claimed(root, facts), ['Me/App/#12', 'Me/App/#15', 'a/T-1'], message);
+  }
+});
+
 test('a short ID that two trackers share is reported, not guessed', async t => {
   const { root } = repository(t, 'Closes T-1', 'Closes b/T-1');
   const facts = tasks('a/T-1', 'b/T-1');
