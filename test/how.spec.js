@@ -84,6 +84,7 @@ test('how describes configured contributors without running them and allows miss
   assert.match(selected.stdout, /^Extension liggare \(Liggare\), for tasks and information\n {2}FIXMEs and due TODOs .*\n {2}https:/m);
   assert.match(selected.stdout, /Other comments are reminders/);
   assert.match(selected.stdout, /even with a future condition/);
+  assert.match(selected.stdout, /complete ledger listing can miss a due TODO/);
   assert.match(selected.stdout, /Identical messages in one file/);
 });
 

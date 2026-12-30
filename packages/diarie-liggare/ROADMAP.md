@@ -6,10 +6,10 @@
   [shared fixtures](https://github.com/voxpelli/liggare-mcp/issues/41).
   Check which message, condition, line and tags survive a scan and which
   work appears due. Try moving a comment before scanning again.
-* [ ] Check a scan that stops early. [Liggare #8](https://github.com/voxpelli/liggare-mcp/pull/8)
-  describes `capped` on `scan` and `due_todos`. Diarie reads `list_todos`.
-  Verify whether it reports the cap before claiming coverage beyond the
-  ledger. Fetching every page only establishes that the listing is complete.
+* [ ] Look for a way to identify the root and extent of a scan from the
+  same MCP read as its entries. Try a full scan followed by a limited one.
+  Can a reader tell which entries came from which scan? Until then,
+  keep coverage scoped to the ledger.
 
 ## Next — when is a scanner worth adding?
 
@@ -24,6 +24,29 @@
   the read-only interface to saved reminders.
 
 ## Verified
+
+### Which files did the scanner reach?
+
+* [x] Compare a capped and a full scan on [Liggare PR #8](https://github.com/voxpelli/liggare-mcp/pull/8).
+  At [1fce169](https://github.com/voxpelli/liggare-mcp/blob/1fce1693f1e028be3ef14aa200a329542d7d4124/lib/mcp/zod-schemas.js#L84-L93),
+  `list_todos` omits `capped`. A successful last page answers only
+  whether the ledger has more entries.
+
+In a two-file project, `a.js` had a future TODO and `b.js` had a due one.
+We kept the same ledger and ran the scans in order.
+
+| Files examined | Ledger entries | Due candidates | Reminders | `due_todos.capped` from project root |
+| -------------- | -------------: | -------------: | --------: | ------------------------------------ |
+| First only     |              1 |              0 |         1 | true                                 |
+| Both           |              2 |              1 |         1 | false                                |
+| First only     |              2 |              1 |         1 | true                                 |
+
+Every listing had `truncated: false`. In the third run the second file's
+earlier entry survived. Asking `due_todos` from a different directory
+returned `capped: false` all three times. Its answer depends on the
+[server's working directory](https://github.com/voxpelli/liggare-mcp/blob/1fce1693f1e028be3ef14aa200a329542d7d4124/lib/mcp/tools.js#L295-L309).
+Diarie starts the server away from the project. A second call would have
+hidden the limit.
 
 ### Can reversing two lines change what is due?
 
@@ -53,5 +76,6 @@ from an issue reference. The second kept both in the message.
 
 * [x] Use one listing of the ledger for both open candidates and reminders,
   keeping concurrent project loads independent.
+
 * [x] Keep the marker and condition beside a candidate. Distinguish a FIXME
   with a future condition from a comment the ledger marked due.

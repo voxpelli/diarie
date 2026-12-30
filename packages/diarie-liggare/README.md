@@ -52,7 +52,13 @@ reminders use the same comments, even if a scan runs between the two hooks. A ne
 project load reads the ledger again. Liggare can change between pages. Diarie rejects
 repeated IDs or a change in the total during paging.
 
-Complete coverage means all the entries on file. Two comments in one file
+Complete coverage means all the entries on file. A [scan that stopped
+early](./ROADMAP.md#which-files-did-the-scanner-reach) can leave a due
+TODO out of that listing. Check the scan report if you need to account
+for every file. Diarie reports partial coverage if `list_todos` explicitly
+returns `capped: true`.
+
+Two comments in one file
 with the same message can share a [ledger entry](https://github.com/voxpelli/liggare-mcp/blob/0f94630a562d4c99e76066720668d7f8db06ea44/lib/core/storage/content-hash.js#L9-L20)
 even when their conditions differ. Check the original file if you need every
 occurrence.
@@ -73,7 +79,7 @@ dependencies explicitly, and Diarie loads it by its package name, as it would an
 
 A missing ledger is `ENOSOURCE`; an unreadable, invalid, or incomplete existing ledger
 is `EREAD`, and so is a missing `liggare-mcp`. Both stop the run, since the answer would be missing
-the FIXMEs. Run `liggare scan` first, or go without the extension. A capped result is shown as partial. If only the
+the FIXMEs. Run `liggare scan` first, or go without the extension. If only the
 reminders fail, that is reported as `ELIGGARE` beside the answer. A server that has not answered when
 Diarie's time limit is reached is stopped.
 

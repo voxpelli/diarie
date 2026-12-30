@@ -225,7 +225,7 @@ async function listLedger ({ root, signal, version = 'unknown' }, cwd, uri) {
  * @returns {Coverage[]}
  */
 function coverageOf (state, scope) {
-  const claim = 'the unresolved comments on file in the Liggare ledger';
+  const claim = 'unresolved comments saved in the Liggare ledger (check the scan report for file coverage)';
   return [state === 'partial'
     ? { scope, claim, state, reason: 'the Liggare posting was capped before its full scope was available' }
     : { scope, claim, state }];
@@ -282,6 +282,7 @@ const liggare = {
         'Open the source line to check the condition and surrounding code.',
       ],
       limitations: [
+        { description: 'files outside the scan. A complete ledger listing can miss a due TODO in a file the scan never reached. Check the scan report.' },
         { description: 'changes since the last `liggare scan`. Diarie only reads the ledger.' },
         { description: 'repeated comments. Identical messages in one file can share a ledger entry even with different conditions.' },
         { description: 'assignment. A ledger tag like @name may come from a package name or a mention. Check the original comment.' },
