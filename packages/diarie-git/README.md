@@ -16,7 +16,8 @@ Worth checking (1)
 It reads "Closes", "Fixes" and "Completes" followed by one or more task IDs, anywhere in a commit
 message. An ID is the short one or `namespace/id`. A short ID that two trackers share is
 reported as ambiguous. The comparison is then partial, so `reconcile --strict` exits 2 even if
-the other claims agree with the tasks.
+the other claims agree with the tasks. An exact ID takes precedence over sentence
+punctuation. Backticks make an ID literal, including a final period or hyphen.
 
 When another extension has the issues, such as [`diarie-github`](../diarie-github/README.md) or
 [`diarie-tangled`](../diarie-tangled/README.md), it also reads

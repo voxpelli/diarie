@@ -184,14 +184,17 @@ async function unmergedCommits (root, signal) {
 
 /**
  * @param {string} message
+ * @param {ReadonlyMap<string, DeclarationFact['key'][]>} names
  * @returns {Set<string>} What it says it completes. Whether that is a task is for the caller to find out.
  */
-function claimedIds (message) {
+function claimedIds (message, names) {
   /** @type {Set<string>} */
   const ids = new Set();
   for (const [, verb = '', list = ''] of message.matchAll(CLAIM)) {
     for (const word of list.split(/\s*[&,]\s*|\s+/)) {
-      const id = word.replaceAll('`', '').replace(/[./-]+$/, '');
+      // A period can end a sentence or be part of an ID. Quoted IDs are literal.
+      const quoted = word.startsWith('`') && word.endsWith('`');
+      const id = quoted ? word.slice(1, -1) : (names.has(word) ? word : word.replace(/\.+$/, ''));
       const issue = ISSUE_ONLY.exec(id);
       if (issue) {
         const [, linked, named, number] = issue;
@@ -278,7 +281,7 @@ const extension = {
     for (const { date, hash, message, subject } of standing(commits)) {
       /** @type {Set<string>} */
       const seen = new Set();
-      for (const name of claimedIds(message)) {
+      for (const name of claimedIds(message, names)) {
         const [about, ...others] = names.get(name) ?? [];
         if (!about) continue;
         if (others.length) {

@@ -138,6 +138,14 @@ test('reads every form it promises, and nothing else', async t => {
   }
 });
 
+test('completion claims preserve punctuation in task IDs and respect backticks', async t => {
+  const facts = tasks('a/T-1', 'a/T-1-', 'a/T-1.', 'a/T-2');
+  const { root } = repository(t, 'Fixes `T-1-`, T-1. and T-2.');
+  assert.deepEqual(await claimed(root, facts), ['a/T-1-', 'a/T-1.', 'a/T-2']);
+  const quoted = repository(t, 'Closes `a/T-1.`, T-1- and `T-2.`');
+  assert.deepEqual(await claimed(quoted.root, facts), ['a/T-1.', 'a/T-1-']);
+});
+
 test('reads GitHub issues the way GitHub writes them', async t => {
   const facts = tasks('T/1', 'Me/App/#12', 'Me/App/#1', 'other/lib/#7');
   for (const [message, expected] of /** @type {const} */ ([
