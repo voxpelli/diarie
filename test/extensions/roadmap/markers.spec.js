@@ -9,6 +9,13 @@ import { computeStats, howProject, loadProject } from 'diarie';
 
 import { parseRoadmap } from '../../../lib/extensions/roadmap/parse.js';
 
+test('a leading byte order mark preserves literal markers, locations and coverage', () => {
+  const markdown = '- [~] Work\r\n- [~] More work\r\n- \\[~] Escaped\r\n';
+  const parsed = parseRoadmap('ROADMAP.md', '\uFEFF' + markdown, true);
+  assert.deepEqual(parsed.markedItems.map(item => item.line), [1, 2]);
+  assert.deepEqual(parsed, parseRoadmap('ROADMAP.md', markdown, true));
+});
+
 test('how cites the local legend and uncounted marks without assigning a graph state', async t => {
   const root = mkdtempSync(join(tmpdir(), 'roadmap-marks-'));
   t.after(() => rmSync(root, { force: true, recursive: true }));
