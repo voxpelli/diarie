@@ -32,11 +32,17 @@ the thing you cannot leave.
 
 ## Install
 
+Use Node.js `^22.22.2 || ^24.15.0 || >=26.0.0`. Markdown and the extension
+contract require Diarie 0.3 or later.
+
 ```bash
 npm install --save-dev diarie
 ```
 
-Requires Node.js `^22.22.2 || ^24.15.0 || >=26.0.0` — the same range npm itself supports.
+To try an unreleased checkout, run `npm install` in the checkout and use
+`node cli.js` in place of `npx diarie`. For example, try
+`node cli.js stats --only roadmap --sections` on Diarie’s own roadmaps.
+`CONTRIBUTING.md` shows how to test both packages in a separate project.
 
 ## Quick start
 
@@ -44,7 +50,7 @@ Requires Node.js `^22.22.2 || ^24.15.0 || >=26.0.0` — the same range npm itsel
 npx diarie ready
 npx diarie stats --sections
 npx diarie validate
-npx diarie ready docs/plan.md --json
+npx diarie ready --strict --json
 ```
 
 Diarie looks for a YAML store or a `ROADMAP.md`, starting in the current directory
@@ -207,15 +213,19 @@ affected extension has `error` and `code` fields.
 ```js
 import { computeReady, computeStats, loadProject, reconcileProject } from 'diarie';
 
-const project = await loadProject({ root: process.cwd(), extensions: ['liggare'] });
+const project = await loadProject({ root: process.cwd() });
 const readiness = computeReady(project);
 const stats = computeStats(project);
 const comparison = reconcileProject(project);
 const { contributions, coverage, snapshots, validation } = project;
 ```
 
-The options are those of the command line: `extensions`, `only`, `files` and `root`, and
-`config: false` for `--no-extensions`. Each extension is a name, or an object of your own that
+This reads the same sources as `diarie ready` in the current directory. For
+example, after setting up Liggare, add `extensions: ['liggare']` beside `root`
+to match `diarie ready --extension liggare`. Use `only` or `files` to select
+sources, or `config: false` for `--no-extensions`.
+
+Each extension is a name, or an object of your own that
 implements the public `ExtensionPlugin` contract from `diarie/extensions`. Write `[extension, settings]`
 to give it settings. It can name others in `dependencies`, and is then asked after them.
 `contributions` has what each extension added, such as `messages` to display and `reminders` with a

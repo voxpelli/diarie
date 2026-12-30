@@ -44,3 +44,32 @@ FC_SEED=123 FC_PATH='0:1:2' node --test test/properties/fact-key.spec.js
 
 `FC_RUNS` may raise or lower the bounded run count for local investigation.
 Keep the shared replay parser in `test/properties/helpers/fast-check.js`.
+
+## Try the packages before release
+
+To test the checked-out versions together, pack both from the repository root
+after `npm install`. Use a fresh directory outside the checkout so the consumer
+cannot fall back to a workspace package. Packing runs the declaration build.
+
+```sh
+preview=$(mktemp -d)
+npm pack --pack-destination "$preview"
+npm pack --workspace diarie-liggare --pack-destination "$preview"
+(
+  cd "$preview" || exit 1
+  printf '%s\n' '{"private":true,"type":"module"}' > package.json
+  npm install --ignore-scripts ./diarie-*.tgz
+  printf '%s\n' '# Release' '' '- [ ] Check the archive' > ROADMAP.md
+  ./node_modules/.bin/diarie ready --strict
+  node --input-type=module -e '
+    import { computeReady, loadProject } from "diarie"
+    console.log(computeReady(await loadProject()).candidates)
+  '
+  ./node_modules/.bin/diarie how --only liggare
+)
+```
+
+The CLI and library should both point to `ROADMAP.md` line 3. The last
+command should explain Liggare without starting a server. Reading its
+candidates also requires a ledger and `liggare-mcp` on PATH. The preview
+directory holds the tarballs and the installed project. Nothing is published.
