@@ -354,7 +354,7 @@ it cannot go stale, and you cannot forget to unset it when the blocker lands.
 |                    |                                                                                                 |
 | ------------------ | ----------------------------------------------------------------------------------------------- |
 | `diarie init`      | Create a `diarium/` store · `[--slug <name>] [--dotted]`                                        |
-| `diarie ready`     | List the work that is ready to start · `[--filter <status>] [--blocked] [--strict] [--json]`    |
+| `diarie ready`     | List the work that is ready to start · `[--filter <status> \| --blocked] [--strict] [--json]`   |
 | `diarie reconcile` | Show where tasks disagree with other evidence, and what to edit · `[--all] [--strict] [--json]` |
 | `diarie how`       | Explain what is read, by which extensions, and what they cover · `[--json]`                     |
 | `diarie stats`     | Totals and checklist counts · `[--sections] [--stale] [--days <n>] [--json]`                    |

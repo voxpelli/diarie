@@ -483,3 +483,11 @@ test('filtering by a graph status explains what a checklist can answer', async t
   const graph = await loadProject({ root, only: ['diarium'] });
   assert.equal(filterProject(graph, 'deferred').hint, undefined);
 });
+
+test('asking for blocked work cannot silently become a status search', t => {
+  const root = store(t, { 'tasks/tasks-a.yml': 'tasks:\n  - {id: A, type: task, title: Ready, status: pending}\n' });
+  const result = run(root, 'ready', '--filter', 'pending', '--blocked', '--json');
+  assert.equal(result.status, 1, result.stdout);
+  assert.equal(JSON.parse(result.stdout).code, 'EUSAGE');
+  assert.match(JSON.parse(result.stdout).error, /--blocked.*--filter/);
+});
