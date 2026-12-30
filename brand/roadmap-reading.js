@@ -33,6 +33,8 @@ export function readExample (source) {
   for (const { description, line } of gaps) {
     const mark = marks.get(line);
     if (mark) {
+      // The marker precedes any inline HTML gaps on the same line.
+      marks.delete(line);
       outside.push({ line, title: mark.title, label: mark.marker + ' ' + mark.label, kind: 'marked' });
       continue;
     }

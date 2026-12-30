@@ -269,6 +269,14 @@ it('keeps tables, code and custom marks out of the browser count while citing th
   assert.equal(result.outside.at(-1)?.label, '[~] in progress');
 });
 
+it('shows a marked item once and keeps inline HTML on the same line as context', () => {
+  const { outside } = readExample('- [~] Task <!--tag-->');
+  assert.deepEqual(outside, [
+    { line: 1, title: 'Task', label: '[~] in progress', kind: 'marked' },
+    { line: 1, title: 'inline HTML', label: 'Context', kind: 'context' },
+  ]);
+});
+
 it('checks the guide’s commands, linked roadmaps and both settings against the project reader', async t => {
   const root = tmpDir(t);
   const blocks = preBlocks(roadmapGuide);
