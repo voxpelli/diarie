@@ -259,7 +259,11 @@ test('what cannot be read is said in plain words', t => {
   assert.match(ready(root, 'docs').error ?? '', /^docs is a directory\./);
   const empty = join(root, '..', 'empty');
   mkdirSync(empty);
-  assert.match(ready(root, '--root', empty).error ?? '', /ROADMAP\.md in /);
+  const { code, error } = ready(root, '--root', empty);
+  assert.equal(code, 'ENOSTORE');
+  assert.match(error ?? '', /ROADMAP\.md.*diarium/);
+  assert.ok(error?.includes(`in ${empty}`));
+  assert.doesNotMatch(error, /any parent/);
 });
 
 test('a config saved with a byte order mark is read', t => {
