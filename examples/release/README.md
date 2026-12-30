@@ -27,6 +27,20 @@ also leave you free to question a checked box. For example, remove the
 retest result but leave the box checked. The list still looks finished.
 The remaining evidence no longer supports that decision.
 
+Here is one last handoff. Replace the Mac list with a quotation from the
+previous release. Keep the current Linux result. What, if anything, does
+the checked box establish about the release you are preparing?
+
+```md
+> ### Previous release
+>
+> - [x] Check the archive
+```
+
+Ask the next reviewer for the Mac result on `a31e42f`. They should be able
+to keep the historical record and add a separate result for this release.
+The same question works with a paper copy or any Markdown reader.
+
 ## Trying Diarie
 
 From a Diarie checkout with dependencies installed, point these commands

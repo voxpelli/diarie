@@ -40,9 +40,25 @@ Both boxes are checked, so there are no open candidates. Validation exits
 paragraph outside the list. After a successful retest of `a31e42f`, update the Mac link
 and validate again. Try copying the Mac box or removing its file.
 
+Now put `> ` before the Mac checkbox. Its link still matches. Is the quote
+a current result or an example from the previous release? Look at the
+source before accepting it.
+
+```sh
+node cli.js ready --root "$plan" --extension archive-check --filter completed
+node cli.js validate --root "$plan" --extension archive-check
+```
+
+Diarie still lists both boxes. The second has a `[quoted]` annotation.
+This project requires an unannotated result. Its rule rejects the quote
+and points to the line to review. A checkbox in a footnote gets the same
+treatment. Keep the quote and add the new result on a separate line
+outside it. One direct result passes if the links agree. Two direct
+results fail and the error points to both. This rule belongs to the project.
+
 ## How it works
 
-The [rule](./index.js) expects one box titled “Check the archive” under
+The [rule](./index.js) expects one plain box titled “Check the archive” under
 each of `Release / Linux` and `Release / Mac`. Each needs one distinct link
 in the form `https://builds.example.org/<id>`, with 7 to 40 lowercase hex
 digits. It compares the full links as written. The same link could serve

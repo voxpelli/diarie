@@ -52,7 +52,24 @@ test('a project can check agreement without reading the wrong roadmap or changin
   assert.equal(mismatch.status, 2, mismatch.stdout);
   assert.deepEqual(JSON.parse(mismatch.stdout).errors, report.errors);
 
-  for (const bad of ['', a + '\n' + a, a.replace('https://builds.example.org/', './'), a + ' [other](elsewhere)']) {
+  // The old record has the right link, but it is someone else's report.
+  for (const record of ['> ' + a, 'Earlier result[^log]\n\n[^log]:\n    ' + a]) {
+    writeFileSync(mac, macPlan + record + '\n');
+    const invalid = await lintProject(opts);
+    assert.match(invalid.errors.join(' '), /ROADMAP\.md:\d+: .*Mac.*direct/);
+  }
+
+  // The reviewer can keep the earlier evidence alongside the retest.
+  for (const history of ['> ' + b, '> ### Previous release\n>\n> ' + b]) {
+    writeFileSync(mac, macPlan + history + '\n\n' + a + '\n');
+    const retest = await lintProject(opts);
+    assert.deepEqual(retest.errors, []);
+  }
+  writeFileSync(mac, macPlan + a + '\n' + a + '\n');
+  const duplicate = await lintProject(opts);
+  assert.match(duplicate.errors.join(' '), /ROADMAP\.md:5.*ROADMAP\.md:6/);
+
+  for (const bad of ['', a.replace('https://builds.example.org/', './'), a + ' [other](elsewhere)']) {
     writeFileSync(mac, macPlan + bad + '\n');
     const invalid = await lintProject(opts);
     assert.ok(invalid.errors.length, bad);

@@ -1,5 +1,13 @@
 /** @import { ExtensionPlugin } from 'diarie/extensions' */
 
+/**
+ * @param {{file:string,line?:number}} source
+ * @returns {string}
+ */
+function location ({ file, line }) {
+  return line ? `${file}:${line}` : file;
+}
+
 /** @satisfies {ExtensionPlugin} */
 const archiveCheck = {
   name: 'archive-check',
@@ -8,7 +16,7 @@ const archiveCheck = {
     return {
       covers: [
         'Looks for one "Check the archive" box under each of Release / Linux and Release / Mac.',
-        'Both must be checked and link to the same build at https://builds.example.org/.',
+        'Use plain checkboxes outside quotations and footnotes. Both must be checked and link to the same build at https://builds.example.org/.',
       ],
       limitations: [{ description: 'Compares the recorded links. Does not fetch the archive or verify a test result.' }],
     };
@@ -24,14 +32,17 @@ const archiveCheck = {
       const checks = items.filter(({ headings, title }) =>
         headings.length === 2 && headings[0] === 'Release' && headings[1] === platform && title === 'Check the archive'
       );
-      const [check] = checks;
-      if (!check || checks.length > 1) {
-        errors.push(`Expected one ${platform} archive check. Found ${checks.length}.`);
+      const direct = checks.filter(item => !item.annotation);
+      const [check] = direct;
+      if (!check || direct.length > 1) {
+        const places = (check ? direct : checks).map(item => location(item.source));
+        const where = places.length ? places.join(', ') + ': ' : '';
+        errors.push(`${where}Record one ${platform} check directly in a plain checkbox. Found ${direct.length}.`);
         continue;
       }
 
       const { checked, links, source } = check;
-      const at = source.line ? `${source.file}:${source.line}` : source.file;
+      const at = location(source);
       const [url] = links;
       if (!checked) errors.push(`${at}: ${platform} check is open.`);
       else if (!url || links.length > 1 || !/^https:\/\/builds\.example\.org\/[a-f\d]{7,40}$/.test(url)) {
