@@ -91,6 +91,22 @@ describe('computeReady', () => {
     assert.equal(computeReady([task({ id: 'T-1', status: 'pending', type: 'task' })]).ready.length, 1);
   });
 
+  it('counts duplicate IDs by occurrence even if a caller reuses the same object', () => {
+    const pre = task({ id: 'check', status: 'pending', type: 'task' });
+    const ship = task({ id: 'ship', status: 'pending', type: 'task', deps: ['check'] });
+    for (const duplicate of [pre, { ...pre }]) {
+      const tasks = [pre, duplicate, ship];
+      const result = computeReady(tasks);
+      assert.deepEqual(result.ready, []);
+      assert.deepEqual(result.blocked, []);
+      assert.deepEqual(result.needsAttention.map(row => row.reason), ['duplicate id', 'duplicate id', gid('check') + ' (duplicate)']);
+      assert.equal(computeStats(tasks).ready, 0);
+    }
+    const done = task({ id: 'check', status: 'completed', type: 'task' });
+    assert.deepEqual(computeReady([done, done, ship]).ready, []);
+    assert.deepEqual(computeReady([done, ship]).ready, [ship]);
+  });
+
   it('pending whose only dep is completed is ready', () => {
     assert.ok(computeReady([
       task({ id: 'T-1', status: 'completed', type: 'task' }),
