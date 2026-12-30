@@ -63,8 +63,14 @@ footnote applies only within that item, quote or footnote.
 [GitHub Flavored Markdown](https://github.github.com/gfm/#task-list-items-extension-)
 defines two checkbox states. At the start of the first paragraph of a
 list item, `[ ]` is unchecked and `[x]` or `[X]` is checked. The space inside
-can be another whitespace character. Separate the marker from the title
-with whitespace. GitHub displays `[~]` as text.
+can be another whitespace character. For portability, use ordinary spaces
+inside an empty box and before the title. GitHub and [Tangled's web
+renderer][tangled] both display `[~]` as text. Tangled renders the usual
+boxes as disabled inputs. A tab works in GitHub and Diarie but misses
+the Tangled plugin. A nonbreaking space works on GitHub and Tangled
+but misses Diarie.
+
+[tangled]: https://tangled.org/tangled.org/core/blob/ecd3fb6347204ac0877ee3e128e63a0600aad2d6/web/src/lib/markup/markdown.ts#L85-L107
 
 Diarie labels `- [~] Document the editor` **partial** by default. Some of
 the work may be done. Who is working on it now? Check the original.
@@ -77,7 +83,10 @@ If your project means “in progress”, put this in `diarie.config.json`.
 Run `diarie how` to see which labels are defaults, which you configured
 and where the marks occur. Check the project's own legend. Diarie cites
 examples without trying to interpret prose. Use `"[~]": false` to disable
-the default. Keys are one symbol or letter in brackets, case sensitive.
+the default. For [GitLab task lists](https://docs.gitlab.com/user/markdown/#task-lists),
+use `"[~]": "inapplicable"` instead. Diarie does not guess from a remote.
+
+Keys are one symbol or letter in brackets, case sensitive.
 GFM checkboxes are reserved. Each label applies across the selected files
 and their linked roadmaps. Naming files on the command line replaces the
 settings, including labels.
