@@ -76,7 +76,7 @@ test('duplicate rows are counted, listed, and keep blocking what depends on them
   assert.match(stale.errors.join('\n'), /duplicate id/);
   assert.deepEqual(JSON.parse(run(root, 'ready', '--json').stdout).ready, [], 'the parent still has an open child');
   assert.match(run(root, 'ready').stdout, /needs attention: duplicate id/);
-  assert.equal(JSON.parse(run(root, 'ready', '--filter', 'pending', '--json').stdout).length, 2);
+  assert.equal(JSON.parse(run(root, 'ready', '--filter', 'pending', '--json').stdout).tasks.length, 2);
 });
 
 test('an unreadable decision fails validate and leaves the task graph readable', t => {
@@ -388,4 +388,20 @@ test('a title cannot send control sequences to the terminal', t => {
   for (const args of [['ready'], ['ready', '--blocked'], ['stats']]) {
     assert.ok(!run(root, ...args).stdout.includes('\u001B'), args.join(' '));
   }
+});
+
+test('filtering by status explains a strict refusal outside the selected rows', async t => {
+  const root = store(t, {
+    'tasks/tasks-a.yml': 'tasks:\n' +
+      '  - {id: A, title: A, status: pending, type: task, deps: [B, C]}\n' +
+      '  - {id: B, title: B, status: pending, type: task}\n' +
+      '  - {id: C, title: C, status: deferred, type: task}\n',
+  });
+  const args = ['ready', '--filter', 'completed', '--strict'];
+  const json = run(root, ...args, '--json');
+  assert.equal(json.status, 2);
+  const result = JSON.parse(json.stdout);
+  assert.deepEqual(result.tasks, []);
+  assert.deepEqual(result.attention, [{ id: 'a/A', reason: 'a/C (deferred)' }]);
+  assert.match(run(root, ...args).stdout, /a\/A needs attention: a\/C \(deferred\)/);
 });

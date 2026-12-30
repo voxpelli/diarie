@@ -1365,33 +1365,18 @@ describe('A DROPPED FILE, not a dropped row — the founding defect through a re
     assert.equal(JSON.parse(out).warnings, undefined);
   });
 
-  it('--filter --strict agrees, and there the exit code is the ONLY channel', (t) => {
-    // The two-flag cross, and the one that matters most: `--filter --json` is a flat ARRAY
-    // with nowhere to carry `warnings`, so a consumer sees the good row and NOTHING about the
-    // dropped file. `--strict` was once silently dead on this path; the suite below exists
-    // because `grep "filter.*strict"` over this file returned nothing.
+  it('the filtered JSON names the skipped file alongside the healthy row', (t) => {
     const dir = storeHolding(t, { 'tasks-good.yml': ROW, 'tasks_typo.yml': ROW });
     const { code, out } = run(READY, ['--filter', 'pending', '--strict', '--json'], dir);
 
     assert.equal(code, 2);
-    // The payload really does carry no warning — that is the point, not an oversight.
-    assert.ok(Array.isArray(JSON.parse(out)));
+    const result = JSON.parse(out);
+    assert.equal(result.tasks.length, 1);
+    assert.match(result.warnings.join('\n'), /tasks_typo\.yml/);
   });
 });
 
-describe('THE TWO-FLAG CROSS: --strict was DEAD under --filter, and the suite could not see it', () => {
-  // `grep "filter.*strict"` over this suite returned NOTHING before these tests. Every --strict and
-  // every `warnings` assertion went through the bare partition path, so when `formatWorkResult`
-  // returned from the `mode === 'filter'` branch BEFORE the strict verdict, nothing noticed.
-  //
-  // The MISTAKES table above quantifies beautifully over user mistakes — and its domain is ONE
-  // DIMENSIONAL. It never crosses two flags. A quantified suite is only as good as the domain you
-  // chose, and choosing the domain is exactly where my blind spot lives.
-  //
-  // This matters beyond tidiness: the `--filter --json` output is a PINNED ARRAY with nowhere to
-  // carry a `warnings` key, so the exit code is the ONLY channel that path has — and
-  // hooks/session-start.sh reads that path at every session start.
-
+describe('filtered readiness checks the whole project', () => {
   it('a row with an invalid status makes `--filter --strict` exit 2 (it exited 0)', (t) => {
     // `status: in-progress` (hyphen) is not in VALID_STATUSES, so the loader drops the field and
     // the row matches no filter — a live claim, absent from the list that asked for exactly it.
@@ -1402,16 +1387,15 @@ describe('THE TWO-FLAG CROSS: --strict was DEAD under --filter, and the suite co
     assert.equal(run(READY, ['--filter', 'in_progress', '--strict'], dir).code, 2);
   });
 
-  it('a BROKEN-TYPE row makes `--filter --strict` exit 2 — and is still SERVED in the array', (t) => {
-    // The two views disagree on purpose: the partition quarantines this row in needsAttention,
-    // while `--filter pending` answers "what has this status" and hands it over. So a consumer that
-    // reads the array and ignores the exit code gets a broken row as though it were healthy. The
-    // exit code is its only warning. Pinning BOTH halves here so neither can drift.
+  it('the matching row and its invalid type stay together in the answer', (t) => {
     const dir = seedStore(tmpDir(t, 'diarie-x-type-'), 'a',
       'tasks:\n  - id: T-1\n    title: broken required type\n    status: pending\n    type: bug\n');
     const { code, out } = run(READY, ['--filter', 'pending', '--strict', '--json'], dir);
     assert.equal(code, 2);
-    assert.equal(JSON.parse(out).length, 1);
+    const result = JSON.parse(out);
+    assert.equal(result.tasks.length, 1);
+    assert.match(result.errors.join('\n'), /invalid type/);
+    assert.equal(result.attention[0].id, result.tasks[0].id);
   });
 
   it('`--strict` stays OPT-IN — a broken store without it still exits 0', (t) => {
@@ -1471,7 +1455,7 @@ describe('exit 2 must not TRUNCATE the answer — process.exit() does not flush 
     const { code, out } = run(READY, ['--filter', 'pending', '--strict', '--json'], bigStore(t));
     assert.equal(code, 2);
     assert.ok(out.length > 65536, `payload must exceed the 64KB pipe buffer (got ${out.length})`);
-    assert.equal(JSON.parse(out).length, 400);
+    assert.equal(JSON.parse(out).tasks.length, 400);
   });
 });
 
@@ -1489,9 +1473,11 @@ describe('THE FOURTH DOOR: one unreadable file must not delete the whole store',
 
   it('the live claim in the HEALTHY file survives', (t) => {
     const { out } = run(READY, ['--filter', 'in_progress', '--json'], halfBroken(t));
-    const rows = JSON.parse(out);
-    assert.equal(rows.length, 1);
-    assert.equal(rows[0].title, 'THE LIVE CLAIM');
+    const result = JSON.parse(out);
+    assert.equal(result.tasks.length, 1);
+    assert.equal(result.tasks[0].title, 'THE LIVE CLAIM');
+    assert.equal(result.coverage[0].state, 'partial');
+    assert.match(result.warnings.join('\n'), /tasks-b\.yml/);
   });
 
   it('the unreadable file is REPORTED by name, and says what it cost', (t) => {

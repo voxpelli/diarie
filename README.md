@@ -76,8 +76,13 @@ alongside `files` in the roadmap extension settings.
 
 A linked roadmap that is missing, unreadable, or outside the project is not read. The
 rest of the answer still is, with a warning and `partial` coverage. `validate` and
-`ready --strict` then exit 2. `ready --filter --json` is a bare array with no room for
-either, so use `--strict` there.
+`ready --strict` then exit 2.
+
+For example, `diarie ready --filter pending --strict --json` can show an empty
+`items` list both when every box is checked and when a linked file is missing.
+Check `coverage` and `warnings` before deciding that the work is done. A
+warning points to the link you can repair. Try both outcomes with the
+two roadmaps in the checkout's `examples/release/` directory.
 
 In a mixed view, `stats` keeps checklist counts separate from
 graph status and stale claims, and `total` counts graph tasks. See the [roadmap extension](lib/extensions/roadmap/README.md)
@@ -216,10 +221,11 @@ affected extension has `error` and `code` fields.
 ### Use the library
 
 ```js
-import { computeReady, computeStats, loadProject, reconcileProject } from 'diarie';
+import { computeReady, computeStats, filterProject, loadProject, reconcileProject } from 'diarie';
 
 const project = await loadProject({ root: process.cwd() });
 const readiness = computeReady(project);
+const pending = filterProject(project, 'pending');
 const stats = computeStats(project);
 const comparison = reconcileProject(project);
 const { contributions, coverage, snapshots, validation } = project;
@@ -229,6 +235,14 @@ This reads the same sources as `diarie ready` in the current directory. For
 example, after setting up Liggare, add `extensions: ['liggare']` beside `root`
 to match `diarie ready --extension liggare`. Use `only` or `files` to select
 sources, or `config: false` for `--no-extensions`.
+
+`filterProject(project, status)` uses the same read and returns the same
+object as `diarie ready --filter <status> --json`. Only `tasks` and `items`
+are filtered. The selected `status`, source `coverage`, `warnings`, `errors`
+and graph `attention` entries explain the answer. Each attention entry names
+a task and the reason it needs review. These checks cover the whole read,
+even when the problem concerns another status. Contributions do not supply
+task state and the filtered command skips them.
 
 Each extension is a name, or an object of your own that
 implements the public `ExtensionPlugin` contract from `diarie/extensions`. Write `[extension, settings]`
@@ -483,6 +497,11 @@ precedence rule is how the losing store becomes a file nobody reads and everybod
 called.
 
 ### Upgrading from 0.2.2
+
+**Filtered JSON has changed.** Replace an array read such as `jq '.[].id'`
+with `jq '.tasks[].id'` for graph IDs. Use `.items[]` for checklist items.
+Running `ready --filter pending --strict --json` keeps the reason for an
+incomplete read on stdout, even if the matching lists are empty.
 
 For an existing YAML store, rename the directory with `git mv .diarie diarium`
 or `git mv .diarie .diarium`. Replace `TASKS_ROOT` with `DIARIUM_ROOT` if you

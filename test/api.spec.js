@@ -52,7 +52,7 @@ const PUBLIC_API = [
   'resolveInitRoot', 'resolveRoot', 'slugOf', 'trackerDirIn',
 
   // the computations, and the renderers that make their output printable
-  'attentionLine', 'blockedLine', 'computeReady', 'computeStats', 'formatStats', 'line',
+  'attentionLine', 'blockedLine', 'computeReady', 'computeStats', 'filterProject', 'formatStats', 'line',
   'lintTasks', 'howProject', 'lintProject', 'loadProject', 'reconcileProject',
 ];
 

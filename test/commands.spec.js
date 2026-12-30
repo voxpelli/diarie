@@ -88,13 +88,14 @@ describe('ready — doTheWork', () => {
     assert.deepEqual(result.warnings, []);
   });
 
-  it('returns a flat LIST under --filter — a different shape, on purpose', async () => {
+  it('selects by status without losing the coverage of the original read', async () => {
     const result = await readyWork({ filter: 'completed', project: await resolveProject({ root: FIXTURES }) });
 
     assert.equal(result.mode, 'filter');
     assert.ok(result.mode === 'filter');
-    assert.ok(result.tasks.length > 0);
-    assert.ok(result.tasks.every(t => t.status === 'completed'));
+    assert.ok(result.selection.tasks.length > 0);
+    assert.ok(result.selection.tasks.every(t => t.status === 'completed'));
+    assert.equal(result.selection.coverage[0]?.state, 'complete');
   });
 
   it('COLLECTS the loader\'s complaints as data instead of writing them to stderr', async () => {
@@ -112,6 +113,7 @@ describe('ready — doTheWork', () => {
 
     const result = await readyWork({ filter: undefined, project: await resolveProject({ root }) });
 
+    assert.ok(result.mode === 'partition');
     assert.equal(result.warnings.length, 1);
     assert.match(result.warnings[0] ?? '', /urgent/);
     // And the consequence is named, not merely the rejection — a guard that DROPS must
