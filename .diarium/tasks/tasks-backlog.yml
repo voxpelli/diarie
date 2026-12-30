@@ -1859,7 +1859,7 @@ tasks:
     updated: '2026-12-29'
   - id: diarie-unx
     title: 'A non-InputError under `--json` emits ZERO BYTES on stdout — the contract says it always emits JSON'
-    status: pending
+    status: completed
     type: task
     priority: medium
     labels:
@@ -1871,10 +1871,14 @@ tasks:
       - "note this is the generic door. Two specific instances were already closed individually (bootstrap.js and store/init.js both have comments about it), which is evidence the class is real and that closing it once is better than closing it a third time"
       - "2026-08-06 — a THIRD instance closed individually, exactly as AC 4 predicted: all four of `projectLive`'s refusals (no id, unusable id, unmapped status, unmapped issue_type) were `new Error`, so `migrate --json` on a foreign export answered exit 1 with ZERO BYTES on stdout. Promoted to InputError/EUSAGE. This row stays OPEN and its case is now stronger, not weaker — three hand-closed instances is the argument for the generic door, not a substitute for it"
       - "PARTLY DONE 2026-12-29: The ENOTDIR repro above no longer reproduces: filesystem failures in the store are EREAD, with JSON on stdout. The generic door is still open, e.g. a `migrate` write that fails halfway"
+      - >-
+        Verified 2026-12-30. An injected command exception returned one JSON object with EINTERNAL
+        and exit 1. Its stack went to stderr. An oversized init filename and a failed forced import
+        returned EWRITE. An unreadable tasks directory returned EREAD.
     description: >-
       Filed 2026-08-05 from a silent-failure audit. Related to the founding thesis directly: exit 1
       with an empty stdout is exactly what an automated caller reads as "no store here".
-    updated: '2026-12-29'
+    updated: '2026-12-30'
   - id: diarie-doc
     title: 'If a `doctor` is ever added it must check the ENVIRONMENT, not the data — and the scope is small'
     status: pending
