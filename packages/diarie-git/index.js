@@ -4,7 +4,7 @@ import { promisify } from 'node:util';
 
 import { nativeId } from 'diarie/extensions';
 
-/** @import { Coverage, DeclarationFact, EvidenceObservation, ExtensionPlugin, Fact } from 'diarie/extensions' */
+/** @import { ContributorContext, Coverage, DeclarationFact, EvidenceObservation, ExtensionPlugin } from 'diarie/extensions' */
 
 const run = promisify(execFile);
 
@@ -222,7 +222,7 @@ function standing (commits) {
 }
 
 /**
- * @param {readonly Fact[]} facts
+ * @param {ContributorContext['facts']} facts
  * @returns {Map<string, DeclarationFact['key'][]>} Tasks by full ID and, where meaningful in this project, short ID.
  */
 function tasksByName (facts) {

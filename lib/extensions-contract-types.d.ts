@@ -188,7 +188,7 @@ export interface SnapshotDiagnostic {
   effect?: 'changed' | 'omitted'
 }
 
-type MetadataValue = string | number | boolean | null | MetadataValue[] | { [key: string]: MetadataValue };
+type MetadataValue = string | number | boolean | null | readonly MetadataValue[] | { readonly [key: string]: MetadataValue };
 
 export interface SnapshotMetadata {
   fileCount?: number
@@ -268,13 +268,29 @@ export interface ContributorOutput {
   observations?: EvidenceObservation[] | undefined
 }
 
+/**
+ * The JSON data passed to a contributor is frozen at every level.
+ * Keep branded strings intact when mapping the surrounding objects.
+ */
+type Frozen<T> = T extends string | number | boolean | null | undefined
+  ? T
+  : { readonly [K in keyof T]: Frozen<T[K]> };
+
+export type ReadonlyTask = Frozen<Task>;
+
+// Metadata values are already recursively readonly. Mapping the recursive
+// index again would exhaust the type checker when calling contribute().
+type FrozenSnapshot = Frozen<Omit<Snapshot, 'metadata'>> & {
+  readonly metadata?: Readonly<SnapshotMetadata> | undefined
+};
+
 /** With a frozen copy of what the extensions stated. */
 export interface ContributorContext<Settings = undefined> extends ExtensionContext<Settings> {
   /** This extension's own snapshot from the same project read, when it states tasks too. */
-  snapshot?: Readonly<Snapshot> | undefined
-  tasks: readonly Task[]
-  items: readonly ChecklistItem[]
-  facts: readonly Fact[]
+  snapshot?: FrozenSnapshot | undefined
+  tasks: readonly ReadonlyTask[]
+  items: readonly Frozen<ChecklistItem>[]
+  facts: readonly Frozen<Fact>[]
   signal: AbortSignal
 }
 

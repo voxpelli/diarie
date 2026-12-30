@@ -142,6 +142,10 @@ tasks, items and facts that were stated, its own included, and returns any of:
 * `observations`, evidence that a task is further along than its status says. It needs `coverage`
   beside it, also when the list is empty, so that finding nothing is not taken for agreement.
 
+Use `computeReady(tasks)` or `computeStats(tasks)` from `diarie` directly on the graph tasks in
+`contribute()`. Both accept the read-only input. A ready task still refers to the same frozen
+data, including its dependencies. Use `items` separately for checkboxes.
+
 An extension with both hooks also receives its own frozen `snapshot` in the
 `contribute()` context. This is the result of its `readSnapshot()` in the same project read.
 Use `snapshot.metadata` for JSON data that belongs to that read, such as reminders from

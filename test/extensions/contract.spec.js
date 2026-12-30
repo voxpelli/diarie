@@ -4,7 +4,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-import { computeReady, lintProject, loadProject } from 'diarie';
+import {
+  computeReady, computeStats, lintProject, loadProject,
+} from 'diarie';
 import {
   assertNever, assertSnapshot, isSnapshot, parseSnapshot, PROTOCOL_VERSION,
 } from 'diarie/extensions';
@@ -516,4 +518,38 @@ test('validation-only advice keeps its excerpt out of the readiness answer', asy
   assert.equal(result.mode, 'partition');
   assert.equal(result.excerpts, undefined);
   assert.equal(result.unsound, false);
+});
+
+test('contributors can compute on their inputs, and neither types nor runtime allow changing them', async t => {
+  const root = mkdtempSync(join(tmpdir(), 'diarie-frozen-'));
+  t.after(() => rmSync(root, { force: true, recursive: true }));
+  const extension = /** @satisfies {ExtensionPlugin} */ ({
+    name: 'review',
+    async readSnapshot () { return validSnapshot; },
+    async contribute ({ facts, items, snapshot, tasks }) {
+      const [first] = computeReady(tasks).ready;
+      const [item] = items;
+      const [fact] = facts;
+      assert.ok(first && item && fact && snapshot);
+      assert.throws(() => {
+        // @ts-expect-error The ready row shares the contributor's frozen dependencies.
+        first.deps.push(first.id);
+      }, TypeError);
+      assert.throws(() => {
+        // @ts-expect-error Checklist titles are source data.
+        item.title = 'Replaced';
+      }, TypeError);
+      assert.throws(() => {
+        // @ts-expect-error A contributor cannot move the source of a fact.
+        fact.at = { file: 'elsewhere' };
+      }, TypeError);
+      assert.throws(() => {
+        // @ts-expect-error Even the extension's own snapshot is frozen.
+        snapshot.facts.pop();
+      }, TypeError);
+      return { messages: [`${first.id} of ${computeStats(tasks).total}`] };
+    },
+  });
+  const result = await loadProject({ root, only: [extension] });
+  assert.deepEqual(result.contributions[0]?.messages, ['work/T-1 of 1']);
 });
