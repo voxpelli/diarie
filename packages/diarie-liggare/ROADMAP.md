@@ -62,6 +62,13 @@ reminder tagged `@mika`. In reverse order it showed a due candidate tagged
 Moving a line without scanning left the old location in the ledger.
 Complete ledger coverage cannot establish that every occurrence was read.
 
+On [PR #8](https://github.com/voxpelli/liggare-mcp/commit/756a19285a3bb39d7bf75254fe868061d38542d9)
+the names stayed in the messages, so the two entries survived. We tried
+again without either name, `!p1` or `#payments`. Both versions kept just
+the last occurrence. The scope and the dates did not keep them separate.
+Moving both lines down one line and scanning again changed the surviving
+location without changing its ID.
+
 ### Who is named in the comment?
 
 The [scanner cases](https://github.com/voxpelli/diarie/blob/25fbf55bcec9bea790009057927b2b740bfc13d0/packages/diarie-liggare/test/fixtures/recorded-tags.json)
