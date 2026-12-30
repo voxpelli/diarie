@@ -220,6 +220,9 @@ twelve checks and trace both dependencies after moving the task.
 
 ## Working today
 
+* [x] [Compare postponement in titles and headings](./lib/extensions/roadmap/ROADMAP.md#what-is-parked)
+  with explicit graph states. Explain the scope of status and blocker queries.
+  Report active claims with missing dates separately from stale claims.
 * [x] Preserve source coverage, warnings and reasons for a strict refusal
   in filtered JSON. [Replay the handoff](./test/extensions/roadmap/handoff.spec.js)
   through the library and CLI. Both find the moved item. Only a reader who

@@ -23,6 +23,39 @@ the checklist reader. The examples below illustrate proposed semantics.
 - [ ] Rotate signing keys <!-- diarie id=release/rotate-keys state=pending assignee=daisy -->
 ```
 
+### What is parked?
+
+In Rabblelight, the [author’s rule][rule] gives “Parked.” at the start
+of [a box][park] a specific meaning. In Pocket Relay, a [parked drive][drive]
+draws no power. Which one would a search for deferred work turn up?
+
+We tried three readings of the 1,486 open boxes in ai-tickvm. Looking for
+“deferred”, “postponed” or “parked” as whole words in titles found 37,
+including both examples. Looking in heading paths found none. Restricting
+the match to titles beginning with “Parked.” or “Postponed:” found 11.
+All three searches ignored case. The next [Pocket Relay box][future]
+sets a date without using any of those words.
+
+[One postponed check][poisoning] is about `@fast-check/poisoning`.
+Its reviewer depends on which change triggers the work. Matching a name
+after `@` would have assigned the check to a package scope.
+
+Keep the phrases and conditions visible. `ready --filter pending` can
+locate all these boxes. `ready --filter deferred` explains why only a
+graph row can match. For the next trial, ask the reviewer to take the
+postponed check, then hand it to someone else. Can the next reader tell
+who agreed to act, what changed and whether the trigger fired?
+
+[rule]: https://github.com/voxpelli/ai-tickvm/blob/df6e25d18ebaf63d388053cad267338be8da7eb5/games/rabblelight-client/ROADMAP.md#L14-L17
+
+[park]: https://github.com/voxpelli/ai-tickvm/blob/df6e25d18ebaf63d388053cad267338be8da7eb5/games/rabblelight-client/ROADMAP.md#L308-L310
+
+[drive]: https://github.com/voxpelli/ai-tickvm/blob/df6e25d18ebaf63d388053cad267338be8da7eb5/games/pocket-relay/ROADMAP.md#L143-L145
+
+[future]: https://github.com/voxpelli/ai-tickvm/blob/df6e25d18ebaf63d388053cad267338be8da7eb5/games/pocket-relay/ROADMAP.md#L146-L148
+
+[poisoning]: https://github.com/voxpelli/ai-tickvm/blob/df6e25d18ebaf63d388053cad267338be8da7eb5/ROADMAP.md#L672-L676
+
 ### Can a message cross a partition?
 
 [Neonhold’s proposed experiment][mail] needs firmware and M4 hauling.
