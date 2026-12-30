@@ -32,11 +32,22 @@ function selectLine (line) {
   plan.scrollLeft = 0;
 }
 
-/** @param {string} text */
+/**
+ * @param {string} text
+ * @returns {HTMLParagraphElement}
+ */
 function message (text) {
   const p = document.createElement('p');
   p.textContent = text;
   results.append(p);
+  return p;
+}
+
+/** @param {string} reason */
+function readerError (reason) {
+  const command = document.createElement('code');
+  command.textContent = 'diarie how';
+  message(reason).append(' The ', command, ' command checks local files.');
 }
 
 /** @param {Row[]} rows */
@@ -73,7 +84,7 @@ function update () {
   numbers.textContent = '';
   if (source.length > 60000) {
     counts.textContent = 'File too large';
-    message('Try an excerpt under 60,000 characters, or run diarie how locally to inspect the full file.');
+    readerError('The browser reads up to 60,000 characters.');
     return;
   }
   const lines = source.split('\n');
@@ -85,7 +96,7 @@ function update () {
     const { counts: summary, outside, tasks } = readExample(source);
     counts.textContent = summary;
     show(tasks);
-    if (!tasks.length) message(source.trim() ? 'No list checkboxes found.' : 'Paste a plan or try the example.');
+    if (!tasks.length) message(source.trim() ? 'No list checkboxes found.' : 'The editor is empty.');
     if (outside.length) {
       message('Outside the count');
       show(outside);
@@ -93,13 +104,13 @@ function update () {
   } catch {
     results.replaceChildren();
     counts.textContent = 'Unable to read';
-    message('Try a shorter excerpt or check the file with diarie how.');
+    readerError('The browser couldn’t read this Markdown.');
   }
 }
 
 // The initial example stays readable even when the script cannot load.
 plan.readOnly = false;
-element('intro').textContent = 'Paste a Markdown plan to see which lines Diarie counts. Select a result to find the original line.';
+element('intro').textContent = 'Diarie updates the checklist as you type or paste Markdown. Selecting a result highlights the original line.';
 plan.addEventListener('scroll', () => { numbers.scrollTop = plan.scrollTop; });
 plan.addEventListener('input', update);
 clear.addEventListener('click', () => {
