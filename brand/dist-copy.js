@@ -88,7 +88,7 @@ async function rewriteEscapingLinks (name) {
   const source = await readFile(file, 'utf8');
   /** @type {string[]} */
   const rewritten = [];
-  const output = source.replaceAll(ESCAPING_LINK, (match, attr, path) => {
+  const output = source.replaceAll(ESCAPING_LINK, (match, /** @type {string} */ attr, /** @type {string} */ path) => {
     // A SECOND `../` climbs above the repo root, and the forge URL has no meaning there.
     // Left to the substitution it would produce `${REPO_BLOB}../thing` — which no longer
     // matches the pattern, so the post-condition below would report a clean rewrite of a

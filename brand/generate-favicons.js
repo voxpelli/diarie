@@ -81,6 +81,7 @@ try {
   await rm(FLAT_SVG, { force: true }); // the staged flattened SVG never ships
 }
 
+/** @type {import('node:fs').Stats} */
 let info;
 try {
   info = await stat(OUT);
