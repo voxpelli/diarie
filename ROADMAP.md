@@ -127,6 +127,13 @@ in backticks. `how` cites that line on a full checkout. Naming the file alongsid
 the root increases the count to 242 boxes, 53 open. Including every roadmap by
 filename would also pick up unrelated work from the vendor directory.
 
+In [a wrapped command][wiki-interrupt], the second `<dir>` starts a line.
+The parser reads lines 809–816 as HTML. `how` points to line 809,
+where the title breaks off. The [smaller example](./test/extensions/roadmap/index.spec.js)
+shows how moving the line break also recovers a nested checkbox.
+
+[wiki-interrupt]: https://github.com/voxpelli/md-wiki-vec/blob/8119a4ef889afbb23037f4559e23bb92121dbd4b/docs/code-wiki-vec/ROADMAP.md#L806-L816
+
 The pi-extensions roster and next steps also use prose and tables. ai-tickvm
 links validation work to issues. md-wiki-vec uses milestone headings with
 status markers and issue-linked prose, plus checkboxes for specific handoffs.

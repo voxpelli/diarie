@@ -46,6 +46,16 @@ view, items appear under the roadmap file and heading path. The path is
 available as `headings` on each JSON item. Headings provide context and do not
 assign status or dependencies.
 
+Checkbox titles use the first paragraph. Hard line breaks separate words.
+HTML comments stay out of titles and heading names. Writing a comment
+inside backticks keeps it visible as code.
+
+If a title ends halfway through a command, run `diarie how`. A continuation
+line starting with `<dir>` can open an HTML block, even between backticks.
+GitHub Flavored Markdown then treats the rest of the block as HTML, including
+any nested checkboxes. Move the line break before `--after` so that
+`--after <dir>` stays together. Read the file again to check the result.
+
 ## Limit the read to named files
 
 A package can link back to the root roadmap for context. If you want to

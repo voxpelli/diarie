@@ -166,3 +166,19 @@ test('how recognises another spelling of a linked roadmap and ignores outside me
   assert.deepEqual(entry?.guidance?.files, ['ROADMAP.md', join('nested', 'ROADMAP.md')]);
   assert.deepEqual(entry?.guidance?.limitations, []);
 });
+
+test('how gives each line once and points to a nested checklist lost inside an HTML block', async t => {
+  const root = setup(t, [
+    '# Review',
+    '',
+    '- [ ] Check <kbd>Return</kbd> and <kbd>Space</kbd>',
+    '- [ ] Compare `cwv --before <dir> --after',
+    '  <dir>` today',
+    '  - [ ] Repeat',
+  ].join('\n'));
+  const { extensions } = await howProject({ root, only: ['roadmap'] });
+  assert.deepEqual(extensions[0]?.guidance?.limitations, [
+    { description: 'inline HTML', locations: [{ file: 'ROADMAP.md', line: 3 }, { file: 'ROADMAP.md', line: 4 }] },
+    { description: 'HTML blocks interrupting checkbox text', locations: [{ file: 'ROADMAP.md', line: 5 }] },
+  ]);
+});

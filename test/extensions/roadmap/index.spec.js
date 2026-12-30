@@ -296,3 +296,41 @@ test('a native ID says where an item was in one read, and is no lasting identity
   assert.deepEqual(await idsOf('- [ ] Item\n'), ['ROADMAP.md:1']);
   assert.deepEqual(await idsOf('# Plan\n\n- [ ] Item\n'), ['ROADMAP.md:3']);
 });
+
+test('checkbox text matches visible words across breaks and hidden comments', () => {
+  const { items } = parseRoadmap('ROADMAP.md', [
+    '# Release <!-- pilot -->',
+    '',
+    '- [ ] Check  ',
+    '  the **archive <!-- mac -->**',
+    '- [x] Sign\\',
+    '  here',
+    '## <!-- hidden section -->',
+    '- [ ] Show `<!-- literal -->` and <kbd>Return</kbd>',
+    '- [ ] <!-- no visible words -->',
+  ].join('\n'));
+  assert.deepEqual(items.map(item => item.title), ['Check the archive', 'Sign here', 'Show <!-- literal --> and <kbd>Return</kbd>', '']);
+  assert.deepEqual(items[0]?.headings, ['Release']);
+  assert.deepEqual(items[2]?.headings, ['Release']);
+});
+
+test('how distinguishes a literal placeholder from a block interrupting a checkbox', () => {
+  const { gaps, items } = parseRoadmap('ROADMAP.md', [
+    '- [ ] Compare `cwv --before <dir> --after',
+    '  <dir>` today',
+    '  - [ ] Repeat',
+  ].join('\n'), true);
+  assert.deepEqual(items.map(item => item.title), ['Compare `cwv --before <dir> --after']);
+  assert.deepEqual(gaps, [
+    { line: 1, description: 'inline HTML' },
+    { line: 2, description: 'HTML blocks interrupting checkbox text' },
+  ]);
+
+  const wrapped = parseRoadmap('ROADMAP.md', [
+    '- [ ] Compare `cwv --before <dir>',
+    '  --after <dir>` today',
+    '  - [ ] Repeat',
+  ].join('\n'), true);
+  assert.deepEqual(wrapped.items.map(item => item.title), ['Compare cwv --before <dir> --after <dir> today', 'Repeat']);
+  assert.deepEqual(wrapped.gaps, []);
+});
