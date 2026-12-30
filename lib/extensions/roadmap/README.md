@@ -46,6 +46,31 @@ view, items appear under the roadmap file and heading path. The path is
 available as `headings` on each JSON item. Headings provide context and do not
 assign status or dependencies.
 
+## Limit the read to named files
+
+A package can link back to the root roadmap for context. If you want to
+review just that package, use this setting in the project's `diarie.config.json`.
+
+```json
+{ "extensions": [["roadmap", { "files": ["app/ROADMAP.md"], "followLinks": false }]] }
+```
+
+Run `diarie how --only roadmap` to check the scope. The same selection works
+in the library without a config file.
+
+```js
+import { loadProject } from 'diarie';
+
+const project = await loadProject({
+  only: [['roadmap', { files: ['app/ROADMAP.md'], followLinks: false }]],
+});
+```
+
+Every named file is required. Links remain in the result for navigation.
+Complete coverage here applies only to the selected files. Diarie does not
+check the targets of their links. A positional file on the command line
+replaces these settings and follows links again.
+
 ## Finding work across files
 
 `diarie stats --sections` counts boxes by file and full heading path in first-seen

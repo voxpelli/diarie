@@ -12,7 +12,9 @@ other services. For a Markdown-only review with a trusted CLI, add
 selection throughout.
 
 1. Run `diarie how --json`. Confirm the root and sources. Read the cited
-   limitations. If guidance is missing, inspect the source directly.
+   limitations. A link back to the root can bring in other packages.
+   If `followLinks` is disabled, only the configured files count.
+   If guidance is missing, inspect the source directly.
 2. Run `diarie stats --sections --json` to find the relevant file and heading
    path. Open its source line and read back to the heading. Check the text
    below the box and any linked requirements. A section points to its first

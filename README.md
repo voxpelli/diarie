@@ -64,10 +64,15 @@ Change that with files and extensions:
 | The YAML store and `ROADMAP.md`, whichever exist          | `diarie ready`                     |
 | Something else as well, such as Liggare                   | `diarie ready --extension liggare` |
 | Only the YAML store, or only one extension                | `diarie ready --only diarium`      |
-| Only some Markdown files                                  | `diarie ready docs/plan.md`        |
+| Start with specific Markdown files                        | `diarie ready docs/plan.md`        |
 | Only the store and `ROADMAP.md`, whatever the config says | `diarie ready --no-extensions`     |
 
 `stats`, `validate`, `how` and `reconcile` take the same. `--extension` and `--only` can be repeated.
+
+A file you name is a starting point. A package roadmap can link back to
+the root and bring in the rest of the repository. To limit a project to
+specific files, set [`followLinks: false`](lib/extensions/roadmap/README.md#limit-the-read-to-named-files)
+alongside `files` in the roadmap extension settings.
 
 A linked roadmap that is missing, unreadable, or outside the project is not read. The
 rest of the answer still is, with a warning and `partial` coverage. `validate` and

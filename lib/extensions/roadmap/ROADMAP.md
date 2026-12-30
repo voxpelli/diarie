@@ -26,6 +26,9 @@ the checklist reader. The examples below illustrate proposed semantics.
 
 ## Epics from headings and roadmaps
 
+* [x] Separate the choice of which files to read from the links people
+  maintain for navigation. [Limit the scope](./README.md#limit-the-read-to-named-files)
+  when a package links back to a monorepo.
 * [x] Count open and checked items by file and heading path in `stats --sections`
   without certifying completion from an empty or partially covered section.
 * [ ] Try an explicitly declared epic on a heading. Use its ID for containment

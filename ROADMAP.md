@@ -79,6 +79,23 @@ In ai-tickvm the section view took 79,918 bytes of JSON, down from 1,023,625 for
 `ready --only roadmap --json`. All 278 sections still have open items. Deciding where
 to start requires reading the project’s own priorities.
 
+### Can a reader focus on one package?
+
+Starting from [pi-scratchpad][scratchpad] followed a link back to the root
+and read all 648 boxes. Using the package directory as the project root
+instead left 188 boxes, but validation failed because the link led outside
+the project. Pocket Relay and code-wiki-vec had the same problem.
+
+With [`followLinks: false`](./lib/extensions/roadmap/README.md#limit-the-read-to-named-files)
+and the package file selected, all three passed validation and strict
+readiness. The library and CLI agreed on each section.
+
+| Starting file                 | Following links | Selected file only | Open in that file |
+| ----------------------------- | --------------: | -----------------: | ----------------: |
+| [pi-scratchpad][scratchpad]   |             648 |                188 |                92 |
+| [Pocket Relay][relay]         |             242 |                220 |               220 |
+| [code-wiki-vec][wiki-package] |             176 |                 90 |                28 |
+
 ### What the packed CLI could establish
 
 * **Pocket Relay.** “A welcoming place to glance” has 37 open boxes. The
