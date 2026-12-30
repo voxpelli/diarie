@@ -410,6 +410,12 @@ test('filtering by status explains a strict refusal outside the selected rows', 
     assert.equal(report.stdout.match(/a\/C \(deferred\)/g)?.length, 1, report.stdout);
     assert.match(report.stdout, /a\/A .*blocked by a\/B.*needs attention/);
   }
+  const report = run(root, 'ready', '--blocked', '--strict', '--json');
+  assert.equal(report.status, 2);
+  const blockers = JSON.parse(report.stdout);
+  assert.equal(blockers.ready, undefined);
+  assert.equal(blockers.graphTaskCount, 3);
+  assert.deepEqual(blockers.blocked, computeReady(await loadProject({ root })).blocked);
   const args = ['ready', '--filter', 'completed', '--strict'];
   const json = run(root, ...args, '--json');
   assert.equal(json.status, 2);
@@ -459,6 +465,12 @@ test('graph queries show whether they read an empty graph or only checkboxes', a
       const answer = JSON.parse(result.stdout);
       assert.equal(answer.graphTaskCount, checklistOnly ? undefined : 0);
       assert.equal(answer.coverage.length, checklistOnly ? 1 : 2);
+      if (flag === '--blocked') {
+        assert.match(answer.hint, checklistOnly ? /No task graph/ : /No graph tasks read/);
+        assert.deepEqual(answer.blocked, []);
+        assert.equal(answer.candidates, undefined);
+        assert.equal(answer.ready, undefined);
+      }
     }
   }
   const project = await loadProject({ root });

@@ -127,6 +127,10 @@ Other status filters match graph rows only. When checklists are present,
 `filterProject` and the CLI explain this in a `hint`. A heading like “Postponed”
 can explain a choice without declaring any box deferred.
 
+Use `ready --blocked` to see which tasks are waiting and why. A task
+can be waiting on one prerequisite and need attention for another.
+Look for `attention` on blocked rows as well as `needsAttention`.
+
 For `ready --blocked` and `stats --stale`, check `graphTaskCount` in JSON.
 An absent field means there was no graph. Zero means the graph yielded no
 rows. The same distinction applies to `computeReady(project)` and
@@ -603,6 +607,10 @@ called.
 with `jq '.tasks[].id'` for graph IDs. Use `.items[]` for checklist items.
 Running `ready --filter pending --strict --json` keeps the reason for an
 incomplete read on stdout, even if the matching lists are empty.
+
+`ready --blocked --json` keeps `blocked`, `needsAttention`, the graph count
+when available, coverage and diagnostics. It omits `ready` and `candidates`.
+Use `ready --json` for all three task lists and any open checklist items.
 
 For an existing YAML store, rename the directory with `git mv .diarie diarium`
 or `git mv .diarie .diarium`. Replace `TASKS_ROOT` with `DIARIUM_ROOT` if you
