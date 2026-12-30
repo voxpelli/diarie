@@ -6,13 +6,13 @@
  * Exit codes carry meaning, and one of them is the whole point of this tool:
  *
  *   0  the answer is on stdout
- *   1  InputError — you got it wrong. Most importantly: THERE IS NO STORE HERE.
+ *   1  The command failed. Most often the project or input needs attention.
  *   2  ResultError — it ran, and the answer is "no" (invalid store, --strict)
  *
  * NOTHING ELSE MAY USE 2.
  *
- * Under `--json`, an InputError is emitted as JSON on STDOUT, not as prose on
- * stderr. That is deliberate and it is the fix for the defect this CLI was built
+ * Under `--json`, emit a single error object on stdout for exit 1.
+ * Stack traces for unexpected errors go to stderr. That is deliberate and it is the fix for the defect this CLI was built
  * around: the old readers printed `{"ready": []}` to stdout and their only
  * complaint to stderr — a stream that ten call sites pipe to /dev/null — so a
  * tracker that could not find its store was indistinguishable from one reporting
@@ -64,8 +64,9 @@ try {
   } else {
     process.exitCode = 1;
 
+    const json = argv.includes('--json') || argv.includes('-j');
     if (err instanceof InputError) {
-      if (argv.includes('--json') || argv.includes('-j')) {
+      if (json) {
         // `body` RIDES ALONG, and leaving it out was a founding-thesis bug of its own: `body` is
         // where this codebase puts every actionable detail, so the machine channel was getting the
         // refusal without the fix. ELOSSY is the case that costs data — the human is handed the
@@ -90,11 +91,13 @@ try {
           stderr.write(plainLines(`\n${err.body}\n`));
         }
       }
-    } else if (err instanceof Error) {
-      stderr.write(plainText(`diarie: unexpected error: ${messageWithCauses(err)}`) + '\n\n');
-      stderr.write(plainLines(stackWithCauses(err)) + '\n');
     } else {
-      stderr.write('diarie: unexpected error with no details\n');
+      const message = err instanceof Error
+        ? `unexpected error: ${messageWithCauses(err)}`
+        : 'unexpected error with no details';
+      if (json) jsonOut({ error: message, code: 'EINTERNAL' });
+      stderr.write(plainText(`diarie: ${message}`) + '\n');
+      if (err instanceof Error) stderr.write('\n' + plainLines(stackWithCauses(err)) + '\n');
     }
   }
 }

@@ -36,7 +36,7 @@ import {
 import { fromHtml } from 'hast-util-from-html';
 import { visit } from 'unist-util-visit';
 
-import { TRACKER_DIRS, VALID_ERROR_CODES } from '../lib/extensions/diarium/schema.js';
+import { TRACKER_DIRS } from '../lib/extensions/diarium/schema.js';
 
 /** @import { TestContext } from 'node:test' */
 
@@ -171,15 +171,6 @@ function run (argv, root) {
   });
   return { code: r.status ?? 1, out: r.stdout ?? '', err: r.stderr ?? '' };
 }
-
-it('the published error code lists include every CLI refusal', () => {
-  for (const file of ['README.md', 'brand/index.html', 'brand/brand-book.html', 'brand/tokens.json']) {
-    const content = readFileSync(join(PKG, file), 'utf8');
-    for (const code of VALID_ERROR_CODES) {
-      assert.ok(content.includes(code), `${file} omits ${code}`);
-    }
-  }
-});
 
 /** The page, read once. A missing page is a failure, never a skip. */
 const html = readFileSync(join(PKG, 'brand', 'index.html'), 'utf8');

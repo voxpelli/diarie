@@ -563,6 +563,15 @@ describe('init preflight keeps failures atomic at the CLI boundary', () => {
     assert.equal(existsSync(join(root, STORE)), false);
   });
 
+  it('init reports an unwritable filename on stdout and releases the initialization lock', t => {
+    const dir = tmpDir(t, 'diarie-long-file-');
+    const { code, err, out } = run(['init'], ['--slug', 'a'.repeat(300), '--root', dir, '--json'], '');
+    assert.equal(code, 1);
+    assert.equal(JSON.parse(out).code, 'EWRITE');
+    assert.equal(err, '');
+    assert.deepEqual(readdirSync(dir), []);
+  });
+
   it('rejects a file used as --root without a raw filesystem stack trace', (t) => {
     const parent = tmpDir(t, 'diarie-init-cli-root-');
     const root = join(parent, 'project');
@@ -1717,20 +1726,8 @@ describe('DIARIUM_ROOT (renamed from TASKS_ROOT)', () => {
   });
 });
 
-// THE ERROR-CODE CONTRACT, checked at the only place it exists: a spawned `cli.js`.
-//
-// `lib/utils/errors.js` states the invariant — anything reaching cli.js must be an InputError
-// or a ResultError, or it lands in the "genuinely unexpected" branch and answers with a stack
-// trace on stderr and NOTHING on stdout. A `--json` caller reads that as "no data": this
-// package's founding defect, served by its own error handler.
-//
-// It shipped exactly that way. `init` did not resolve its store through `requireRoot`, which
-// was where the conversion lived, so `diarie init --json` in a two-store directory emitted 0
-// bytes of stdout and 1111 bytes of stack trace. The in-process `doTheWork` test passed
-// throughout, because the contract is not produced in `doTheWork`.
-//
-// So this table drives the REAL binary, and its last case asserts the table is COMPLETE
-// against `VALID_ERROR_CODES` — a code nobody proves reachable fails the suite.
+// A command-level test cannot tell whether the caller got parseable JSON.
+// Exercise the binary for every code, including an unexpected failure.
 describe('every store and CLI error code, through the real CLI boundary', () => {
   /** @type {{ code: string, why: string, run: (t: TestContext) => ReturnType<typeof run> }[]} */
   const CASES = [
@@ -1766,6 +1763,18 @@ describe('every store and CLI error code, through the real CLI boundary', () => 
         const dir = tmpDir(t, 'bad-output-');
         mkdirSync(join(dir, 'diarium', '_archive', 'bd-final-export.jsonl'), { recursive: true });
         return run(['migrate'], [join(FIXTURES, 'bd-export.jsonl'), '--root', dir, '--force', '--json'], '');
+      },
+    },
+    {
+      code: 'EINTERNAL',
+      why: 'an unexpected exception while running a command',
+      run: () => {
+        // Inject a fault in just this child process, through the same command object the CLI dispatches.
+        const module = new URL('../lib/commands/ready.js', import.meta.url);
+        const preload = `import { ready } from ${JSON.stringify(module.href)}; ready.run = async () => { throw new Error("test failure"); };`;
+        return run(READY, ['--json'], '', {
+          extraEnv: { NODE_OPTIONS: `--import=data:text/javascript,${encodeURIComponent(preload)}` },
+        });
       },
     },
     {
@@ -1845,7 +1854,7 @@ describe('every store and CLI error code, through the real CLI boundary', () => 
   ];
 
   for (const { code, run: trigger, why } of CASES) {
-    it(`${code} (${why}): JSON on STDOUT, exit 1, no stack trace`, (t) => {
+    it(`${code} (${why}): JSON on stdout, exit 1`, (t) => {
       const { code: exit, err, out } = trigger(t);
 
       assert.equal(exit, 1, `expected exit 1, got ${exit}`);
@@ -1855,9 +1864,13 @@ describe('every store and CLI error code, through the real CLI boundary', () => 
       assert.ok(parsed, `stdout was not parseable JSON — a --json caller gets nothing:\n${out}`);
       assert.equal(parsed.code, code);
 
-      // The tell for the founding defect: a stack trace means it fell through to the
-      // "unexpected" branch, whatever else happened to land on stdout.
-      assert.ok(!err.includes('    at '), `leaked a stack trace to stderr:\n${err}`);
+      if (code === 'EINTERNAL') {
+        assert.match(parsed.error, /test failure/);
+        assert.match(err, / {4}at /);
+        assert.doesNotMatch(out, / {4}at /);
+      } else {
+        assert.ok(!err.includes('    at '), `leaked a stack trace to stderr:\n${err}`);
+      }
     });
   }
 

@@ -116,7 +116,7 @@ being a mood board. The accents are the exit-code contract, in color:
   mistaken for "this is workable".
 * `bärnsten` is **exit 1** — an input, read, configuration, or operational
   refusal (`ENOSTORE`, `EUSAGE`, `EEXIST`, `ETWOSTORES`, `ELEGACY`, `ELOSSY`,
-  `EPLUGINSTORE`, `ECONFIG`, `EUNTRUSTED`, `ENOSOURCE`, `EREAD`) — and stale claims.
+  `EPLUGINSTORE`, `ECONFIG`, `EUNTRUSTED`, `ENOSOURCE`, `EREAD`, `EWRITE`, `EINTERNAL`) — and stale claims.
   Contribution diagnostics add `ELIGGARE` and `EEXTENSION`. Correctable, not
   silent.
 * `stämpel` is **exit 2** — it ran, and the answer is no. The stamp belongs

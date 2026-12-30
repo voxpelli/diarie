@@ -8,20 +8,11 @@ const read = (/** @type {string} */ path) => readFile(new URL(`../${path}`, impo
 
 describe('public documentation stays aligned with the merged contract', () => {
   it('names every public error code on every public semantic surface', async () => {
-    const surfaces = await Promise.all([
-      read('README.md'),
-      read('brand/index.html'),
-      read('brand/brand-book.html'),
-      read('brand/tokens.json'),
-      read('BRAND.md'),
-    ]);
-
-    for (const [index, text] of surfaces.entries()) {
-      for (const code of VALID_ERROR_CODES) {
-        assert.ok(text.includes(code), `surface ${index} omits ${code}`);
+    for (const file of ['README.md', 'brand/index.html', 'brand/brand-book.html', 'brand/tokens.json', 'BRAND.md']) {
+      const text = await read(file);
+      for (const code of [...VALID_ERROR_CODES, 'ELIGGARE', 'EEXTENSION']) {
+        assert.ok(text.includes(code), `${file} omits ${code}`);
       }
-      assert.ok(text.includes('ELIGGARE'), `surface ${index} omits contribution code ELIGGARE`);
-      assert.ok(text.includes('EEXTENSION'), `surface ${index} omits contribution code EEXTENSION`);
     }
   });
 
