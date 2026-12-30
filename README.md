@@ -46,12 +46,35 @@ To try an unreleased checkout, run `npm install` in the checkout and use
 
 ## Quick start
 
+In a project with a `ROADMAP.md`, run these from the root.
+
 ```sh
 npx diarie ready
+npx diarie how
 npx diarie stats --sections
-npx diarie validate
-npx diarie ready --strict --json
 ```
+
+For example, the two roadmaps in this checkout’s `examples/release/` each
+say “Check the archive”. Which check needs a result?
+
+```console
+$ node cli.js ready --root examples/release --only roadmap
+Open candidates (1)
+
+package/ROADMAP.md — Release / Mac
+  [ ] Check the archive — package/ROADMAP.md:5
+```
+
+Open that file. Line 7 says what to record. Run `how` with the same options
+to find instructions in both files. After an edit, run `validate` to check
+the sources and any project rules. Compare the builds before tagging.
+A checked box alone can’t tell you which build passed.
+
+[Choose sources](#choose-sources) · [Commands](#commands) · [Exit codes](#exit-codes) ·
+[Library](#library) · [Extensions](#add-an-extension) · [YAML](#track-dependencies-in-yaml) ·
+[Upgrade](#upgrading-from-022)
+
+## Choose sources
 
 Diarie looks for a YAML store or a `ROADMAP.md`, starting in the current directory
 and [searching upward](#choosing-the-project-root).
@@ -69,6 +92,11 @@ Change that with files and extensions:
 
 `stats`, `validate`, `how` and `reconcile` take the same. `--extension` and `--only` can be repeated.
 
+`--only` keeps configured settings for the extensions you select.
+It excludes `--extension`, `--no-extensions` and file arguments. Naming
+a file skips the configured extensions and defaults. You can still add
+extensions to a file selection with `--extension`.
+
 A file you name is a starting point. A package roadmap can link back to
 the root and bring in the rest of the repository. To limit a project to
 specific files, set [`followLinks: false`](lib/extensions/roadmap/README.md#limit-the-read-to-named-files)
@@ -85,6 +113,8 @@ Look at the scope and claim in `coverage`. A successful search of just the
 root file can miss work in another file. If a link broke, `warnings`
 points to the link you can repair. Try all three outcomes with the
 two roadmaps in the checkout's `examples/release/` directory.
+
+## Read the results
 
 In a mixed view, `stats` keeps checklist counts separate from
 graph status and stale claims, and `total` counts graph tasks. See the [roadmap extension](lib/extensions/roadmap/README.md)
@@ -123,21 +153,7 @@ first open item, or the first checked item if none are open. Check coverage befo
 drawing conclusions. A section can still have work in prose or in a missing file.
 Use `diarie how` to see which parts of your roadmaps the checklist leaves out.
 
-An extension can state tasks, add information or check a project rule.
-Tasks come as versioned snapshots of declarations, observations and
-relations, with diagnostics and coverage. Only snapshots affect readiness.
-`validate` and `lintProject()` run `lintTasks()` on a frozen copy of the
-selected tasks, checklists and facts. A project can add a rule on its
-own, for example to compare the archive links in two release checks.
-Run validation separately even if `ready --strict` succeeds.
-
-See [diarie.dev/extensions.html](https://diarie.dev/extensions.html) for a guide, and the
-[extension contract](lib/extensions/CONTRACT.md) for the
-discriminated unions, identity rules, and external-package requirements. The
-remaining [experiments](lib/extensions/EXPERIMENTS.md) are intentionally not
-part of protocol 1.
-
-### Explain the setup to an agent
+## Explain the setup to an agent
 
 Run `diarie how` from the project, or pass the same files and flags
 you would pass to `ready`. Use `--json` for structured output.
@@ -154,9 +170,10 @@ Extension authors should provide `how()` with coverage and limitations, and can 
 `displayName`, `description` and `url` for it to show. The
 method is optional. From Node.js, use `howProject()` for the same report.
 
-### Add an extension
+## Add an extension
 
-Extensions are separate packages, so that an ordinary install stays small. The Liggare extension
+Diarie includes the roadmap, Diarium and hello-world extensions.
+Other extensions install separately. The Liggare extension
 shows FIXMEs and any TODO or XXX comments the ledger marks due as open candidates.
 Other unresolved comments appear as reminders. For example, `TODO [+typescript]`
 shows the dependency condition beside the title and source line.
@@ -185,17 +202,44 @@ Diarie looks in the project, then up to the root of its repository, then beside 
 package it names, so the config alone is not enough to run code from a project:
 
 * When Diarie is installed in the project, its config is followed. You run the project's code already.
-* Any other Diarie, such as a global one or `npx`, only follows it to extensions installed beside
+* A Diarie installed outside the project only follows it to extensions installed beside
   Diarie itself. Otherwise it stops with `EUNTRUSTED`.
-* An extension that you name in a flag always loads.
+* Naming an extension in a flag allows Diarie to load it from the project.
 
 With `npm link`, Diarie is not in the project, so name the extensions in flags. `liggare` also starts
 the `liggare-mcp` found on your PATH. `--no-extensions` leaves out what the config adds. Try `hello-world` for a
 [working example](lib/extensions/hello-world/README.md).
 
 See the [Liggare extension README](packages/diarie-liggare/README.md) for setup and usage.
-To write one, start from the [hello-world example](lib/extensions/hello-world/README.md) and
-hold it to the contract with `checkExtension()` from `diarie/extensions/testing`.
+To write one, start from hello-world and test it with `checkExtension()`
+from `diarie/extensions/testing`.
+
+An extension can state tasks, add information or check a project rule.
+Tasks come as versioned snapshots of declarations, observations and
+relations, with diagnostics and coverage. Only snapshots affect readiness.
+`validate` and `lintProject()` run `lintTasks()` on a frozen copy of the
+selected tasks, checklists and facts. A project can add a rule on its
+own, for example to compare the archive links in two release checks.
+Run validation separately even if `ready --strict` succeeds.
+
+See [diarie.dev/extensions.html](https://diarie.dev/extensions.html) for a guide, and the
+[extension contract](lib/extensions/CONTRACT.md) for the
+discriminated unions, identity rules, and external-package requirements. The
+remaining [experiments](lib/extensions/EXPERIMENTS.md) are intentionally not
+part of protocol 1.
+
+When a task source fails, the read stops. To work offline, use `--only`
+to select local sources. If a contribution fails, Diarie keeps the answer
+and reports the error with exit code 1, even with `--strict`. In JSON,
+`ready` reports these failures in
+`contributions` and `reconcile` in `unavailable`. Each includes the extension name, the error and
+a code such as `EEXTENSION` or the extension's own `ELIGGARE`.
+
+`how` accepts extensions without a guidance hook. When a contribution or rule has
+no task source of its own and its guidance fails, `how` still shows the other guidance and exits 1. In JSON, the
+affected extension has `error` and `code` fields.
+
+### Check evidence against the graph
 
 An extension can bring evidence that an open task is already done. `ready` lists it under
 "Worth checking", and as `worthChecking` in JSON. It never changes what is ready.
@@ -230,34 +274,44 @@ By default, `reconcile` reports disagreements and exits 0. With `--strict` it
 exits 2 for a disagreement, a missing graph, missing evidence or an incomplete
 comparison. When using Git as evidence in CI, fetch the full history.
 
-An extension with tasks that cannot be read stops the run, since the answer would be missing them.
-So one that needs the network, named in the config, needs it in every run. Use `--only` to go
-without it. When an extension only fails to add its information, the answer stands, with the error
-beside it and exit code 1, even with `--strict`. In JSON, `ready` reports these failures in
-`contributions` and `reconcile` in `unavailable`. Each includes the extension name, the error and
-a code such as `EEXTENSION` or the extension's own `ELIGGARE`.
-
-`how` accepts extensions without a guidance hook. When an information-only extension
-provides one but it fails, `how` still shows the other guidance and exits 1. In JSON, the
-affected extension has `error` and `code` fields.
-
-### Use the library
+## Library
 
 ```js
-import { computeReady, computeStats, filterProject, loadProject, reconcileProject } from 'diarie';
+import {
+  computeReady, computeStats, filterProject, howProject,
+  lintProject, loadProject, reconcileProject,
+} from 'diarie';
 
-const project = await loadProject({ root: process.cwd() });
-const readiness = computeReady(project);
+const options = { root: process.cwd() };
+const project = await loadProject(options);
+const { ready, blocked, needsAttention, candidates } = computeReady(project);
 const pending = filterProject(project, 'pending');
 const stats = computeStats(project);
 const comparison = reconcileProject(project);
-const { contributions, coverage, snapshots, validation } = project;
+
+// These operations each read the project afresh.
+const explanation = await howProject(options);
+const validation = await lintProject(options);
 ```
 
-This reads the same sources as `diarie ready` in the current directory. For
-example, after setting up Liggare, add `extensions: ['liggare']` beside `root`
-to match `diarie ready --extension liggare`. Use `only` or `files` to select
-sources, or `config: false` for `--no-extensions`.
+This example sets the current directory as the project root, like
+`diarie ready --root .`. Omit `root` for automatic discovery.
+After setting up Liggare, add `extensions: ['liggare']` to `options`
+for `--extension liggare`. Use `only` or `files` to select sources, or
+`config: false` for `--no-extensions`.
+
+The Diarium-specific `loadTasks()` and `loadTasksWithWarnings()` exports read a resolved YAML project
+root. Shared enums and readiness vocabulary come from `diarie/schema`.
+
+Check `project.validation.errors`, `project.warnings` and `project.coverage`
+before acting on the result. `computeReady` partitions the tasks it receives.
+A pending task with a missing dependency goes into `needsAttention`. A task
+with a bad title can still be in `ready`. A row without a usable ID is reported
+and skipped, so it appears in none of the partitions.
+
+The read also returns `project.snapshots` and `project.contributions`.
+Check each contribution for an error. Readiness can still be computed
+if an evidence provider failed.
 
 `filterProject(project, status)` uses the same read and returns the same
 object as `diarie ready --filter <status> --json`. Only `tasks` and `items`
@@ -267,6 +321,8 @@ and graph `attention` entries explain the answer. Each attention entry names
 a task and the reason it needs review. These checks cover the whole read,
 even when the problem concerns another status. Contributions do not supply
 task state and the filtered command skips them.
+
+### Use extensions from JavaScript
 
 Each extension is a name, or an object of your own that
 implements the public `ExtensionPlugin` contract from `diarie/extensions`. Write `[extension, settings]`
@@ -307,7 +363,7 @@ const snapshot = parseSnapshot({
 })
 ```
 
-### Track dependencies in YAML
+## Track dependencies in YAML
 
 ```bash
 npx diarie init            # creates diarium/  (or --dotted for .diarium/)
@@ -365,30 +421,24 @@ it cannot go stale, and you cannot forget to unset it when the blocker lands.
 | `diarie ready`     | List the work that is ready to start · `[--filter <status> \| --blocked] [--strict] [--json]`   |
 | `diarie reconcile` | Show where tasks disagree with other evidence, and what to edit · `[--all] [--strict] [--json]` |
 | `diarie how`       | Explain what is read, by which extensions, and what they cover · `[--json]`                     |
-| `diarie stats`     | Totals and checklist counts · `[--sections] [--stale] [--days <n>] [--json]`                    |
-| `diarie validate`  | Check the whole store — tasks, records, stray files · `[--json]`                                |
+| `diarie stats`     | Totals and checklist counts · `[--sections \| --stale] [--days <n>] [--json]`                   |
+| `diarie validate`  | Check selected sources, graph integrity and project rules · `[--json]`                          |
 | `diarie migrate`   | One-way import of a [beads](https://github.com/gastownhall/beads) export                        |
 
-All but the first and the last take [files and extensions](#quick-start).
-`--root <dir>` points at a project explicitly; otherwise Diarie first consults
-`DIARIUM_ROOT` and then searches upward from the cwd, like `git` does. See
-[Choosing the project root](#choosing-the-project-root) for precedence and the `migrate` exception.
+All read commands take [files and extensions](#choose-sources).
+Use `--root <dir>` to [choose the project root](#choosing-the-project-root)
+explicitly. `init` and `migrate` never search upward.
 
-## A missing store is an ERROR, not an empty backlog
+## Exit codes
 
-This is the design decision the tool is built around, and it is why the exit codes are worth reading.
+An empty checklist and a missing project require different decisions.
+For scripts, ask for `--json` and keep the exit status.
 
-Point most tools at a project that tracks its work elsewhere and they print nothing and exit 0 — which
-is indistinguishable from _"you have no work left."_ Those are opposite situations, and conflating
-them is how a broken tracker gets reported as a clean sprint.
-
-So:
-
-| exit  | meaning                                                                                                                                                                                                |
-| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **0** | The answer is on stdout. An **empty but present** store is a legitimate answer. A bare `diarie`, or `--help`/`--version`, also exits 0 — with the help on stdout.                                      |
-| **1** | Input or operational failure. A machine-readable `code` says how: `ENOSTORE`, `EUSAGE`, `EEXIST`, `ETWOSTORES`, `ELEGACY`, `ELOSSY`, `EPLUGINSTORE`, `ECONFIG`, `EUNTRUSTED`, `ENOSOURCE`, `EREAD`, `EWRITE`, or `EINTERNAL`. |
-| **2** | It ran, and the answer is **no**: the store is unsound (`validate` found errors, or `ready --strict` on a store with dropped rows or dropped files).                                                   |
+| Exit  | Meaning                                                                                              |
+| ----- | ---------------------------------------------------------------------------------------------------- |
+| **0** | The command succeeded. The selected sources can be empty. Check coverage and warnings before acting. |
+| **1** | An input, configuration or operational failure. An extension can fail alongside a usable answer.     |
+| **2** | Validation failed or was incomplete, or a strict readiness or reconciliation check failed.           |
 
 Read the answer on stdout even on exit 2. In text mode, each reader prints
 its diagnostics with the answer. In JSON mode, `ready`, `stats` and `reconcile`
@@ -408,14 +458,11 @@ $ echo $?
 1
 ```
 
-So a script can tell _"this project tracks its work elsewhere"_ from _"this project has no work left"_ —
-which is the entire point. Ask for `--json`, and never discard the exit code.
-
-The codes are part of the machine contract:
+### Error codes
 
 | code           | meaning                                                                                                             |
 | -------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `ENOSTORE`     | The selected project has no readable current Diarium store. A legacy `.diarie/` is named with a migration remedy.   |
+| `ENOSTORE`     | No task source was found, or a required Diarium store is absent. A legacy `.diarie/` prompts a migration hint.      |
 | `EUSAGE`       | Invalid command, option, positional, filter, slug, choice of extensions, `migrate` export, or retired `TASKS_ROOT`. |
 | `EEXIST`       | `init` or `migrate` would overwrite or create a store on an occupied path.                                          |
 | `ETWOSTORES`   | Both `diarium/` and `.diarium/` exist; Diarie refuses to guess.                                                     |
@@ -425,8 +472,8 @@ The codes are part of the machine contract:
 | `ECONFIG`      | Extension/project configuration, dependency ordering, or extension loading failed.                                  |
 | `EUNTRUSTED`   | `diarie.config.json` names an extension that only a project without its own Diarie could supply.                    |
 | `ENOSOURCE`    | A file or an extension's data is missing.                                                                           |
-| `EINTERNAL`    | Unexpected command failure. A stack trace, when available, goes to stderr. |
-| `EWRITE`       | `init` or `migrate` could not write the store. Check the named output and any recovery instructions. |
+| `EINTERNAL`    | Unexpected command failure. A stack trace, when available, goes to stderr.                                          |
+| `EWRITE`       | `init` or `migrate` could not write the store. Check the named output and any recovery instructions.                |
 | `EREAD`        | What an extension reads exists but could not be read.                                                               |
 
 For a YAML syntax error, open the file at the reported line and column.
@@ -436,26 +483,30 @@ marked text in [`excerpts`](./lib/extensions/CONTRACT.md#diagnostics-and-coverag
 Long lines show just the area around the error. A tab appears as `→`
 in the terminal and stays a tab in the parsed JSON.
 
-A bare `diarie` (or `diarie --help`) is help on stdout with exit 0 — you asked for orientation, so
-orientation is the answer in every mode. A **flag standing where a command belongs** is not that:
-`diarie --json ready` exits 1 with `EUSAGE`, because the command was given and would otherwise be
-silently discarded. `git --short status` refuses for the same reason.
+Run `diarie`, `diarie --help` or `diarie --version` for help or version
+information on stdout and exit 0. Put flags after the command. For
+example, `diarie --json ready` exits 1 with `EUSAGE`.
 
-`ready --strict` exits 2 if the store is unsound: the loader rejected a field, a whole **file** went
-unread, a row survived but could not be made sense of, an extension covered only part of its input, or
-validation found an error, such as a dangling dep or a cycle. A queue that is empty because
-everything is claimed is fine. Use it in a hook or CI step that must not
-proceed on a store it cannot trust.
+### Which check should run in CI?
+
+* Use `validate` after edits. It checks the sources, the combined graph
+  and project rules. A failed rule can leave readiness unchanged.
+* Use `ready --strict --json` before acting on the queue. It exits 2 on
+  missing or changed input reported by the reader, incomplete task
+  coverage, graph errors or work needing attention. A cycle elsewhere
+  can fail the check even when some tasks are ready. A queue can also be
+  empty simply because all the work is claimed.
+* Use `reconcile --strict` to check [disagreements and evidence](#check-evidence-against-the-graph).
+  A failed contribution exits 1 even in strict mode.
+
+A bad priority falls back to `medium`. An ignored dependency can change
+which work looks ready. Strict readiness still prints the result on exit 2.
+Use `validate` to check the original fields, including those the reader skipped.
 
 Diarie reads `tasks-<slug>.yml` and `tasks-<slug>.yaml` in `tasks/`. A file named
 `tasks_backlog.yml` is one keystroke from correct and its rows are missing from
 every count. Both readers name it, and `--strict` refuses. Prefix the name with a
 dot to keep a file there and have it ignored.
-
-`--strict` refuses on a validation error even when other work is ready, so a cycle in one corner is
-not hidden by a healthy one. `diarie validate` reports the same errors, and also lints that do not
-affect readiness. Run `validate` in CI; run `ready --strict` where something is about to act on the
-answer.
 
 ## Migrate a Beads export safely
 
@@ -546,7 +597,7 @@ precedence rule is how the losing store becomes a file nobody reads and everybod
 `--root` is a different thing: it says _where the project is_, never what the register inside it is
 called.
 
-### Upgrading from 0.2.2
+## Upgrading from 0.2.2
 
 **Filtered JSON has changed.** Replace an array read such as `jq '.[].id'`
 with `jq '.tasks[].id'` for graph IDs. Use `.items[]` for checklist items.
@@ -619,14 +670,14 @@ upward search.
 
 ## Types
 
-Four, and they are exclusive (`<store>` below is whichever form you chose):
+The Diarium store uses four record types. `<store>` means `diarium/` or `.diarium/`.
 
-| type        | lives in                    |                                                                       |
-| ----------- | --------------------------- | --------------------------------------------------------------------- |
-| `task`      | `<store>/tasks/*.yml`       | A unit of work. **The only type `ready` ever surfaces.**              |
-| `milestone` | `<store>/tasks/*.yml`       | A structural marker (`v1.0`). No effort, no assignment.               |
-| `decision`  | `<store>/decisions/<id>.md` | An architectural choice and its reasoning. Stays open while in force. |
-| `doc`       | `<store>/docs/<id>.md`      | Reference prose.                                                      |
+| type        | lives in                    |                                                                                 |
+| ----------- | --------------------------- | ------------------------------------------------------------------------------- |
+| `task`      | `<store>/tasks/*.yml`       | The only graph type eligible to start. Checklists supply candidates separately. |
+| `milestone` | `<store>/tasks/*.yml`       | A structural marker (`v1.0`). No effort, no assignment.                         |
+| `decision`  | `<store>/decisions/<id>.md` | An architectural choice and its reasoning. Stays open while in force.           |
+| `doc`       | `<store>/docs/<id>.md`      | Reference prose.                                                                |
 
 **The type is exclusive; the framing is additive.** `bug`, `feature`, `chore`, `spike` are _labels_ on a
 `task` — because "what kind of thing is this" admits one answer, while "how should I think about it"
@@ -644,38 +695,6 @@ A record’s frontmatter can carry extra metadata. Diarie checks the required
 fields, that the type matches the directory and that the ID matches the filename.
 A stray file or misspelled directory produces a warning. Prefix a name with a dot
 to have it ignored.
-
-## Library
-
-`diarie` is a library with a bin. Project-level readers compose Markdown, YAML and other extensions while
-the published pure functions retain the incoming core task semantics:
-
-```js
-import { computeReady, computeStats, howProject, lintProject, loadProject } from 'diarie'
-
-const project = await loadProject({ root: '/path/to/project' })
-const { ready, blocked, needsAttention, candidates } = computeReady(project)
-const stats = computeStats(project)
-const explanation = await howProject({ root: project.root })
-const validation = await lintProject({ root: project.root })
-```
-
-The Diarium-specific `loadTasks()` and `loadTasksWithWarnings()` exports read a resolved YAML project
-root. Shared enums and readiness vocabulary come from `diarie/schema`.
-
-Check `project.validation.errors`, `project.warnings` and `project.coverage`
-before acting on the result. `computeReady` partitions the tasks it receives.
-A pending task with a missing dependency goes into `needsAttention`. A task
-with a bad title can still be in `ready`. A row without a usable ID is reported
-and skipped, so it appears in none of the partitions.
-
-## Reading the store honestly
-
-Report what was lost and how that affects the result. A bad priority falls
-back to `medium`. An ignored dependency can change which work looks ready.
-`ready --strict` still prints the result and exits 2 on these problems.
-Use `validate` to check the source, including fields that did not make it
-through the reader.
 
 ## Similar tools
 
