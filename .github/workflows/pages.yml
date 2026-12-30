@@ -15,8 +15,9 @@ on:
     paths:
       - 'brand/**'
       - 'scripts/check-brand-assets.js'
+      # The browser example bundles the Markdown reader.
+      - 'lib/extensions/roadmap/*.js'
       # Rendered into the documentation pages.
-      - 'lib/extensions/roadmap/README.md'
       - 'lib/extensions/CONTRACT.md'
       - 'lib/extensions/hello-world/README.md'
       - 'package.json'

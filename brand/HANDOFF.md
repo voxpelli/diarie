@@ -182,19 +182,21 @@ diarie.dev custom domain (the `CNAME` in the artifact keeps it pinned).
 
 `extensions.html` holds the extension docs. It is written by hand, except for the contract and
 "Write one", which `render-docs.js` fills in from the Markdown in `lib/extensions/`. Edit those
-there. The roadmap guide, including `roadmaps.html#checkboxes`, draws its Diarie
-instructions from `lib/extensions/roadmap/README.md`. These pages share `docs.css`.
+there. Both documentation pages share `docs.css`.
 
-Lead with what Diarie reads, how to select it and what its output means.
-Keep the opening example runnable. Put supporting research in expandable
-sections next to the relevant behavior. Link named tools to their
-documentation or implementation. For observed
-conventions, lead with the pattern and put project names in section notes.
-Cite the exact revisions. Count each repository once per observation. Group
-examples from three or more projects, compare pairs, and collect individual
-variations at the end of each topic. A symbol can be widespread while a
-particular interpretation occurs only once. The guide test checks the number
-of distinct repositories per note. Read the cited lines to check the meaning.
+The roadmap page answers “Which lines of my plan count?” Its example
+and results work as a static pair. The build bundles the actual Markdown
+parser for the editable version. Keep the reader local to one file. Never
+fetch links, render pasted HTML, store a draft or send it to a server.
+The CLI checks the rest of the project. `npm run serve` builds and serves
+`brand-dist/` with form syncing disabled. Rebuild with `npm run brand`
+after editing the sources.
+
+Keep the differences between tool rules and project conventions explicit.
+Link tools to their documentation. Give project names in the field notes
+with pinned revisions. Group observations by the number of independent
+repositories and keep individual examples last. The guide tests check
+source counts, the static example, CLI selection and configuration.
 
 List new pages with Markdown excerpts in `doc-pages.js` and add any new Markdown
 inputs to the Pages workflow.

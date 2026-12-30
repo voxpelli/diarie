@@ -38,7 +38,7 @@ import { fromHtml } from 'hast-util-from-html';
 import { toString } from 'mdast-util-to-string';
 import { visit } from 'unist-util-visit';
 
-import { fillDocs } from '../brand/render-docs.js';
+import { readExample } from '../brand/roadmap-reading.js';
 import { TRACKER_DIRS } from '../lib/extensions/diarium/schema.js';
 
 /** @import { TestContext } from 'node:test' */
@@ -199,91 +199,106 @@ function preBlocks (source) {
 
 const roadmapGuide = readFileSync(join(PKG, 'brand/roadmaps.html'), 'utf8');
 
-it('counts distinct repositories behind each observation in the roadmap guide', () => {
-  const tiers = ['One project per example', 'Two projects', 'Three or more projects'];
-  const seen = new Set();
+it('counts independent repositories in the pinned field notes and checks each citation', () => {
   const tree = fromHtml(roadmapGuide);
-  visit(tree, 'element', section => {
-    if (section.tagName !== 'section') return;
-    const caption = section.children.find(node => node.type === 'element');
-    if (caption?.tagName !== 'p') return;
-    const tier = toString(caption);
-    const notes = section.children.find(node => node.type === 'element' && node.tagName === 'ol');
-    assert.ok(notes?.type === 'element', tier);
-    let number = 0;
-    for (const note of notes.children) {
-      if (note.type !== 'element' || note.tagName !== 'li') continue;
-      const { id } = note.properties;
-      const sources = new Set();
-      number++;
-      visit(note, 'element', link => {
-        const { href } = link.properties;
-        if (typeof href !== 'string' || href.startsWith('#')) return;
-        const repo = /^(https:\/\/[^/]+\/[^/]+\/[^/]+)\/blob\/[a-f0-9]{40}\//.exec(href)?.[1];
-        assert.ok(repo, href);
-        sources.add(repo.toLowerCase());
-      });
-      assert.equal(tiers[Math.min(sources.size, 3) - 1], tier, String(id));
-      /** @type {string[]} */
-      const references = [];
-      visit(section, 'element', link => {
-        if (link.properties['href'] === '#' + String(id)) references.push(toString(link));
-      });
-      assert.deepEqual(references, [String(number)], String(id));
-      seen.add(tier);
-    }
+  const groups = new Map([['Three projects', 3], ['Two projects', 2], ['Individual examples', 1]]);
+  const seen = new Set();
+  /** @type {number|undefined} */
+  let expected;
+  let number = 0;
+  visit(tree, 'element', node => {
+    if (node.tagName === 'h3') expected = groups.get(toString(node));
+    if (node.tagName === 'ol') assert.equal(node.properties['start'] ?? 1, number + 1);
+    if (node.tagName !== 'li') return;
+    number++;
+    const sources = new Set();
+    visit(node, 'element', link => {
+      const { href } = link.properties;
+      if (typeof href !== 'string' || href.startsWith('#')) return;
+      const repo = /^(https:\/\/[^/]+\/[^/]+\/[^/]+)\/blob\/[a-f0-9]{40}\//.exec(href)?.[1];
+      assert.ok(repo, href);
+      sources.add(repo.toLowerCase());
+    });
+    assert.equal(sources.size, expected, toString(node));
+    seen.add(sources.size);
+    /** @type {string[]} */
+    const references = [];
+    visit(tree, 'element', link => {
+      if (link.properties['href'] === '#' + String(node.properties['id'])) references.push(toString(link));
+    });
+    assert.deepEqual(references, [String(number)]);
   });
-  assert.deepEqual(seen, new Set(tiers));
+  assert.deepEqual(seen, new Set(groups.values()));
 });
 
-it('reproduces the roadmap guide’s opening example and linked file selection', async t => {
+it('the static roadmap, browser reading and project checklist agree', async t => {
+  const root = tmpDir(t);
+  const tree = fromHtml(roadmapGuide);
+  let sample = '';
+  let counts = '';
+  /** @type {string[]} */
+  const rows = [];
+  visit(tree, 'element', node => {
+    if (node.tagName === 'textarea') sample = toString(node);
+    if (node.properties['id'] === 'counts') counts = toString(node);
+    const classes = node.properties['className'];
+    if (Array.isArray(classes) && classes.includes('entry')) rows.push(toString(node));
+  });
+  const result = readExample(sample);
+  assert.equal(counts, result.counts);
+  assert.deepEqual(rows, [...result.tasks, ...result.outside].map(row =>
+    String(row.line) + row.title + (row.section ?? '') + row.label));
+  assert.deepEqual(result.tasks.map(row => row.line), [2, 3]);
+  assert.deepEqual(result.outside.map(row => row.line), [4, 7]);
+
+  writeFileSync(join(root, 'ROADMAP.md'), sample);
+  const summary = computeStats(await loadProject({ root }));
+  assert.deepEqual(summary.checklist, { total: 2, checked: 1, open: 1 });
+  assert.deepEqual(summary.sections?.map(row => row.headings), [['Trail maps']]);
+  assert.equal(readExample(sample.replace('- Check', '- [ ] Check')).counts, '2 open · 1 checked');
+});
+
+it('keeps tables, code and custom marks out of the browser count while citing their lines', () => {
+  const result = readExample([
+    '## Maps', '> - [x] Earlier', '', '~~~', '- [ ] Code', '~~~', '',
+    '| Work |', '| --- |', '| [ ] Cell |', '', '- [~] Survey', '- [ ] Save',
+  ].join('\n'));
+  assert.equal(result.counts, '1 open · 1 checked');
+  assert.equal(result.tasks[0]?.title, '[quoted] Earlier');
+  assert.deepEqual(result.outside.map(row => row.line), [4, 8, 10, 12]);
+  assert.equal(result.outside.at(-1)?.label, '[~] partial');
+});
+
+it('checks the guide’s commands, linked roadmaps and both settings against the project reader', async t => {
   const root = tmpDir(t);
   const blocks = preBlocks(roadmapGuide);
-  const release = blocks.find(block => block.startsWith('## Release'));
-  const output = blocks.find(block => block.startsWith('Checklist   '));
-  const links = blocks.find(block => block.startsWith('[App]'));
-  const files = blocks.find(block => block.includes('"files"'));
-  assert.ok(release && output && links && files);
-
-  const file = join(root, 'ROADMAP.md');
-  writeFileSync(file, release);
-  const stats = run(['stats', '--sections'], root);
-  assert.equal(stats.code, 0);
-  assert.equal(stats.out.trimEnd(), output);
-
-  writeFileSync(file, links);
-  mkdirSync(join(root, 'app'));
-  mkdirSync(join(root, 'core'));
-  writeFileSync(join(root, 'app/ROADMAP.md'), release);
-  writeFileSync(join(root, 'core/MAINTENANCE.md'), '- [ ] Check the archive');
-  assert.equal(computeStats(await loadProject({ root })).checklist?.open, 1);
-  writeFileSync(join(root, 'diarie.config.json'), files);
-  assert.equal(computeStats(await loadProject({ root })).checklist?.open, 2);
-});
-
-it('reads the lists and settings printed in the roadmap guide', async t => {
-  const root = tmpDir(t);
-  const blocks = preBlocks(await fillDocs(roadmapGuide, async path => readFileSync(join(PKG, path), 'utf8')));
   const settings = blocks.find(block => block.includes('"markerLabels"'));
-  const partial = blocks.find(block => block.startsWith('- [~]'));
-  const dash = blocks.find(block => block.startsWith('- [-]'));
-  const portable = blocks.find(block => block.startsWith('- [ ]'));
-  const horizons = blocks.find(block => block.startsWith('## Now'));
-  assert.ok(settings && dash && partial && portable && horizons);
-  const file = join(root, 'ROADMAP.md');
-  writeFileSync(file, horizons);
-  const plan = computeStats(await loadProject({ root }));
-  assert.deepEqual(plan.sections?.map(row => [row.headings, row.open]), [[['Now'], 1], [['Next'], 1]]);
-
-  writeFileSync(file, `${partial}\n${portable}\n${dash}`);
-  const original = await loadProject({ root });
-  assert.match(original.coverage[0]?.note ?? '', /1 × \[~\] “partial”/);
-  assert.deepEqual(computeStats(original).checklist, { total: 3, checked: 2, open: 1 });
-
-  writeFileSync(join(root, 'diarie.config.json'), settings);
+  const selection = blocks.find(block => block.includes('"followLinks"'));
+  const commands = blocks.find(block => block.startsWith('diarie how'));
+  const named = blocks.find(block => block.startsWith('diarie ready TODO.md'));
+  assert.ok(settings && selection && commands && named);
+  mkdirSync(join(root, 'maps'));
+  mkdirSync(join(root, 'docs'));
+  writeFileSync(join(root, 'ROADMAP.md'), '- [~] Water\n\n[Maps](maps/ROADMAP.md)');
+  writeFileSync(join(root, 'maps/ROADMAP.md'), '- [ ] Trail');
+  writeFileSync(join(root, 'docs/plan.md'), '- [ ] Plan');
+  writeFileSync(join(root, 'TODO.md'), '- [ ] Gate\n\n[Maps](maps/ROADMAP.md)');
+  for (const command of commands.split('\n')) {
+    const result = run([...command.split(' ').slice(1), '--root', root]);
+    assert.equal(result.code, 0, result.err);
+    assert.match(result.out, /maps\/ROADMAP\.md/);
+  }
+  const config = join(root, 'diarie.config.json');
+  writeFileSync(config, settings);
   const configured = await loadProject({ root });
   assert.match(configured.coverage[0]?.note ?? '', /1 × \[~\] “in progress”/);
-  assert.deepEqual(computeStats(configured).checklist, computeStats(original).checklist);
+  assert.equal(computeStats(configured).checklist?.open, 1);
+  writeFileSync(config, selection);
+  const limited = await loadProject({ root });
+  assert.deepEqual(limited.items.map(item => item.title), ['Gate', 'Plan']);
+  const explicit = run([...named.split(' ').slice(1), '--root', root]);
+  assert.equal(explicit.code, 0, explicit.err);
+  assert.match(explicit.out, /Open candidates \(3\)/);
 });
 
 const transcripts = preBlocks(html);

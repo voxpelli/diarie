@@ -1,3 +1,3 @@
-// These pages share docs.css and include Markdown from the repository.
-// Keep copying, rendering and checking in step.
-export const DOC_PAGES = ['extensions.html', 'roadmaps.html'];
+// These pages share docs.css. Only pages with Markdown excerpts need fillDocs.
+export const MARKDOWN_PAGES = ['extensions.html'];
+export const DOC_PAGES = [...MARKDOWN_PAGES, 'roadmaps.html'];

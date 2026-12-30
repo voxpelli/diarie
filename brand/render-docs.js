@@ -23,7 +23,7 @@ import remarkRehype from 'remark-rehype';
 import { unified } from 'unified';
 import { visit } from 'unist-util-visit';
 
-import { DOC_PAGES } from './doc-pages.js';
+import { MARKDOWN_PAGES } from './doc-pages.js';
 
 /** @import { Root as HastRoot } from 'hast' */
 /** @import { Root as MdastRoot } from 'mdast' */
@@ -116,7 +116,7 @@ export async function fillDocs (html, read) {
 
 // Run only when executed directly, not when a test imports it.
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  await Promise.all(DOC_PAGES.map(async name => {
+  await Promise.all(MARKDOWN_PAGES.map(async name => {
     const target = new URL(`brand-dist/${name}`, ROOT);
     const html = await fillDocs(await readFile(target, 'utf8'), path => readFile(new URL(path, ROOT), 'utf8'));
     await writeFile(target, html);

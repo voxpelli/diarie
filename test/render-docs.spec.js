@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { describe, it } from 'node:test';
 
-import { DOC_PAGES } from '../brand/doc-pages.js';
+import { DOC_PAGES, MARKDOWN_PAGES } from '../brand/doc-pages.js';
 import { fillDocs, renderDoc } from '../brand/render-docs.js';
 
 const ROOT = new URL('../', import.meta.url);
@@ -17,7 +17,9 @@ it('renders each documentation page, with links between sections that exist', as
   const pages = new Map([['index.html', front]]);
   for (const name of DOC_PAGES) {
     const source = await readFile(new URL(`brand/${name}`, ROOT), 'utf8');
-    const html = await fillDocs(source, path => readFile(new URL(path, ROOT), 'utf8'));
+    const html = MARKDOWN_PAGES.includes(name)
+      ? await fillDocs(source, path => readFile(new URL(path, ROOT), 'utf8'))
+      : source;
     assert.ok(front.includes(`href="${name}"`), `missing link to ${name} on the home page`);
     assert.ok(html.includes(`href="${name}" aria-current="page"`));
     pages.set(name, html);
