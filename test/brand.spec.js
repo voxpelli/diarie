@@ -34,7 +34,6 @@ import {
 } from 'node:fs';
 
 import { computeStats, loadProject } from 'diarie';
-
 import { fromHtml } from 'hast-util-from-html';
 import { visit } from 'unist-util-visit';
 

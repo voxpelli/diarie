@@ -34,6 +34,9 @@ Check the exit status, warnings and coverage. Even an empty list can
 accompany an unread file. Name missing sources and follow broken links.
 Complete coverage applies only to the stated scope. Check the roster for
 plans with other filenames. If guidance is missing, inspect the files.
+A coverage `note` can flag work outside the checkbox count. Check the
+project’s legend before interpreting `[~]`. A label can describe partial
+work without telling you whether anyone is working on it now.
 
 Open the source line. Read back to the heading, then below the box and
 through any linked requirements. Check prose and tables for conditions,
