@@ -29,9 +29,7 @@ import { fileURLToPath } from 'node:url';
 import {
   existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync,
 } from 'node:fs';
-import {
-  after, before, describe, it,
-} from 'node:test';
+import { describe, it } from 'node:test';
 
 import { isObject, isStringArray } from '@voxpelli/typed-utils';
 import { load } from 'js-yaml';
@@ -292,30 +290,18 @@ function tmpDir (t) {
 }
 
 describe('CLI guards (the two data-loss stops)', () => {
-  // The overwrite guard is STATEFUL — migrate, then re-run, then --force. The three
-  // assertions share one store on purpose: the second only means anything because the
-  // first populated it. Hence a shared dir and ordered `it`s, not three isolated cases.
-  describe('the overwrite guard, in sequence', () => {
-    /** @type {string} */
-    let dir;
-    before(() => { dir = mkdtempSync(join(tmpdir(), 'vp-boot-')); });
-    after(() => rmSync(dir, { recursive: true, force: true }));
+  it('the overwrite guard names the existing files, then permits a deliberate redo with --force', t => {
+    const dir = tmpDir(t);
+    const args = ['--root', dir];
+    assert.equal(run(args).code, 0);
+    assert.ok(existsSync(join(dir, 'diarium', 'tasks', 'tasks-backlog.yml')));
 
-    it('an empty root migrates cleanly', () => {
-      const { code } = run(['--root', dir]);
-      assert.ok(code === 0 && existsSync(join(dir, 'diarium', 'tasks', 'tasks-backlog.yml')));
-    });
+    const again = run(args);
+    assert.equal(again.code, 1);
+    assert.match(again.out, /refusing to overwrite/);
+    assert.match(again.out, /tasks-backlog\.yml/);
 
-    it('re-running over an existing store refuses (exit 1, names the files)', () => {
-      // This is the guard that stands between a re-invocation and every hand-edit made
-      // since the cutover.
-      const again = run(['--root', dir]);
-      assert.ok(again.code === 1 && /refusing to overwrite/.test(again.out) && again.out.includes('tasks-backlog.yml'));
-    });
-
-    it('--force overrides the refusal (the deliberate redo path)', () => {
-      assert.equal(run(['--root', dir, '--force']).code, 0);
-    });
+    assert.equal(run([...args, '--force']).code, 0);
   });
 
   it('a gitignored ARCHIVE still migrates and is mentioned (policy is the user\'s, not ours)', (t) => {
