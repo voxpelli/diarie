@@ -130,6 +130,14 @@ describe('lintRecords — the checks a record has and a row does not', () => {
     assert.deepEqual(lintOne(rec()), []);
   });
 
+  it('a mapping cannot name a record or decide its type', () => {
+    const bad = { toString: 'value' };
+    const errors = lintOne(rec({ id: bad, type: bad }));
+    assert.ok(errors.some(message => message.includes('invalid id {"toString":"value"}')));
+    assert.ok(errors.some(message => message.includes('invalid type {"toString":"value"}')));
+    assert.doesNotMatch(errors.join('\n'), /does not match its filename/);
+  });
+
   it('a record declaring a type its DIRECTORY is not the home of errors', () => {
     // Not a harmless mislabel: every reader globs `tasks-*.yml` for work, so this row
     // claims to be work that can never be offered, by anyone, ever.

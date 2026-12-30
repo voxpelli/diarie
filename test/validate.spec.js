@@ -63,6 +63,22 @@ describe('lintTasks — Pass 1 (structural)', () => {
     });
   }
 
+  it('reports mappings in scalar fields without turning them into names or claims', () => {
+    const bad = { toString: 'value' };
+    const { errors, warnings } = lint([
+      ok({ id: bad, deps: false }),
+      ok({ id: ['T-1'] }),
+      ok({ agent: bad, priority: bad, type: bad }),
+      ok({ id: 'T-2', status: bad }),
+    ]);
+    for (const field of ['id', 'agent', 'priority', 'type', 'status']) {
+      assert.ok(errors.some(message => message.includes(`invalid ${field} {"toString":"value"}`)), field);
+    }
+    assert.match(errors.join('\n'), /index 0: "deps" must be a list/);
+    assert.doesNotMatch(errors.join('\n'), /duplicate id/);
+    assert.deepEqual(warnings, []);
+  });
+
   it('duplicate id within file errors', () => {
     assert.ok(lint([ok({ id: 'T-1' }), ok({ id: 'T-1' })]).errors.some(e => /duplicate id/.test(e)));
   });

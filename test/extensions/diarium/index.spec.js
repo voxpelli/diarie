@@ -189,3 +189,26 @@ test('a misspelled dependency stays visible in the library and fails validation 
   const markdown = await lintProject({ root, only: ['roadmap'] });
   assert.deepEqual(markdown.errors, []);
 });
+
+test('a recursive YAML alias in a rejected field leaves the other work readable', async t => {
+  const root = setup(t, [
+    'tasks:',
+    '  - {id: A, type: task, title: A, status: pending, agent: &who {name: *who}}',
+    '  - {id: B, type: task, title: B, status: pending}',
+  ].join('\n'), '- [ ] Review\n');
+  const project = await loadProject({ root });
+  const result = await lintProject({ root });
+  assert.deepEqual(project.validation.errors, result.errors.map(message => `diarium: ${message}`));
+  assert.match(result.errors.join('\n'), /task A: invalid agent .*repeated reference/);
+  const loaded = await loadTasksWithWarnings(root);
+  assert.match(loaded.warnings.join('\n'), /main\/A: invalid agent .*Check ownership/);
+  assert.deepEqual(loaded.tasks.map(task => task.id), ['main/A', 'main/B']);
+
+  const cli = fileURLToPath(new URL('../../../cli.js', import.meta.url));
+  const run = spawnSync(process.execPath, [cli, 'ready', '--strict', '--root', root, '--json'], { encoding: 'utf8' });
+  assert.equal(run.status, 2, run.stdout);
+  const answer = JSON.parse(run.stdout);
+  assert.deepEqual(answer.errors, project.validation.errors);
+  assert.equal(answer.ready[1].id, 'main/B');
+  assert.equal(answer.candidates[0].title, 'Review');
+});
