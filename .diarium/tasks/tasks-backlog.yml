@@ -1783,7 +1783,7 @@ tasks:
     updated: '2026-12-29'
   - id: diarie-wsp
     title: 'THE INVARIANT: stderr may only ever DUPLICATE, never ORIGINATE — make it greppable'
-    status: pending
+    status: completed
     type: task
     priority: high
     labels:
@@ -1800,7 +1800,19 @@ tasks:
       any single finding it would catch: the tool exists because a complaint lived only on the stream
       ten call sites pipe to /dev/null, and that shape keeps recurring because nothing makes it
       visible. Related: diarie-rtx, diarie-sta, and H4 (mis-named task files) in the review plan.
-    updated: '2026-08-12'
+
+      Checked 2026-12-30. Of the five command calls to warn(), three repeated a result’s
+      warnings and errors. The two exceptions were the blocked queue hint and notices
+      from validation hooks. Both now travel on stdout. Plain text says each once.
+      For ready, stats and reconcile, jsonReport() copies diagnostics directly from
+      the JSON answer. There is no separate advisory writer for commands.
+
+      The CLI harness checks stderr against the actual answer on exit 0 and 2.
+      In a disposable copy, removing a warning from stdout and adding a message
+      only on stderr each failed the test. The operational error boundary keeps
+      its own reporting on exit 1. See test/cli.spec.js, test/integrity.spec.js
+      and test/extensions/packages.spec.js.
+    updated: '2026-12-30'
   - id: diarie-sta
     title: '`stats` throws away `needsAttention` entirely, and has no exit-code channel at all'
     status: completed
