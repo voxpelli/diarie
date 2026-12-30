@@ -140,6 +140,7 @@ for (const store of TRACKER_DIRS) {
     writeFileSync(join(root, store, 'tasks', 'typo.yaml'), yaml);
     const ignored = await describe();
     assert.deepEqual(ignored?.files, [tasks]);
+    assert.equal(ignored?.limitations[0]?.effect, 'omitted');
     const documentLimit = ignored?.limitations.find(item => item.description.includes('document contents'));
     assert.deepEqual(documentLimit?.locations, [{ file: document, line: 1 }]);
     assert.ok(ignored?.limitations.some(item => item.description.includes('typo.yaml') && item.description.includes('decisons')));

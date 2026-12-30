@@ -11,6 +11,7 @@ import { howProject } from 'diarie';
 
 import { TRACKER_DIRS } from '../lib/extensions/diarium/schema.js';
 
+/** @import { HowLimitation } from 'diarie/extensions' */
 /** @import { TestContext } from 'node:test' */
 
 const cli = fileURLToPath(new URL('../cli.js', import.meta.url));
@@ -180,5 +181,47 @@ test('how gives each line once and points to a nested checklist lost inside an H
   assert.deepEqual(extensions[0]?.guidance?.limitations, [
     { description: 'inline HTML', locations: [{ file: 'ROADMAP.md', line: 3 }, { file: 'ROADMAP.md', line: 4 }] },
     { description: 'HTML blocks interrupting checkbox text', locations: [{ file: 'ROADMAP.md', line: 5 }] },
+  ]);
+});
+
+test('how puts an unread source ahead of files and prose without losing the linking line', async t => {
+  const root = setup(t, '# Release\n\nCheck the build number.\n\n[Mac](mac/ROADMAP.md)\n\n- [x] Linux\n');
+  const { extensions } = await howProject({ root });
+  const guidance = extensions[0]?.guidance;
+  assert.deepEqual(guidance?.files, ['ROADMAP.md']);
+  assert.deepEqual(guidance?.limitations, [
+    {
+      description: 'linked roadmap mac/ROADMAP.md, not read because the file does not exist',
+      effect: 'omitted',
+      locations: [{ file: 'ROADMAP.md', line: 5 }],
+    },
+    { description: 'prose outside checklist items', locations: [{ file: 'ROADMAP.md', line: 3 }] },
+  ]);
+
+  const result = spawnSync(process.execPath, [cli, 'how', '--root', root], { encoding: 'utf8' });
+  assert.equal(result.status, 0);
+  assert.match(result.stdout, /Omitted input .*mac\/ROADMAP\.md.*\n +ROADMAP\.md:5\n +Reads ROADMAP\.md\n +Read the source for prose.*\n +ROADMAP\.md:3/);
+});
+
+test('guidance keeps authored order within input problems and within context', async t => {
+  const root = setup(t, '- [ ] Check the archive\n');
+  /** @type {HowLimitation[]} */
+  const limitations = [
+    { description: 'Release notes' },
+    { description: 'Dates rounded to days', effect: 'changed' },
+    { description: 'Tags' },
+    { description: 'Archive unavailable', effect: 'omitted' },
+  ];
+  Object.freeze(limitations);
+  const { extensions } = await howProject({
+    root,
+    extensions: [{
+      name: 'review',
+      contribute: async () => ({}),
+      how: () => ({ covers: ['Release'], limitations }),
+    }],
+  });
+  assert.deepEqual(extensions.at(-1)?.guidance?.limitations, [
+    limitations[1], limitations[3], limitations[0], limitations[2],
   ]);
 });

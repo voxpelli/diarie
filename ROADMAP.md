@@ -121,6 +121,15 @@ In contrast, an intentional root-only search finds two open boxes among
 23 and succeeds. Check `searched.items` and `coverage` together in
 `ready --filter pending --strict --json`.
 
+In copies of the three projects we removed one linked plan at a time.
+In `how --only roadmap` the first warning about the missing Pocket Relay
+plan appeared on line 303 of 309. For pi-scratchpad it was line 160 of 166,
+and for the md-wiki-vec product plan, line 44 of 48. Putting all limitations
+first buried ai-tickvm’s first filename on line 282.
+Putting only omitted inputs first brought each missing link
+to line 9 and kept the first filename within 13 lines. The reports kept
+all 272 cited locations. We still need to see what readers do with them.
+
 This also tests what “complete” means. The pinned md-wiki-vec tree has 12 roadmap
 files. Three are reachable by links. Eight more are in other packages and one is
 vendored. [Line 1746][wiki-mention] mentions `packages/retrieval-core/ROADMAP.md`

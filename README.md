@@ -123,11 +123,14 @@ part of protocol 1.
 
 Run `diarie how` from the project, or pass the same files and flags
 you would pass to `ready`. Use `--json` for structured output.
-The repository example at `skills/diarie/SKILL.md` uses it to check the scope,
-find the original source and verify a requested edit.
-It describes the extensions in use, what each provides, and cites examples of prose,
-tables or other content present in the selected roadmaps that the checklist
-leaves out. It reads Markdown for this report and does not query Liggare.
+For each extension, look first for omitted or changed input. If a link
+broke, follow the citation to the line that needs checking. In JSON, look
+for `effect` in `guidance.limitations`.
+
+The report also cites examples of prose and tables outside the checklist.
+It reads Markdown and does not query Liggare. The repository example at
+`skills/diarie/SKILL.md` uses the report to check the scope, find the source
+and verify a requested edit.
 
 Extension authors should provide `how()` with coverage and limitations, and can add a
 `displayName`, `description` and `url` for it to show. The

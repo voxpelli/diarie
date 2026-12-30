@@ -158,6 +158,14 @@ the extension and add to `validate`. Cite each example in a guidance limitation 
 a nonempty file path and a line number starting at one. Use `additionalLocations` for the
 count of further examples you left out.
 
+If `how()` found that a selected input was left out or changed, set the
+limitation’s `effect` to `omitted` or `changed` as in a snapshot diagnostic.
+For example, point to the link that led to a missing file. Diarie puts
+these limitations first within the extension. Leave `effect` out for context
+such as prose outside the checklist or a file outside the selected scope.
+A guidance hook need not run the source to look for problems. A snapshot
+still reports its own coverage and diagnostics.
+
 ### Evidence
 
 An observation with the role `evidence` is `about` the key of a declared task, and claims that

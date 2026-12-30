@@ -225,6 +225,8 @@ export interface ExtensionContext<Settings = undefined> {
 
 export interface HowLimitation {
   description: string
+  /** Known changes or omissions in the selected input come before general guidance. */
+  effect?: SnapshotDiagnostic['effect']
   /** A nonempty file path and a one-based line number for each example. */
   locations?: Array<{ file: string; line: number }> | undefined
   /** Number of further examples omitted from locations. */
