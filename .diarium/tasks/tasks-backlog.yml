@@ -2090,7 +2090,7 @@ tasks:
     updated: '2026-08-06'
   - id: diarie-slg
     title: '`init --slug` writes files the reader cannot see, and one bad slug bricks the directory forever'
-    status: pending
+    status: completed
     type: task
     priority: high
     labels:
@@ -2107,6 +2107,7 @@ tasks:
       - "LEAVE-NO-TRACE IS UNDECIDED and does NOT block the guard — (A) mkdtemp-beside + rename; (B) non-recursive rmdir unwind, original error always wins; (C) guard only, document the residue. Two facts for whoever decides: schema.js reserves write-then-rename for PER-FILE writes and this would rename a DIRECTORY (different granularity, so it does not spend the reserved answer), and nothing in lib/ does mkdtemp or rename today (0 hits — all mkdtempSync is in test/). 🚨 rename across filesystems throws EXDEV, so a rename design MUST mkdtemp in the STORE'S PARENT, never os.tmpdir(). (EXDEV is POSIX-documented but was not empirically re-verified here: /private/tmp and the repo report the same device id)"
       - "THE GUARD ALONE CAN LAND, leaving the residue question open. Zero working invocations break"
       - "PARTLY DONE 2026-12-29: The bug itself is fixed: `init` refuses 'a/b', '../../x' and '' with EUSAGE before creating anything. NOTE it does so with migrate's charset rule, which this row had REJECTED, so `init --slug Roadmap` is now refused too; such files are still read. WHAT IS LEFT: confirm or relax that rule, and give `what is a task file` one home (list-task-files.js and an inline copy in migrate/bootstrap.js)"
+      - '2026-12-30 — Keep the shared creation rule tested for init and migrate. Both create portable lowercase names and reject the same invalid slugs before writing. Readers accept a wider vocabulary. Discovery and namespacing now use slugOf, and migrate lists those same files. A forced redo preserves tasks-v1.2.yaml, tasks-Roadmap.yml and the cross-file dependency. The Diarium README explains the distinction.'
     description: >-
       Deferred out of the diarium-pair branch, and filed because it is a live data-integrity bug
       rather than a tidy-up: the silent branch writes a file the reader will never see, at exit 0,
@@ -2114,7 +2115,7 @@ tasks:
       the tool's own write path.
       REVIVAL TRIGGER: any change to `init`, or the first report of a store with a file in tasks/
       that nothing reads.
-    updated: '2026-12-29'
+    updated: '2026-12-30'
   - id: diarie-frz
     title: 'Protect task vocabularies and preserve IDs, tally keys and migration field types'
     status: completed

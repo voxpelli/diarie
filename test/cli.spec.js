@@ -774,7 +774,7 @@ describe('AN ID IS NOT A NUMBER: a ref must be judged before `nsId` mints from i
 
   it('a CROSS-SLUG ref still resolves — the slug half is not held to `ID_RE`', (t) => {
     // THE REGRESSION THIS GUARD COULD EASILY HAVE BEEN. A slug is not an id: it is whatever
-    // `slugOf` gets from a filename, bounded only by `TASKS_FILE_RE`'s `.+`. Requiring `ID_RE`
+    // `slugOf` gets from a filename, including non-ASCII text. Requiring `ID_RE`
     // on both halves would refuse every cross-file reference into a legal store — silently, and
     // only for people whose file names are not ASCII.
     const dir = tmpDir(t, 'diarie-ref-');

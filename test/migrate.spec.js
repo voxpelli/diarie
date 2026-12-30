@@ -1741,6 +1741,30 @@ describe('a migration that succeeds passes `diarie validate`', () => {
 });
 
 describe('the write itself', () => {
+  it('migrate recognises hand-written task names and preserves links between them on a redo', t => {
+    const dir = tmpDir(t);
+    const tasks = join(dir, 'diarium/tasks');
+    mkdirSync(tasks, { recursive: true });
+    const check = 'tasks:\n  - {id: check, title: Check, type: task, status: pending}\n';
+    const ship = 'tasks:\n  - {id: ship, title: Ship, type: task, status: pending, deps: [v1.2/check]}\n';
+    writeFileSync(join(tasks, 'tasks-v1.2.yaml'), check);
+    writeFileSync(join(tasks, 'tasks-Roadmap.yml'), ship);
+
+    const refused = runDiarie(['migrate', EXPORT, '--json'], dir);
+    assert.equal(refused.code, 1);
+    assert.match(refused.stdout, /tasks-v1\.2\.yaml/);
+    assert.match(refused.stdout, /tasks-Roadmap\.yml/);
+
+    const redo = runDiarie(['migrate', EXPORT, '--force'], dir);
+    assert.equal(redo.code, 0, redo.stdout);
+    assert.equal(readFileSync(join(tasks, 'tasks-v1.2.yaml'), 'utf8'), check);
+    assert.equal(readFileSync(join(tasks, 'tasks-Roadmap.yml'), 'utf8'), ship);
+    const answer = runDiarie(['ready', '--strict', '--json'], dir);
+    assert.equal(answer.code, 0, answer.stdout);
+    const shipRow = JSON.parse(answer.stdout).blocked.find((/** @type {{ id: string }} */ row) => row.id === 'Roadmap/ship');
+    assert.deepEqual(shipRow?.blockers, ['v1.2/check']);
+  });
+
   it('--force checks dependencies from retained files before replacing the store or archive', (t) => {
     const original = jsonl({ id: 'build' });
     const result = migrateText(t, original, ['--dotted']);

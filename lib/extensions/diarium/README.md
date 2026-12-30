@@ -24,7 +24,14 @@ Diarie names each affected file, keeps the readable tasks and reports the
 problem through `validate` and `ready --strict`. It also checks decision and
 document frontmatter and reports unrecognised store entries.
 
+In `tasks/`, the text between `tasks-` and `.yml` or `.yaml` names the group.
+For example, refer to task `build` in `tasks-v1.2.yaml` as `v1.2/build`.
+Keep the spelling and case when linking across files. The library function
+`slugOf(basename)` returns the group name or an empty string for other files.
+
 Use `init` or `migrate` to create the YAML store, or edit the store directly.
+Both commands create `.yml` files. For a new slug, start with a lowercase ASCII
+letter or a digit and use only those characters and hyphens, as in `12-days`.
 `init` validates the root, store posture, and slug before writing. `migrate`
 refuses unknown/unplaceable live data by default; `--lossy` reports and proceeds.
 Before writing, it validates the proposed tasks and records. With `--force`

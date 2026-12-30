@@ -9,9 +9,17 @@ import {
 } from 'node:fs';
 import parser from 'js-yaml';
 import {
-  computeReady, computeStats, howProject, lintProject, loadProject, loadTasksWithWarnings,
+  computeReady, computeStats, howProject, lintProject, loadProject, loadTasksWithWarnings, slugOf,
 } from 'diarie';
 import { TRACKER_DIRS } from '../../../lib/extensions/diarium/schema.js';
+
+test('slugOf recognises task basenames and declines unrelated file names', () => {
+  assert.equal(slugOf('tasks-Ärende.yml'), 'Ärende');
+  assert.equal(slugOf('tasks-v1.2.yaml'), 'v1.2');
+  for (const name of ['tasks-.yml', 'notes.yaml', 'tasks-demo.yml.bak', 'tasks-dir/file.yml']) {
+    assert.equal(slugOf(name), '');
+  }
+});
 
 /** @import { TestContext } from 'node:test' */
 

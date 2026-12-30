@@ -413,9 +413,10 @@ validation found an error, such as a dangling dep or a cycle. A queue that is em
 everything is claimed is fine. Use it in a hook or CI step that must not
 proceed on a store it cannot trust.
 
-A file in `tasks/` that is not named `tasks-<slug>.yml` is one of those: `tasks_backlog.yml` is one
-keystroke from correct and nothing reads it, so its rows are missing from every count. Both readers
-name it, and `--strict` refuses. Prefix the name with a dot to keep a file there and have it ignored.
+Diarie reads `tasks-<slug>.yml` and `tasks-<slug>.yaml` in `tasks/`. A file named
+`tasks_backlog.yml` is one keystroke from correct and its rows are missing from
+every count. Both readers name it, and `--strict` refuses. Prefix the name with a
+dot to keep a file there and have it ignored.
 
 `--strict` refuses on a validation error even when other work is ready, so a cycle in one corner is
 not hidden by a healthy one. `diarie validate` reports the same errors, and also lints that do not
