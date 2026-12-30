@@ -185,6 +185,35 @@ release. Links can also lead back to the original roadmap.
 See the [md-wiki-vec release lanes](https://github.com/voxpelli/md-wiki-vec/blob/fc0f1132fb149cc5411407495c7cac1102b27545/ROADMAP.md#L87)
 and the [code-wiki-vec roadmap](https://github.com/voxpelli/md-wiki-vec/blob/fc0f1132fb149cc5411407495c7cac1102b27545/docs/code-wiki-vec/ROADMAP.md#L1436).
 
+### When is an epic done?
+
+In [atgc][plan] a script builds the register. A file per epic carries
+an ID, a status, dependencies and an exit criterion. Its name stays
+the same even when the file moves into the archive.
+
+We read the 37 epic files explicitly. Of 584 boxes, 44 were open.
+Six [shipped epics][loose] had seven unchecked boxes between them.
+The [website epic][site] was open with all twelve checked.
+The [project’s own check][archive] requires every box to be checked
+only when the file enters the archive.
+
+Treating every epic as a graph task added a third blocker to the two
+the authors declared. [Stacks][stacks] is open and depends on another
+open epic. Nine epics looked like they needed attention because the graph
+had no children for them. Eight still had unchecked boxes.
+
+Keeping the original states in snapshot metadata let a contribution
+show them beside the checklists. A `lintTasks()` rule caught a reopened
+box in a copy of an archived file. Neither changed any candidate.
+Before adding a general epic mapping, try moving an epic into the archive
+and back. What needs to follow the ID, and who can declare it closed?
+
+[plan]: https://tangled.org/permadeath.com/atgc/blob/ea0abd6930abd34022987276735135e73ba57953/plan/README.md#L30-L91
+[loose]: https://tangled.org/permadeath.com/atgc/blob/ea0abd6930abd34022987276735135e73ba57953/plan/README.md#L126-L139
+[site]: https://tangled.org/permadeath.com/atgc/blob/ea0abd6930abd34022987276735135e73ba57953/plan/www.md#L1-L13
+[archive]: https://tangled.org/permadeath.com/atgc/blob/ea0abd6930abd34022987276735135e73ba57953/scripts/check-plan.py#L266-L277
+[stacks]: https://tangled.org/permadeath.com/atgc/blob/ea0abd6930abd34022987276735135e73ba57953/plan/stacks.md#L1-L9
+
 ## Shared extraction and validation
 
 * [ ] Explore an observation contract with Liggare’s proposed
