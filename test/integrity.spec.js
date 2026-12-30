@@ -18,7 +18,7 @@ import {
 import { computeStats, lintProject, loadProject } from 'diarie';
 import { parseSnapshot } from 'diarie/extensions';
 import { TRACKER_DIRS } from '../lib/extensions/diarium/schema.js';
-import { computeReady } from '../lib/project-compute.js';
+import { computeReady, filterProject } from '../lib/project-compute.js';
 import { resolveProject } from '../lib/project.js';
 
 /** @import { TestContext } from 'node:test' */
@@ -436,4 +436,50 @@ test('stale claims distinguish an unknown age from a recent update', async t => 
     assert.match(text, /missing updated dates: a\/A/);
     assert.match(text, /malformed updated dates: a\/B/);
   }
+});
+
+test('graph queries show whether they read an empty graph or only checkboxes', async t => {
+  const root = store(t, { 'tasks/tasks-a.yml': 'tasks: []\n' });
+  writeFileSync(join(root, 'ROADMAP.md'), '# Review\n\n- [ ] Parked. Wait for sign-off.\n');
+  for (const [command, flag] of /** @type {const} */ ([['ready', '--blocked'], ['stats', '--stale']])) {
+    const only = run(root, command, flag, '--only', 'roadmap');
+    assert.match(only.stdout, /No task graph/);
+    assert.doesNotMatch(only.stdout, /no blocked tasks|\(none\)/);
+    assert.match(run(root, command, flag).stdout, /No graph tasks read/);
+    for (const checklistOnly of [true, false]) {
+      const flags = checklistOnly ? ['--only', 'roadmap'] : [];
+      const result = run(root, command, flag, '--json', ...flags);
+      assert.equal(result.status, 0, result.stdout);
+      const answer = JSON.parse(result.stdout);
+      assert.equal(answer.graphTaskCount, checklistOnly ? undefined : 0);
+      assert.equal(answer.coverage.length, checklistOnly ? 1 : 2);
+    }
+  }
+  const project = await loadProject({ root });
+  assert.equal(computeStats(project).graphTaskCount, 0);
+  assert.equal(computeReady(project).graphTaskCount, 0);
+});
+
+test('filtering by a graph status explains what a checklist can answer', async t => {
+  const root = store(t, { 'tasks/tasks-a.yml': 'tasks:\n  - {id: A, type: task, title: Review, status: deferred}\n' });
+  writeFileSync(join(root, 'ROADMAP.md'), '# Postponed\n\n- [ ] Deferred until spring.\n');
+  const project = await loadProject({ root });
+  assert.equal(filterProject(project, 'pending').items.length, 1);
+  assert.equal(filterProject(project, 'pending').hint, undefined);
+  for (const status of /** @type {const} */ (['deferred', 'failed', 'cancelled', 'in_progress'])) {
+    const result = filterProject(project, status);
+    assert.deepEqual(result.items, []);
+    assert.equal(result.tasks.length, status === 'deferred' ? 1 : 0);
+    assert.ok(result.hint);
+    assert.match(result.hint, /Checklists.*pending.*completed/);
+    if (status === 'deferred') {
+      const args = ['ready', '--filter', status, '--strict'];
+      const json = run(root, ...args, '--json');
+      assert.equal(json.status, 0);
+      assert.deepEqual(JSON.parse(json.stdout), result);
+      assert.ok(run(root, ...args).stdout.includes(result.hint));
+    }
+  }
+  const graph = await loadProject({ root, only: ['diarium'] });
+  assert.equal(filterProject(graph, 'deferred').hint, undefined);
 });

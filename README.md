@@ -93,6 +93,16 @@ and [Diarium extension](lib/extensions/diarium/README.md) for their contracts.
 `ready` presents unchecked boxes as open candidates. Readiness requires a task
 graph with explicit states and dependencies. `ready --filter pending` selects
 unchecked boxes, and `--filter completed` selects checked boxes. `stats` counts both.
+Other status filters match graph rows only. When checklists are present,
+`filterProject` and the CLI explain this in a `hint`. A heading like “Postponed”
+can explain a choice without declaring any box deferred.
+
+For `ready --blocked` and `stats --stale`, check `graphTaskCount` in JSON.
+An absent field means there was no graph. Zero means the graph yielded no
+rows. The same distinction applies to `computeReady(project)` and
+`computeStats(project)`. Compare `inProgress` in the stale report with
+`missingDates` and `malformedDates` before assuming all claims are recent.
+
 `validate` checks the structure Diarie reads. A document with zero checkboxes
 succeeds, and `ready` then points to `diarie how`, which shows what was left out. A missing file that you name reports `ENOSOURCE` and exits 1.
 
