@@ -68,12 +68,16 @@ test('a long line keeps its source column and only the text around the error', a
   t.after(() => rmSync(root, { force: true, recursive: true }));
   const dir = join(root, TRACKER_DIRS[0], 'tasks');
   mkdirSync(dir, { recursive: true });
-  const start = 'title: ' + '1'.repeat(4096);
-  writeFileSync(join(dir, 'tasks-main.yml'), start + ': bad\n');
+  // Both ends of the default window fall in the middle of a surrogate pair.
+  const start = 'title: ' + '😃'.repeat(2048) + 'x';
+  const line = start + ': x' + '😃'.repeat(64);
+  writeFileSync(join(dir, 'tasks-main.yml'), line + '\n');
   const { excerpts } = await lintProject({ root });
   const [excerpt] = excerpts ?? [];
   assert.ok(excerpt?.startColumn);
   assert.equal(excerpt.column, start.length + 1);
   assert.ok(excerpt.text.length < 120);
+  assert.ok(excerpt.text.isWellFormed());
+  assert.equal(excerpt.text, line.slice(excerpt.startColumn - 1, excerpt.startColumn - 1 + excerpt.text.length));
   assert.equal(excerpt.text[excerpt.column - excerpt.startColumn], ':');
 });
