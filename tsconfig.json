@@ -14,6 +14,12 @@
       "diarie": [
         "./lib/index.js"
       ],
+      "diarie/schema": [
+        "./lib/schema.js"
+      ],
+      "diarie/extensions/testing": [
+        "./lib/extensions-testing.js"
+      ],
       "diarie/extensions": [
         "./lib/extensions-contract-types.d.ts"
       ]

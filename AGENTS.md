@@ -28,7 +28,8 @@ using Diarie. In this checkout, use `node cli.js` to run the local source.
   `npm run test:node` runs the Node tests. CI runs these separately.
   Keep tests outside the `check:*` scripts.
 * `npm run build` emits type declarations using `declaration.tsconfig.json`.
-  Packaging also runs this build. Generated declarations stay out of Git.
+  Packaging also runs this build. Emit into `dist-types/` so subsequent checks
+  resolve the JavaScript in `lib/`. Workspaces inherit the root type paths.
   Handwritten ambient `*-types.d.ts` files are source.
 * `npm run serve` previews the development website. Brand builds generate
   `brand-dist/`, and the Pages workflow checks that output. Keep mutating

@@ -83,19 +83,8 @@ ds-bundle/
 # (contribute-back opportunities). Personal working notes — never committed.
 UPSTREAM-*.md
 
-# Generated type declarations. THE BUILD THAT JUSTIFIES THIS LINE NOW EXISTS, which is the condition
-# an earlier version of this comment set for adding it: `npm run build` (declaration.tsconfig.json)
-# emits them, `prepack` runs that build, `files:` packs them, and `exports` points its `types`
-# conditions at them. Before that, the package published ZERO type declarations for a fully
-# JSDoc-typed codebase — every consumer's `import { computeReady } from 'diarie'` resolved to `any`.
-#
-# NOT a bare `*.d.ts`, and the negation is the reason: a wildcard would silently untrack a
-# HAND-WRITTEN ambient declaration if anyone added one. `*-types.d.ts` is the escape hatch for that —
-# the same convention @voxpelli/typed-utils' clean scripts use, and the same one diarie's eslint
-# config carves out.
-lib/**/*.d.ts
-lib/**/*.d.ts.map
-!lib/**/*-types.d.ts
+# Only generated declarations and maps. Handwritten types stay in lib/.
+/dist-types/
 
 # Personal, per-checkout Claude notes (this clone's remote names + push fan-out, which must NOT go in
 # the committed AGENTS.md — remote names are local to a clone). The `.claude.local.md` convention.

@@ -34,33 +34,32 @@
   },
   "exports": {
     ".": {
-      "types": "./lib/index.d.ts",
+      "types": "./dist-types/index.d.ts",
       "default": "./lib/index.js"
     },
     "./extensions": {
-      "types": "./lib/extensions-contract-types.d.ts",
+      "types": "./dist-types/extensions-contract-types.d.ts",
       "default": "./lib/extensions-contract.js"
     },
     "./extensions/testing": {
-      "types": "./lib/extensions-testing.d.ts",
+      "types": "./dist-types/extensions-testing.d.ts",
       "default": "./lib/extensions-testing.js"
     },
     "./schema": {
-      "types": "./lib/schema.d.ts",
+      "types": "./dist-types/schema.d.ts",
       "default": "./lib/schema.js"
     }
   },
   "files": [
     "cli.js",
     "lib/**/*.js",
-    "lib/**/*.d.ts",
-    "lib/**/*.d.ts.map",
-    "lib/**/*-types.d.ts",
     "lib/extensions/*.md",
     "lib/extensions/*/README.md",
     "lib/extensions/*/ROADMAP.md",
     "packages/diarie-*/README.md",
-    "packages/diarie-*/ROADMAP.md"
+    "packages/diarie-*/ROADMAP.md",
+    "dist-types/**/*.d.ts",
+    "dist-types/**/*.d.ts.map"
   ],
   "scripts": {
     "brand": "run-s brand:*",
@@ -73,6 +72,7 @@
     "build": "run-s build:*",
     "build:0": "run-s clean",
     "build:1-declaration": "tsc -p declaration.tsconfig.json",
+    "build:2-contract": "node --input-type=module -e \"import {copyFileSync} from 'node:fs'; copyFileSync('lib/extensions-contract-types.d.ts', 'dist-types/extensions-contract-types.d.ts')\"",
     "check": "run-p check:*",
     "check:ast-grep": "ast-grep scan --globs '!.design-sync/**' --globs '!.impeccable/**'",
     "check:ast-grep-test": "ast-grep test",
@@ -84,7 +84,7 @@
     "check:tsc": "tsc",
     "check:type-coverage": "type-coverage --detail --strict --at-least 99 --ignore-files 'test/**/*'",
     "check:workspaces": "npm run check --workspaces --if-present",
-    "clean": "find lib -type f \\( -name '*.d.ts' -o -name '*.d.ts.map' \\) ! -name '*-types.d.ts' -delete",
+    "clean": "node --input-type=module -e \"import {rmSync} from 'node:fs'; rmSync('dist-types', { recursive: true, force: true })\"",
     "dev": "run-s brand serve",
     "fix": "run-s fix:*",
     "fix:ast-grep": "run-s \"check:ast-grep -- --update-all\"",

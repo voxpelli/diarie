@@ -51,6 +51,12 @@ To test the checked-out versions together, pack both from the repository root
 after `npm install`. Use a fresh directory outside the checkout so the consumer
 cannot fall back to a workspace package. Packing runs the declaration build.
 
+Both `npm run build` and `npm pack` put declarations in `dist-types/`.
+You can keep editing and running `npm test` with that directory in place.
+`npm run clean` removes it. If an earlier build left declarations beside the
+JavaScript in `lib/`, remove those generated files once. Keep the handwritten
+`*-types.d.ts` files.
+
 ```sh
 preview=$(mktemp -d)
 npm pack --pack-destination "$preview"
