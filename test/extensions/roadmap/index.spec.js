@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import {
   appendFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync,
 } from 'node:fs';
-import { computeStats, loadProject } from 'diarie';
+import { computeStats, howProject, loadProject } from 'diarie';
 import { parseRoadmap } from '../../../lib/extensions/roadmap/parse.js';
 
 /** @import { ChecklistItem } from '../../../lib/extensions.js' */
@@ -210,6 +210,43 @@ test('linked roadmaps follow document order and skip duplicates, cycles and out-
   assert.deepEqual(project.items.map(item => item.title), ['Root', 'First', 'Deep', 'Second']);
   assert.equal(project.validation.fileCount, 4);
   assert.equal(computeStats(project).checklist?.total, 4);
+});
+
+test('roadmap aliases resolve links and mentions from the same directory in either order', {
+  skip: process.platform === 'win32',
+}, async t => {
+  const sandbox = mkdtempSync(join(tmpdir(), 'diarie-aliases-'));
+  t.after(() => rmSync(sandbox, { force: true, recursive: true }));
+  const root = join(sandbox, 'project');
+  mkdirSync(join(sandbox, 'real'));
+  symlinkSync('real', root, 'dir');
+  for (const dir of ['shared', 'first', 'second']) {
+    mkdirSync(join(root, dir, 'child'), { recursive: true });
+    writeFileSync(join(root, dir, 'child/ROADMAP.md'), `- [ ] ${dir} child\n`);
+  }
+  writeFileSync(join(root, 'shared/ROADMAP.md'), '- [ ] Shared\n\n[Child](child/ROADMAP.md)\n\n`extra/ROADMAP.md`\n');
+  mkdirSync(join(root, 'shared/extra'));
+  writeFileSync(join(root, 'shared/extra/ROADMAP.md'), '- [ ] Mention only\n');
+  for (const alias of ['first', 'second']) symlinkSync('../shared/ROADMAP.md', join(root, alias, 'ROADMAP.md'));
+
+  const child = 'shared/child/ROADMAP.md';
+  for (const order of [['first', 'second'], ['second', 'first']]) {
+    const source = `${order[0]}/ROADMAP.md`;
+    writeFileSync(join(root, 'ROADMAP.md'), order.map(dir => `[${dir}](${dir}/ROADMAP.md)`).join('\n\n'));
+    const project = await loadProject({ root });
+    assert.deepEqual(project.items.map(item => [item.title, item.source.file]), [['Shared', source], ['shared child', child]]);
+    assert.equal(project.coverage[0]?.state, 'complete');
+    assert.ok(project.facts.some(fact => fact.kind === 'relation' && fact.relation === 'links-to' &&
+      fact.fromScope === source && fact.toScope === child));
+    const { extensions: [entry] } = await howProject({ root });
+    const mention = entry?.guidance?.limitations.find(gap => gap.description.includes('shared/extra/ROADMAP.md'));
+    assert.deepEqual(mention?.locations, [{ file: source, line: 5 }]);
+  }
+
+  rmSync(join(root, child));
+  const missing = await loadProject({ root });
+  assert.equal(missing.coverage[0]?.state, 'partial');
+  assert.deepEqual(missing.items.map(item => item.title), ['Shared']);
 });
 
 test('an unread linked roadmap is reported and leaves the rest usable', async t => {

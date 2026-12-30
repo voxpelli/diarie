@@ -18,7 +18,9 @@ include `ROADMAP.md` if you want it. The files must exist, inside the project.
 Diarie follows relative links to `ROADMAP.md` files within the project.
 Each roadmap contributes its items before it follows its links in document
 order. Repeated links and cycles visit each file only once, including when a file
-is also selected explicitly.
+is also selected explicitly. When several symlinks point to one file, the
+first path is shown in source locations. Relative links and mentions resolve
+from the directory containing the real file, regardless of link order.
 
 A path in backticks such as `pkg/ROADMAP.md` does not select another file.
 When it resolves to an existing roadmap inside the project, `diarie how` cites
