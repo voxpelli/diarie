@@ -174,16 +174,21 @@ test('plain and JSON results keep marker counts beside the checklist with or wit
   const { checklist, coverage: [coverage] } = JSON.parse(result.stdout);
   assert.deepEqual(checklist, { total: 1, open: 1, checked: 0 });
   assert.equal(coverage.state, 'complete');
-  assert.match(coverage.note, /2 × \[~\] .*diarie how/);
+  assert.equal(coverage.note, 'Outside the checkbox count — 2 × [~] “partial” (Diarie default). Run diarie how for locations.');
   for (const args of [['stats'], ['ready', '--strict'], ['ready', '--filter', 'completed']]) {
     const { status, stderr, stdout } = run(...args);
     assert.equal(status, 0, stdout);
     assert.equal(stderr, '');
-    assert.equal(stdout.split(coverage.note).length, 2, stdout);
+    assert.match(stdout, /\n\nOutside the checkbox count\n {2}2 × \[~\] “partial” \(Diarie default\)\n {2}Run `diarie how` for locations\./);
+    assert.equal(stdout.split('`diarie how` for locations').length, 2, stdout);
   }
   writeFileSync(join(root, 'ROADMAP.md'), '- [~] Editor\n\n[Missing](child/ROADMAP.md)\n');
   const partial = run('ready', '--strict');
   assert.equal(partial.status, 2);
   assert.match(partial.stdout, /Incomplete \(partial\)/);
   assert.match(partial.stdout, /1 × \[~\]/);
+  for (const { stdout } of [partial, run('stats', '--sections'), run('ready', '--filter', 'pending')]) {
+    assert.equal(stdout.match(/diarie how/g)?.length, 1, stdout);
+    assert.match(stdout, /Run `diarie how` for locations\./);
+  }
 });

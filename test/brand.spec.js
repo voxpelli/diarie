@@ -240,7 +240,7 @@ it('reproduces the roadmap guide’s opening example and linked file selection',
   const root = tmpDir(t);
   const blocks = preBlocks(roadmapGuide);
   const release = blocks.find(block => block.startsWith('## Release'));
-  const output = blocks.find(block => block.startsWith('total '));
+  const output = blocks.find(block => block.startsWith('Checklist   '));
   const links = blocks.find(block => block.startsWith('[App]'));
   const files = blocks.find(block => block.includes('"files"'));
   assert.ok(release && output && links && files);

@@ -173,24 +173,26 @@ triggers, not a backlog.
 single-host use with no concurrent writers to the same `tasks-<slug>.yml`. Work
 fanned out in parallel must partition by file.
 
-**The CLI is a designed surface, decided but unbuilt.** BRAND.md's
-"## Applications" already assigns it the semantic tokens — ready rows in
-`fosfor`, stale claims in `bärnsten`, `validate` findings in `stämpel`,
-structure in `lavendel` — with `NO_COLOR` and non-TTY output respected without
-information loss, because colour is annotation and never the message. Today the
-CLI emits **no ANSI at all**; the work is tracked as `diarie-col`. Two
-constraints ride with it and must survive: colour may never be the only carrier
-of meaning, and it may not be bought with weight — `lib/format.js` rejected
-`markdown-or-chalk` at 83 transitive packages and \~10 MB (its `cli-highlight`
-drags in `yargs@16`, the very thing `peowly` was chosen to avoid).
+**The CLI uses emphasis sparingly.** Checklist summaries, section headings and
+the `diarie how` hint in coverage notes use Node’s `styleText` on a terminal.
+Backticks and spacing preserve the same information in pipes and with
+`NO_COLOR`. Source links keep their file and line in plain text. JSON stays
+free of presentation markup.
 
-That refusal carries a **named revival trigger**, as every refusal here must.
+[BRAND.md](./BRAND.md#applications) assigns ready rows to `fosfor`, stale claims
+to `bärnsten`, validation findings to `stämpel` and structure to `lavendel`.
+The wider colour work remains in `diarie-col`. Colour must never carry meaning
+alone. Keep dependencies small too. The initial evaluation of
+`markdown-or-chalk` found 83 transitive packages and about 10 MB, including
+`yargs@16` through `cli-highlight`.
+
+Reconsider the dependency at the next minor release.
 Re-measured 2026-07-29: the current `0.3.2` still costs **80 packages / 10 MB**,
 so the reasoning holds today. The trigger is **0.4.x** — [PR
 \#47](https://github.com/voxpelli/markdown-or-chalk/pull/47), open at the time of
 writing — which drops `chalk` for `node:util`'s `styleText` and demotes `boxen`
 and `emphasize` to optional peer dependencies. **The trigger has not fired:**
-`0.3.2` is still the published latest (re-checked 2026-08-12). Re-measure when
+`0.3.2` is still the published latest (re-checked 2026-12-30). Re-measure when
 0.4.x lands.
 
 The Node-support half of that trigger has since **evaporated, in the other

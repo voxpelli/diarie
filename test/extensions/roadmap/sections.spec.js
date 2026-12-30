@@ -60,8 +60,20 @@ test('section counts use exact heading paths per file and point to the first ope
   assert.equal(report.status, 0, report.stdout);
   assert.deepEqual(JSON.parse(report.stdout).sections, sections);
   const text = stats(root, '--sections');
-  assert.match(text.stdout, /2 open.*1 checked.*ROADMAP\.md:5[^\n\rA\u2028\u2029]*A.*B/);
+  assert.match(text.stdout, /2 open · 1 checked {3}A \/ B {2}\(ROADMAP\.md:5\)/);
+  assert.match(text.stdout, /By section\n {2}0 open · 1 checked {3}ROADMAP\.md:1\n/);
   assert.doesNotMatch(text.stdout, /complete|100%/i);
+});
+
+test('section columns stay aligned across different count widths', t => {
+  const root = setup(t, [
+    '# Now', ...Array.from({ length: 10 }, () => '- [ ] Open'),
+    '# Done', ...Array.from({ length: 11 }, () => '- [x] Checked'),
+  ]);
+  const result = stats(root, '--sections');
+  assert.equal(result.status, 0, result.stdout);
+  assert.ok(result.stdout.includes('  10 open ·  0 checked   Now  (ROADMAP.md:2)'));
+  assert.ok(result.stdout.includes('   0 open · 11 checked   Done  (ROADMAP.md:13)'));
 });
 
 test('a heading inside a quote, list item or footnote stays inside it', async t => {

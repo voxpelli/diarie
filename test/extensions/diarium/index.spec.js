@@ -85,7 +85,7 @@ test('YAML and Markdown load together in either order with separate readiness an
   ], { encoding: 'utf8' });
   assert.equal(run.status, 0, run.stderr || run.stdout);
   assert.match(run.stdout, /^total 3 {2}ready 1 {2}blocked 1 {2}stale 1/m);
-  assert.match(run.stdout, /^checklist 2 {2}open candidates 1 {2}checked 1/m);
+  assert.match(run.stdout, /^Checklist {3}2 total · 1 open · 1 checked/m);
 });
 
 test('YAML contributes graph validation through the extension contract', async t => {

@@ -70,6 +70,8 @@ header nav{row-gap:.7rem}
 .guide :target :is(h2,h3) a::after{color:var(--fosfor);opacity:1}
 .guide section>h3{font-size:clamp(1.45rem,3vw,2rem);margin:0 0 1.1rem}
 .guide .walkthrough{margin-block:1.6rem .5rem;row-gap:.3rem}
+.walkthrough pre strong{color:var(--lavendel);font-weight:700}
+.walkthrough pre a{font-weight:700;text-underline-offset:.2em}
 .guide .walkthrough p{margin:0;font-size:1rem}
 .guide .pair+p{margin-top:1rem}
 .guide .examples section{padding-block:1.6rem .6rem}
