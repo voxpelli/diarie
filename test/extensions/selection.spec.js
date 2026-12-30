@@ -263,7 +263,7 @@ test('what cannot be read is said in plain words', t => {
   assert.equal(code, 'ENOSTORE');
   assert.match(error ?? '', /ROADMAP\.md.*diarium/);
   assert.ok(error?.includes(`in ${empty}`));
-  assert.doesNotMatch(error, /any parent/);
+  assert.doesNotMatch(error ?? '', /any parent/);
 });
 
 test('a config saved with a byte order mark is read', t => {
