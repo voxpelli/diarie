@@ -63,3 +63,9 @@ An unknown key is ignored when computing readiness. The row stays visible.
 `loadTasksWithWarnings()` reader reports the omission as a warning.
 This check applies to task rows. Labels remain open vocabulary and record
 frontmatter can carry extra metadata.
+
+Only the exact label `epic` keeps a task out of the ready list after its
+children finish. For example, `labels: [Epic]` can mean a project category
+or a typo. `validate` and `lintTasks()` warn about case, surrounding spaces
+and the plural `epics`. The warning leaves the label and readiness unchanged.
+Use `labels: [epic]` for a container.

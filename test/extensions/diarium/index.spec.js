@@ -212,3 +212,25 @@ test('a recursive YAML alias in a rejected field leaves the other work readable'
   assert.equal(answer.ready[1].id, 'main/B');
   assert.equal(answer.candidates[0].title, 'Review');
 });
+
+test('validate can flag the label before the last child stops blocking its parent', async t => {
+  const parent = '  - {id: P, title: Parent, type: task, status: pending, labels: [Epic]}\n';
+  const child = '  - {id: C, title: Child, type: task, status: pending, parent: P, acceptance_criteria: [tests]}\n';
+  const root = setup(t, 'tasks:\n' + parent + child, '');
+  const options = { root, only: ['diarium'] };
+  const report = await lintProject(options);
+  assert.deepEqual(report.errors, []);
+  assert.match(report.warnings.join('\n'), /main: task P: label "Epic".*container/);
+  const first = computeReady(await loadProject(options));
+  assert.deepEqual(first.blocked.map(row => row.id), ['main/P']);
+
+  const file = join(root, TRACKER_DIRS[0], 'tasks', 'tasks-main.yml');
+  const complete = 'tasks:\n' + parent + child.replace('pending', 'completed');
+  writeFileSync(file, complete);
+  assert.deepEqual(computeReady(await loadProject(options)).ready.map(row => row.id), ['main/P']);
+
+  writeFileSync(file, complete.replace('Epic', 'epic'));
+  const fixed = await lintProject(options);
+  assert.deepEqual(fixed.warnings, []);
+  assert.deepEqual(computeReady(await loadProject(options)).needsAttention.map(row => row.id), ['main/P']);
+});

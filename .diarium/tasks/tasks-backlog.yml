@@ -905,7 +905,7 @@ tasks:
     updated: '2026-12-29'
   - id: diarie-lbl
     title: labels values are unvalidated — a typo'd `epic` re-arms the vp-beads-epc container bug
-    status: pending
+    status: completed
     type: task
     priority: high
     labels:
@@ -914,12 +914,13 @@ tasks:
       - "`labels` SHAPE (list of strings) is checked, but VALUES are free text — nothing validates against the framing vocabulary (bug/feature/chore/story/spike) or the load-bearing literal `epic` that ready.js string-matches for container-exclusion"
       - "a typo (`epics`, `Epic`, `epic ` with a trailing space) silently defeats the epic-exclusion rule → an epic is offered as ready work again, the EXACT bug vp-beads-epc fixed"
       - "decide: warn on unknown label values (advisory — labels are open-vocabulary) OR hard-check/normalize the `epic` literal specifically; add a fixture with a mistyped epic label and prove it's caught"
+      - '2026-12-30 — lintTasks and validate warn about case, whitespace and plural variants on tasks missing the exact label. Project labels remain open. With the 13 children of vp-beads-dia completed in a disposable copy, Epic, epics and a trailing space each returned the parent to ready. The regression test catches the typo even before the last child closes.'
     description: >-
       ready.js string-matches the literal `epic` label for container-exclusion, but the label
       VALUE is never validated, so a near-miss silently re-arms the "epic offered as ready
       work" bug (vp-beads-epc). Distinct from diarie-rdr — this is a validate-side value-
       vocabulary gap, not a loader silent-drop. Surfaced by the 2026-07-18 coverage audit.
-    updated: '2026-07-18'
+    updated: '2026-12-30'
   - id: diarie-typ
     title: Type-model edges unvalidated — doc-type vestigial, milestone unconstrained, meta block dead, doc/decision rows unflagged
     status: pending

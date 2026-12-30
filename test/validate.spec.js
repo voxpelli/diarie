@@ -183,6 +183,21 @@ describe('lintTasks — Pass 0 (shape guard)', () => {
     assert.ok(lintTasks([{ name: 'demo', tasks: ['oops'] }]).errors.some(e => /is not a mapping/.test(e)));
   });
 
+  it('warns about a possible epic typo without assigning a project label a new meaning', () => {
+    for (const value of ['epics', 'Epic', 'epic ', '  EPICS']) {
+      const row = ok({ labels: ['release', value] });
+      const { errors, warnings } = lint([row]);
+      assert.deepEqual(errors, []);
+      assert.equal(warnings.length, 1);
+      assert.ok(warnings[0]?.includes(JSON.stringify(value)));
+      assert.match(warnings[0] ?? '', /task T-1: .*ready.*"epic".*container/);
+      assert.deepEqual(row['labels'], ['release', value]);
+    }
+    for (const labels of [['epic'], ['Epic', 'epic'], ['epicenter', 'EPIC: release', 'triage']]) {
+      assert.deepEqual(lint([ok({ labels })]), { errors: [], warnings: [] });
+    }
+  });
+
   it('labels as a scalar string errors', () => {
     assert.ok(lint([ok({ labels: 'bug' })]).errors.some(e => /"labels" must be a list/.test(e)));
   });
