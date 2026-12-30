@@ -201,6 +201,7 @@ async function readSnapshot (context) {
       nativeId: nativeId(String(item.id)),
       payload: {
         title: item.title,
+        ...(item.condition && { annotation: `${item.term} [${item.condition}]` }),
         checked: false,
         headings: ['Liggare', item.isDue ? 'Due' : item.term],
         links: [],
@@ -218,16 +219,18 @@ async function readSnapshot (context) {
 const liggare = {
   name: 'liggare',
   displayName: 'Liggare',
-  description: 'FIXMEs and due TODOs in the code as open work, and other TODOs as reminders.',
+  description: 'FIXMEs and due TODOs or XXX comments as open candidates. Other comments are reminders.',
   url: 'https://github.com/voxpelli/diarie/tree/main/packages/diarie-liggare#readme',
   how ({ root }) {
     return {
       covers: [
         `Reads the unresolved comments in the existing Liggare ledger at ${ledgerPath(root)}.`,
-        'FIXMEs and TODOs that are due are open candidates. Other comments are reminders.',
+        'Every FIXME is a candidate, even with a future condition. TODO and XXX are candidates when the ledger marks them due.',
+        'Open the source line to check the condition and surrounding code.',
       ],
       limitations: [
         { description: 'changes since the last `liggare scan`. Diarie only reads the ledger.' },
+        { description: 'repeated comments. Identical messages in one file can share a ledger entry even with different conditions.' },
       ],
     };
   },

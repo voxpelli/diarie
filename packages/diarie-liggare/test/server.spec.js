@@ -88,6 +88,24 @@ test('a FIXME and a due TODO are work, and the rest are reminders', async t => {
   assert.deepEqual([facts[0]?.at, reminders?.[0]?.source.file], [{ file: join('lib', 'a.js'), start: 4, end: 4, unit: 'line' }, join('lib', 'a.js')]);
 });
 
+test('candidates preserve the ledger condition even when it has not fired for a FIXME', async t => {
+  const root = project(t, `
+    const entries = [
+      { ...entry, condition_raw: '+typescript' },
+      { ...entry, todo_id: 2, term: 'XXX', condition_raw: '2020-01-01' },
+      { ...entry, todo_id: 3, term: 'FIXME', condition_raw: '>9.0.0', is_expired: 0 },
+    ];
+    reply({ content: [], structuredContent: { total: 3, returned: 3, truncated: false, entries } });
+  `);
+  const { contributions, items } = await loadProject({ root, only: ['liggare'] });
+  assert.deepEqual(items.map(item => [item.title, item.annotation, item.headings[1]]), [
+    ['Remove', 'TODO [+typescript]', 'Due'],
+    ['Remove', 'XXX [2020-01-01]', 'Due'],
+    ['Remove', 'FIXME [>9.0.0]', 'FIXME'],
+  ]);
+  assert.deepEqual(contributions[0]?.reminders, []);
+});
+
 test('a server that dies midway is an error, never an empty answer', async t => {
   const root = project(t, 'process.exit(0);');
   await assert.rejects(liggare.contribute(asked(root)), { code: 'ELIGGARE', message: /Connection closed/ });

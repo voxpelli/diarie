@@ -118,7 +118,9 @@ method is optional. From Node.js, use `howProject()` for the same report.
 ### Add an extension
 
 Extensions are separate packages, so that an ordinary install stays small. The Liggare extension
-shows FIXMEs and due TODOs in the code as open candidates, and other TODOs as reminders:
+shows FIXMEs and any TODO or XXX comments the ledger marks due as open candidates.
+Other unresolved comments appear as reminders. For example, `TODO [+typescript]`
+shows the dependency condition beside the title and source line.
 
 ```sh
 npm install --save-dev diarie-liggare

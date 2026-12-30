@@ -16,10 +16,16 @@ diarie ready --extension liggare
 diarie ready --only liggare --json
 ```
 
-| Comment                             | Shown as          |
-| ----------------------------------- | ----------------- |
-| `FIXME`, and any `TODO` that is due | An open candidate |
-| Any other `TODO` or `XXX`           | A reminder        |
+| Comment                                   | Shown as          |
+| ----------------------------------------- | ----------------- |
+| Any `FIXME`, even with a future condition | An open candidate |
+| A `TODO` or `XXX` the ledger marks due    | An open candidate |
+| Other unresolved `TODO` or `XXX` comments | A reminder        |
+
+A candidate with a condition keeps the original marker and condition in
+`annotation`. For example, `TODO [+typescript] drop fallback` has the title
+`drop fallback`. The condition is shown even if a FIXME became a candidate
+on the strength of its marker alone.
 
 What is resolved in Liggare is left out. The extension calls `list_todos` through a read-only MCP
 stdio session, with scanning and experimental writes disabled. So it shows the code as of the last
@@ -30,7 +36,12 @@ reminders use the same comments, even if a scan runs between the two hooks. A ne
 project load reads the ledger again. Liggare can change between pages. Diarie rejects
 repeated IDs or a change in the total during paging.
 
-What Liggare scans is what is shown, example files and test fixtures too. Leave them out in
+Complete coverage means all the entries on file. Two comments in one file
+with the same message can share a [ledger entry](https://github.com/voxpelli/liggare-mcp/blob/0f94630a562d4c99e76066720668d7f8db06ea44/lib/core/storage/content-hash.js#L9-L20)
+even when their conditions differ. Check the original file if you need every
+occurrence.
+
+Liggare can also scan examples and test fixtures. Leave them out in
 every scan, from the first one:
 
 ```sh

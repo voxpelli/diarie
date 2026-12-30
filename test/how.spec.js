@@ -82,6 +82,8 @@ test('how describes configured contributors without running them and allows miss
   assert.equal(selected.status, 0, selected.stderr || selected.stdout);
   assert.match(selected.stdout, /^Extension liggare \(Liggare\), for tasks and information\n {2}FIXMEs and due TODOs .*\n {2}https:/m);
   assert.match(selected.stdout, /Other comments are reminders/);
+  assert.match(selected.stdout, /even with a future condition/);
+  assert.match(selected.stdout, /Identical messages in one file/);
 });
 
 test('how survives an extension that lists a file which is not there', async t => {
