@@ -81,8 +81,15 @@ A snapshot carries at least one coverage entry. An extension that cannot tell sa
 `ready` and `stats` repeat error diagnostics, and warnings with an `effect`: `changed` when input
 was altered, `omitted` when it was left out. Other warnings and all notices belong to `validate`.
 
-Diarie checks the combined graph for duplicates, dangling references and cycles. An extension that
-reports its own sets `metadata.validatesGraph`, so that Diarie does not repeat them.
+Diarie checks the combined graph for duplicates, dangling references and cycles.
+Set `metadata.validatesGraph` only if the extension reports its own graph errors.
+When it does, Diarie avoids repeating its local checks in the output.
+
+Each group of mutually reachable tasks gets a closed example path through its
+blockers. In `plan/A → plan/B ⊃ plan/A`, A depends on B and B contains A.
+Neither can go first. If another source introduces the cycle, the diagnostic
+points to a relation the local check could not see. Fix that cycle and check
+again, since the same group may contain other cycles.
 
 The runtime exports `parseSnapshot()`, `assertSnapshot()`, `isSnapshot()` and
 `parseContribution()`. They reject unknown protocol versions and unknown fields instead of silently dropping provider input.

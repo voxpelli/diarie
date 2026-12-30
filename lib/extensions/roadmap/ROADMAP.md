@@ -68,11 +68,11 @@ and the [code-wiki-vec roadmap](https://github.com/voxpelli/md-wiki-vec/blob/fc0
 * [ ] Test Unicode and CRLF spans, ordinary mentions and issue references,
   metadata absence, and authored IDs across edits. Keep fixture case IDs,
   provider provenance and authored work IDs distinct.
-* [ ] If another provider emits graph tasks, validate provider syntax before
-  normalisation and validate shared identities, references and cycles once on
-  the combined graph. Keep YAML-specific parsing and `lintTasks` available
-  for legacy input. Checklist observations that reference a task do not define
-  a second graph node.
+* [x] [Check the combined graph](../CONTRACT.md#diagnostics-and-coverage)
+  when one extension states a relationship between tasks from another.
+  Diarium can report its own errors. A cycle that needs both sources must
+  still name the relation that closes it. A checkbox referring to a task
+  remains an observation.
 
 Liggare’s legacy `@assignee` sub-tag is an observed author annotation.
 `TODO(scope):` describes a subject, while package ownership identifies the

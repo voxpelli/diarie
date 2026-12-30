@@ -226,6 +226,39 @@ test('a cycle inside one custom source is reported', async () => {
   assert.match(report.errors.join('\n'), /graph cycle/);
 });
 
+test('each independent cycle names a closed path and the source of a blocking edge', async () => {
+  const sources = [
+    source('one', [declare('A'), declare('B'), relate('depends-on', 'A', 'B'), relate('contains', 'B', 'A')]),
+    source('two', [declare('C'), declare('D'), relate('depends-on', 'C', 'D'), relate('depends-on', 'D', 'C')]),
+  ];
+  for (const only of [sources, sources.toReversed()]) {
+    const options = { root: tmpdir(), only };
+    const project = await loadProject(options);
+    const { errors } = await lintProject(options);
+    assert.deepEqual(errors, project.validation.errors);
+    assert.equal(errors.length, 2);
+    assert.match(errors.join('\n'), /f.yml:1: .*n\/A → n\/B ⊃ n\/A/);
+    assert.match(errors.join('\n'), /f.yml:1: .*n\/C → n\/D → n\/C/);
+  }
+});
+
+test('a local error cannot hide a cycle closed by another provider', async t => {
+  const root = store(t, {
+    'tasks/tasks-n.yml': 'tasks:\n' +
+      '  - {id: A, title: A, status: pending, type: task, deps: [B]}\n' +
+      '  - {id: B, title: B, status: pending, type: task, typo: true}\n',
+  });
+  const external = source('one', [relate('depends-on', 'B', 'A')]);
+  for (const only of [['diarium', external], [external, 'diarium']]) {
+    const options = { root, only };
+    const { errors } = await lintProject(options);
+    assert.match(errors.join('\n'), /unknown field "typo"/);
+    assert.match(errors.join('\n'), /f.yml:1: .*n\/B → n\/A → n\/B/);
+    const { validation } = await loadProject(options);
+    assert.deepEqual(validation.errors.filter(error => error.includes('cycle')), errors.filter(error => error.includes('cycle')));
+  }
+});
+
 test('a cycle Diarium already reported is not reported twice, and does not hide another', async t => {
   const root = store(t, {
     'tasks/tasks-a.yml': 'tasks:\n' +
