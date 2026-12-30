@@ -254,3 +254,20 @@ test('a plan without checkboxes does not look finished', t => {
   assert.doesNotMatch(run('--only', 'roadmap'), /Nothing to check off/, 'it is finished');
   assert.match(run('--only', 'roadmap', '--filter', 'pending'), /No matches for pending .*checklist items: 1/);
 });
+
+test('a default roadmap stays in its project unless the caller names the file', { skip: process.platform === 'win32' }, async t => {
+  const root = project(t);
+  const road = join(root, 'ROADMAP.md');
+  rmSync(road);
+  symlinkSync('../outside.md', road);
+
+  for (const read of [loadProject, howProject, lintProject]) {
+    await assert.rejects(read({ root }), { code: 'EREAD', message: /ROADMAP\.md.*outside the project/ });
+  }
+  assert.equal(ready(root, '--only', 'roadmap').code, 'EREAD');
+  assert.deepEqual(ready(root, 'ROADMAP.md').titles, ['Outside']);
+
+  rmSync(road);
+  symlinkSync('docs/plan.md', road);
+  assert.deepEqual(ready(root, '--only', 'roadmap').titles, ['Plan']);
+});

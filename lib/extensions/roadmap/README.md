@@ -1,7 +1,8 @@
 # Markdown roadmaps
 
-Diarie discovers `ROADMAP.md` automatically. Name other Markdown files to read
-those instead.
+Diarie discovers `ROADMAP.md` automatically. A symlink can point to another
+file in the project. If the file lives outside the project, name it explicitly
+on the command line or in the library’s `files` option.
 
 ```sh
 diarie ready ROADMAP.md packages/example/ROADMAP.md
