@@ -40,10 +40,11 @@ would mix today's work with old plans and templates.
   reference between files and cannot use a descriptive link. Ask them to
   quote the marker in a real checkbox and to resolve a copied definition.
   Test a package-only selection before treating an absent target as an error.
-* [ ] Can a reader of [Elsa’s capability list][elsa] tell what shipped,
-  what remains and which items anyone is actively working on? Compare
-  the cited legend with a project-supplied interpretation before adding
-  lifecycle syntax. Check how a move between projects changes the meaning.
+* [x] Compare [local labels](./README.md) with actual
+  uses of `[~]`. Keep the author's mark and the source of the reading.
+* [ ] Try two linked plans with different legends. Can a reader spot
+  the conflict with one shared label? Test a file-specific setting only
+  if separate reads prove awkward.
 * [ ] Keep assignment distinct from claiming. An assignee can own pending work.
   An active claim carries lifecycle state and can have a claimant and timestamp.
 
@@ -59,10 +60,21 @@ browser validation still to do. In [Stisla][stisla] the same mark means
 in progress. In [TornadoVM][cu] it also appears in a table. Six checked
 list items sit alongside 24 table rows marked `[ ]` for planned work.
 
-`how` cites the legend and the rows, leaving the decision to the reader.
-Keep the mark as written if a future extension offers a project-specific
-reading. A released feature with unfinished documentation says nothing
-about who is doing the work today.
+Five linked plans in ai-tickvm have 31 entries marked `[~]`. One
+[snapshot format][format] is done while a manifest is still missing.
+“Partial” describes that split. “In progress” could suggest someone is
+working on the manifest. Even a project's own key can mislead. One
+[Stisla row][dropped] says DROPPED after the mark.
+
+The [marker labels](./README.md) keep both the symbol and the reading.
+Only `[~]` has a default. For `[-]` alone we found [partial][mastra],
+[deferred][ebe] and [in progress][claws]. A label has no say in readiness.
+
+[format]: https://github.com/voxpelli/ai-tickvm/blob/df6e25d18ebaf63d388053cad267338be8da7eb5/ROADMAP.md#L749-L752
+[dropped]: https://github.com/stisla/stisla/blob/1b2d21233eb04fd4da745abefd510ab012f49f5f/ROADMAP.md#L431-L434
+[mastra]: https://github.com/mastra-ai/mastra-code-ui/blob/c254853f6c6e52f78b22ca056e733a07e113ebf8/ROADMAP.md#L6
+[ebe]: https://github.com/cjtrowbridge/ebe-boilerplate/blob/9b692fa3ad6ffb95aecd0df26c6d7a434717f8aa/ROADMAP.md#L5
+[claws]: https://github.com/thClaws/thClaws/blob/fbb282e3a1aad900d575766990692b91d87b1317/thclaws-technical-manual/todo.md#L81-L83
 
 [elsa]: https://github.com/elsa-workflows/elsa-core/blob/5061966b124117641086b7a1a871bc6d21ab9508/ROADMAP.md#L18-L31
 [stisla]: https://github.com/stisla/stisla/blob/1b2d21233eb04fd4da745abefd510ab012f49f5f/ROADMAP.md#L25

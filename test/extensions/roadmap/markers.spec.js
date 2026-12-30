@@ -7,7 +7,7 @@ import { computeStats, howProject, loadProject } from 'diarie';
 
 import { parseRoadmap } from '../../../lib/extensions/roadmap/parse.js';
 
-test('how cites the local legend and uncounted marks without assigning a state', async t => {
+test('how cites the local legend and uncounted marks without assigning a graph state', async t => {
   const root = mkdtempSync(join(tmpdir(), 'roadmap-marks-'));
   t.after(() => rmSync(root, { force: true, recursive: true }));
   const file = 'ROADMAP.md';
@@ -68,5 +68,95 @@ test('how can direct a reader to the board when the only roadmap text is a headi
   const { extensions: [entry] } = await howProject({ root });
   assert.deepEqual(entry?.guidance?.limitations, [
     { description: 'links in headings of a file without checkboxes', locations: [{ file: 'ROADMAP.md', line: 1 }] },
+  ]);
+});
+
+test('GFM list markers and Diarie labels answer separate questions', async t => {
+  const root = mkdtempSync(join(tmpdir(), 'roadmap-marks-'));
+  t.after(() => rmSync(root, { force: true, recursive: true }));
+  const file = 'ROADMAP.md';
+  writeFileSync(join(root, file), [
+    '- [ ] Planned',
+    '- [x] Shipped',
+    '- [X] Complete',
+    '- [\t] Tab',
+    '- [~] Ship **examples**',
+    '- [R] In review',
+    '- [!] Urgent',
+    '- [—] Later',
+    '- [x]missing space',
+  ].join('\n'));
+  const project = await loadProject({ root });
+  const counts = { total: 4, open: 2, checked: 2 };
+  assert.deepEqual(computeStats(project).checklist, counts);
+  const example = { marker: '[~]', title: 'Ship examples', file, line: 5 };
+  assert.deepEqual(project.snapshots[0]?.metadata?.['markedItems'], [
+    { ...example, label: 'partial', origin: 'default' },
+  ]);
+  assert.match(project.coverage[0]?.claim ?? '', /1 × \[~\] “partial” \(Diarie default/);
+  const markerLabels = { '[~]': 'partially shipped', '[R]': 'manager review', '[!]': 'important', '[—]': 'deferred' };
+  writeFileSync(join(root, 'diarie.config.json'), JSON.stringify({ extensions: [['roadmap', { markerLabels }]] }));
+  const configured = await loadProject({ root });
+  assert.deepEqual(configured.items, project.items);
+  assert.deepEqual(computeStats(configured).checklist, counts);
+  assert.deepEqual(configured.tasks, []);
+  assert.deepEqual(configured.snapshots[0]?.metadata?.['markedItems'], [
+    { ...example, label: 'partially shipped', origin: 'configured' },
+    { file, line: 6, marker: '[R]', title: 'In review', label: 'manager review', origin: 'configured' },
+    { file, line: 7, marker: '[!]', title: 'Urgent', label: 'important', origin: 'configured' },
+    { file, line: 8, marker: '[—]', title: 'Later', label: 'deferred', origin: 'configured' },
+  ]);
+  const { extensions: [entry] } = await howProject({ root });
+  assert.match(entry?.guidance?.covers.join('\n') ?? '', /1 × \[~\] “partially shipped” \(configured\)/);
+  assert.doesNotMatch(configured.coverage[0]?.claim ?? '', /Diarie default/);
+  const active = await loadProject({ root, only: [['roadmap', { markerLabels: { '[~]': 'in progress' } }]] });
+  assert.match(active.coverage[0]?.claim ?? '', /“in progress” \(configured\)/);
+  const off = await loadProject({ root, only: [['roadmap', { markerLabels: { '[~]': false } }]] });
+  assert.equal(off.snapshots[0]?.metadata?.['markedItems'], undefined);
+  assert.match(off.coverage[0]?.claim ?? '', /Found \[~\]/);
+});
+
+test('marker labels cannot redefine GFM, hide typos or smuggle in a second line', async t => {
+  const root = mkdtempSync(join(tmpdir(), 'roadmap-marks-'));
+  t.after(() => rmSync(root, { force: true, recursive: true }));
+  writeFileSync(join(root, 'ROADMAP.md'), '- [ ] Test');
+  for (const [marker, label] of /** @type {const} */ ([
+    ['[X]', 'testing'], ['[x]', false], ['[ ]', 'unknown'], ['[\t]', 'open'], ['~', 'active'],
+    ['[ok]', 'complete'], ['[~]', '  '], ['[~]', 'a\nb'], ['[~]', true],
+  ])) {
+    await assert.rejects(loadProject({ root, only: [['roadmap', { markerLabels: { [marker]: label } }]] }), { code: 'ECONFIG' });
+  }
+});
+
+test('only literal markers on list entries with titles receive a reading', () => {
+  const { gaps, markedItems } = parseRoadmap('TODO.md', [
+    '- `[~]` In progress',
+    '- [~](example.md) Link',
+    '- [~]**no space**',
+    '- \\[~] Escaped',
+    '- &#91;~] Entity',
+    '- [~]',
+    '- [ ] [~] Quoted mark',
+    '',
+    '> - [~] Old plan',
+    '',
+    '| Work |',
+    '| --- |',
+    '| [~] cell |',
+    '',
+    '1. [~] First',
+    '   - [/] Test',
+    '   - [✓] Check',
+    '   - [🟢] Ready',
+    '',
+    '~~~',
+    '- [~] Example',
+    '~~~',
+  ].join('\r\n'), true, { '[/]': 'started', '[✓]': 'verified', '[🟢]': 'available' });
+  assert.deepEqual(markedItems.map(item => [item.line, item.title, item.origin]), [
+    [15, 'First', 'default'], [16, 'Test', 'configured'], [17, 'Check', 'configured'], [18, 'Ready', 'configured'],
+  ]);
+  assert.deepEqual(gaps.filter(gap => gap.description.includes('code spans')), [
+    { line: 1, description: 'list items starting with [~] in code spans' },
   ]);
 });

@@ -58,13 +58,42 @@ available as `headings` on each JSON item. Headings provide context and do not
 assign status or dependencies. A heading inside a list item, blockquote or
 footnote applies only within that item, quote or footnote.
 
-Only Markdown list checkboxes count. For example, a table can have
-24 cells marked `[ ]` and every list item can still be checked.
-When Diarie sees markers outside the count, the coverage description
-says which ones. Run `diarie how` with the same files to see examples.
-It points to list items such as `- [~] Package the release`, marked
-table cells, and prose that uses several markers in code spans.
-Read the local legend before deciding what those marks mean.
+## What does `[~]` mean?
+
+[GitHub Flavored Markdown](https://github.github.com/gfm/#task-list-items-extension-)
+defines two checkbox states. At the start of the first paragraph of a
+list item, `[ ]` is unchecked and `[x]` or `[X]` is checked. The space inside
+can be another whitespace character. Separate the marker from the title
+with whitespace. GitHub displays `[~]` as text.
+
+Diarie labels `- [~] Document the editor` **partial** by default. Some of
+the work may be done. Who is working on it now? Check the original.
+If your project means “in progress”, put this in `diarie.config.json`.
+
+```json
+{ "extensions": [["roadmap", { "markerLabels": { "[~]": "in progress", "[!]": "blocked" } }]] }
+```
+
+Run `diarie how` to see which labels are defaults, which you configured
+and where the marks occur. Check the project's own legend. Diarie cites
+examples without trying to interpret prose. Use `"[~]": false` to disable
+the default. Keys are one symbol or letter in brackets, case sensitive.
+GFM checkboxes are reserved. Each label applies across the selected files
+and their linked roadmaps. Naming files on the command line replaces the
+settings, including labels.
+
+Labels apply to ordinary list entries with a literal marker and a title.
+Tables, quotes, footnotes and markers inside code spans get no label.
+A table can have 24 cells marked `[ ]` while every list item is checked.
+Only GFM checkboxes count here. Labels leave the checklist, readiness,
+dependencies and filters unchanged.
+
+In the library, the Markdown snapshot keeps labeled entries in
+`metadata.markedItems` when present. Each has `file`, `line`, `title`,
+`marker`, `label` and `origin` (`default` or `configured`). The title uses
+the first paragraph. Follow the source location for the full context.
+
+## Reading the original
 
 Checklists in quotes and footnotes count too. Diarie shows `[quoted]` or
 `[footnote]` beside those items and keeps the marker in `annotation` in JSON.

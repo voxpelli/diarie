@@ -190,6 +190,8 @@ We checked plans from 21 other projects found through Grep.app. At the pinned
 revisions, 17 paths still existed and one had moved. For those 18 reads,
 Diarie and Pandoc agreed on 630 list checkboxes, 329 open. That agreement
 leaves out [work expressed with other markers](./lib/extensions/roadmap/ROADMAP.md#what-has-shipped).
+Try `diarie how` in ai-tickvm. Its 31 `[~]` entries get a separate label.
+Can a reader tell partial work from an active claim?
 When a project uses [other filenames](./lib/extensions/roadmap/ROADMAP.md#other-filenames),
 try the actual file before starting another plan.
 
