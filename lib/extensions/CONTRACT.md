@@ -46,12 +46,16 @@ use the same field in place of its default marker. Include the term and
 condition in the annotation if both should be visible. The structured
 fields remain available to callers.
 
-Every fact carries a location: a span of lines, or just `{ file }` when no more is known. Never
-invent a line. What is not in a file, such as an issue, has `{ url }` instead, though a
-checklist item needs a file. Put an issue's address in `at.url`. Diarie copies it to
-`task.url` when projecting the declaration. Use the `line` unit where you can: Diarie links to the line of a `line` span,
-counted from 1, and only to the file otherwise. A `nativeId` is unique within one snapshot, and
-promises nothing beyond it. An observation `about` a key that nothing declares is an error.
+Every fact carries a location. Use `{ file }` if the line is unknown.
+For a `line` span, `start` and `end` are inclusive and count from one.
+For example, a checkbox on line 5 with a link on line 6 can have
+`{ file: 'ROADMAP.md', start: 5, end: 6, unit: 'line' }`. Diarie links
+to line 5. Contributors can cite both lines using the fact’s `at` field.
+
+An issue can have `{ url }` instead. Diarie copies the address to `task.url`
+when projecting the declaration. A checklist item needs a file. A `nativeId`
+is unique within one snapshot. An observation `about` a key that nothing
+declares is an error.
 
 A provider must preserve conflicting assertions and
 their locations; the order of extensions is never a conflict-resolution policy. Diarie reports a
@@ -78,7 +82,7 @@ readiness stay the same.
 Snapshots carry native diagnostics with `error`, `warning`, or `notice` severity.
 Every snapshot has at least one coverage entry. Its `scope` names where
 the extension looked, `claim` says what it set out to read there and
-`state` says how much it could read. Give a reason for `partial` or `unknown`.
+`state` says how much it could read. Both `partial` and `unknown` require a reason.
 
 For example, a read of [named files only](roadmap/README.md#limit-the-read-to-named-files)
 can be `complete` even with a broken link. If the read includes linked

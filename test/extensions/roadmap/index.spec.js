@@ -41,7 +41,7 @@ test('reads actual checkboxes with location, heading context and written referen
       title: 'Confirm #42 in the issue. Follow up with notes.',
       checked: false,
       headings: ['Current', 'Verification'],
-      source: { file: 'ROADMAP.md', line: 7 },
+      at: { file: 'ROADMAP.md', start: 7, end: 8, unit: 'line' },
       issueRefs: ['#42'],
       links: ['https://github.com/voxpelli/project/issues/42', 'notes.md'],
     },
@@ -49,7 +49,7 @@ test('reads actual checkboxes with location, heading context and written referen
       title: 'Capture voxpelli/project#17 using #999. Ordinary prose.',
       checked: true,
       headings: ['Current', 'Verification'],
-      source: { file: 'ROADMAP.md', line: 9 },
+      at: { file: 'ROADMAP.md', start: 9, end: 10, unit: 'line' },
       issueRefs: ['voxpelli/project#17'],
       links: [],
     },
@@ -58,7 +58,7 @@ test('reads actual checkboxes with location, heading context and written referen
       annotation: '[quoted]',
       checked: false,
       headings: ['Current', 'Later'],
-      source: { file: 'ROADMAP.md', line: 17 },
+      at: { file: 'ROADMAP.md', start: 17, end: 17, unit: 'line' },
       issueRefs: [],
       links: [],
     },
@@ -133,6 +133,25 @@ test('CLI reports selected checkboxes without writes and distinguishes absent so
   assert.equal(readFileSync(join(root, 'ROADMAP.md'), 'utf8'), markdown);
 });
 
+test('extension facts cite the paragraphs that supply issue links while items point to the checkbox', async t => {
+  const root = mkdtempSync(join(tmpdir(), 'roadmap-citations-'));
+  t.after(() => rmSync(root, { force: true, recursive: true }));
+  const file = 'ROADMAP.md';
+  writeFileSync(join(root, file), [
+    '- [ ] Compare the scanners.',
+    '',
+    '  Share the [fixtures](https://github.com/voxpelli/liggare-mcp/issues/41).',
+    '  - [ ] Check the subset.',
+  ].join('\n'));
+  const { facts, items } = await loadProject({ root });
+  assert.deepEqual(facts.map(fact => fact.at), [
+    { file, start: 1, end: 3, unit: 'line' },
+    { file, start: 4, end: 4, unit: 'line' },
+  ]);
+  assert.deepEqual(items.map(item => item.source), [{ file, line: 1 }, { file, line: 4 }]);
+  assert.deepEqual(items[0]?.links, ['https://github.com/voxpelli/liggare-mcp/issues/41']);
+});
+
 test('library preserves source order and counts every checkbox', async t => {
   const root = mkdtempSync(join(tmpdir(), 'diarie-project-'));
   t.after(() => rmSync(root, { force: true, recursive: true }));
@@ -147,7 +166,9 @@ test('library preserves source order and counts every checkbox', async t => {
 test('the repository roadmap discovers Liggare checklist items with their original locations', () => {
   const root = fileURLToPath(new URL('../../../', import.meta.url));
   const file = join('packages', 'diarie-liggare', 'ROADMAP.md');
-  const expected = parseRoadmap(file, readFileSync(join(root, file), 'utf8')).items.filter(item => !item.checked);
+  const expected = parseRoadmap(file, readFileSync(join(root, file), 'utf8')).items
+    .filter(item => !item.checked)
+    .map(({ at, ...item }) => ({ ...item, source: { file, line: at.start } }));
   assert.ok(expected.length > 0);
 
   const run = spawnSync(process.execPath, [
