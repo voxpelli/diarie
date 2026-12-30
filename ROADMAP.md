@@ -4,6 +4,11 @@ Can someone new to a repository find a useful next step, point to the source
 and explain what still needs checking? They should be able to do that with
 the files already there, before installing an extension or creating a task store.
 
+Try [one release with two identical checkboxes](./examples/release/README.md).
+Move the package plan out of reach, then bring it back. A missing file and
+a completed review can give the same number of open items. What would let
+you tell them apart? What would you still need to read before tagging?
+
 ## Now — can a new reader explain the choice?
 
 * [ ] Give a fresh reader the [example skill](./skills/diarie/SKILL.md) and
@@ -168,6 +173,10 @@ need an explicit relationship or state.
 
 ## Working today
 
+* [x] Preserve source coverage, warnings and reasons for a strict refusal
+  in filtered JSON. [Replay the handoff](./test/extensions/roadmap/handoff.spec.js)
+  through the library and CLI. Both find the moved item. Only a reader who
+  compares the recorded commits can tell if both platforms tested the same build.
 * [x] [Compare search with a direct link](./lib/extensions/EXPERIMENTS.md#related-notes)
   for a release condition outside the checklist. The link won. Leave the
   md-wiki-vec adapter out until a reader needs an unlinked note.

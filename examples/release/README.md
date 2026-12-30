@@ -1,0 +1,46 @@
+# Which archive passed?
+
+Two reviewers are testing one release. This is a fictional example you can
+copy into any Markdown reader. Start with [the release plan](./ROADMAP.md).
+Which check still needs a result? What evidence would let you close it?
+
+Try these changes on a copy. At each step, follow the link from the plan.
+Leave the Linux result alone.
+
+1. Rename the linked file to `away.md`, keeping the old link. Does an empty
+   search for unchecked boxes mean the release is ready?
+2. Restore the filename. Add two lines above its heading. Where would you
+   put the next result now?
+3. Record a Mac pass on commit `b52ad18`. Is it the same archive?
+4. Imagine the Mac reviewer retested the Linux commit successfully. Record
+   the new result, then tick the corresponding box. Check the diff.
+
+## What to look for
+
+Both lines say “Check the archive”. Linux passed on `a31e42f`. The open
+Mac check starts at line 5 in [the package roadmap](./package/ROADMAP.md)
+and moves to line 7. The first Mac result is for a different commit.
+Keep that observation when recording the retest.
+
+A reader should distinguish an unread file from a completed check. It should
+also leave you free to question a checked box. For example, remove the
+retest result but leave the box checked. The list still looks finished.
+The remaining evidence no longer supports that decision.
+
+## Trying Diarie
+
+From a Diarie checkout with dependencies installed, point these commands
+at your copy. Use the same directory for each read.
+
+```sh
+plan=$(mktemp -d)
+cp -R examples/release/. "$plan"
+node cli.js how --root "$plan" --only roadmap
+node cli.js ready --root "$plan" --only roadmap --filter pending --strict --json
+```
+
+Repeat the last two commands after each change. The missing link gives
+partial coverage, a warning pointing to line 7 of the root plan and exit 2
+from strict readiness. After the retest the same empty `items` list comes
+with complete checkbox coverage and exit 0. Read the prose cited by `how`
+to compare the commits. Diarie cannot verify a test result.
