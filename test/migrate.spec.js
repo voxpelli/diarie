@@ -23,7 +23,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { env } from 'node:process';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -1802,6 +1802,30 @@ describe('the write itself', () => {
     const shipRow = JSON.parse(answer.stdout).blocked.find((/** @type {{ id: string }} */ row) => row.id === 'Roadmap/ship');
     assert.deepEqual(shipRow?.blockers, ['v1.2/check']);
   });
+
+  for (const [file, contents] of /** @type {const} */ ([
+    ['tasks/tasks-Backlog.yml', 'tasks:\n  - {id: Old, title: Keep, type: task, status: pending}\n'],
+    ['decisions/FX-decn.md', '---\nid: FX-decn\ntitle: Keep\ntype: decision\nstatus: completed\n---\n'],
+  ])) {
+    it(`--force refuses a case collision with ${file} before writing`, t => {
+      const dir = tmpDir(t);
+      const store = join(dir, 'diarium');
+      const target = join(store, file);
+      mkdirSync(dirname(target), { recursive: true });
+      writeFileSync(target, contents);
+      if (file.startsWith('tasks/')) {
+        writeFileSync(join(store, 'tasks/tasks-release.yml'),
+          'tasks:\n  - {id: ship, title: Publish, type: task, status: pending, deps: [Backlog/Old]}\n');
+      }
+      const result = runDiarie(['migrate', EXPORT, '--force', '--json'], dir);
+      assert.equal(result.code, 1, result.stdout);
+      assert.equal(JSON.parse(result.stdout).code, 'EEXIST');
+      assert.ok(result.stdout.includes(file));
+      assert.match(result.stdout, /letter case/);
+      assert.equal(readFileSync(target, 'utf8'), contents);
+      assert.equal(existsSync(join(store, '_archive')), false);
+    });
+  }
 
   it('--force checks dependencies from retained files before replacing the store or archive', (t) => {
     const original = jsonl({ id: 'build' });
