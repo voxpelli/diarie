@@ -14,6 +14,8 @@ import {
   cp, mkdir, readFile, rm, writeFile,
 } from 'node:fs/promises';
 
+import { DOC_PAGES } from './doc-pages.js';
+
 const SRC = new URL('./', import.meta.url); // brand/
 const DIST = new URL('../brand-dist/', import.meta.url); // repo-root sibling
 
@@ -26,8 +28,8 @@ const DIST = new URL('../brand-dist/', import.meta.url); // repo-root sibling
 // ships an unstyled page. This is the one entry whose absence is catastrophic
 // rather than cosmetic, which is why brand-check asserts referenced assets exist.
 //
-// `foundations.css` is what extensions.html links, and brings tokens.css with it. What that page
-// shows from the repo's Markdown is filled in later, by render-docs.js.
+// `foundations.css` is linked from the docs pages and imports tokens.css.
+// render-docs.js fills in sections from the repository after copying.
 //
 // brand-book.html is published UNLISTED: it carries `noindex`, and nothing on
 // diarie.dev links to it. It drags in the canonical artifacts it displays —
@@ -35,7 +37,8 @@ const DIST = new URL('../brand-dist/', import.meta.url); // repo-root sibling
 const ASSETS = [
   'index.html',
   'scroll-code.js',
-  'extensions.html',
+  ...DOC_PAGES,
+  'docs.css',
   'brand-book.html',
   'foundations.css',
   'tokens.css',

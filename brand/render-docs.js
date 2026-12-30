@@ -1,9 +1,9 @@
 /**
- * render-docs.js — put the repo's own extension docs on diarie.dev/extensions.html.
+ * render-docs.js — put the repo’s own Markdown on diarie.dev.
  *
- * The page is written by hand, except for the parts that already exist as Markdown. Those are
+ * The pages are written by hand, except for the parts that already exist as Markdown. Those are
  * rendered here at build time, so that there is one copy of each and the site cannot drift from
- * the contract that the code is held to. In `brand/extensions.html` each such part is
+ * the contract that the code is held to. Each such part looks like
  *
  *   <div class="doc" data-doc="<path from the repo root>" data-prefix="<id prefix>">…</div>
  *
@@ -23,11 +23,12 @@ import remarkRehype from 'remark-rehype';
 import { unified } from 'unified';
 import { visit } from 'unist-util-visit';
 
+import { DOC_PAGES } from './doc-pages.js';
+
 /** @import { Root as HastRoot } from 'hast' */
 /** @import { Root as MdastRoot } from 'mdast' */
 
 const ROOT = new URL('../', import.meta.url);
-const TARGET = new URL('../brand-dist/extensions.html', import.meta.url);
 const REPO_BLOB = 'https://tangled.org/voxpelli.com/diarie/blob/main/';
 
 const PLACEHOLDER = /<div class="doc" data-doc="([^"]+)" data-prefix="([^"]+)"(?: data-section="([^"]+)")?>[\s\S]*?<\/div>/g;
@@ -115,7 +116,10 @@ export async function fillDocs (html, read) {
 
 // Run only when executed directly, not when a test imports it.
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const html = await fillDocs(await readFile(TARGET, 'utf8'), path => readFile(new URL(path, ROOT), 'utf8'));
-  await writeFile(TARGET, html);
-  console.log(`rendered the extension docs into ${fileURLToPath(TARGET)}`);
+  await Promise.all(DOC_PAGES.map(async name => {
+    const target = new URL(`brand-dist/${name}`, ROOT);
+    const html = await fillDocs(await readFile(target, 'utf8'), path => readFile(new URL(path, ROOT), 'utf8'));
+    await writeFile(target, html);
+    console.log(`rendered docs into ${fileURLToPath(target)}`);
+  }));
 }

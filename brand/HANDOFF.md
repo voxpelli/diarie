@@ -182,7 +182,12 @@ diarie.dev custom domain (the `CNAME` in the artifact keeps it pinned).
 
 `extensions.html` holds the extension docs. It is written by hand, except for the contract and
 "Write one", which `render-docs.js` fills in from the Markdown in `lib/extensions/`. Edit those
-there.
+there. The guides to roadmap and checkbox conventions in `roadmaps.html` and
+`checkboxes.html` draw their Diarie instructions from `lib/extensions/roadmap/README.md`.
+Edit the examples and their source links in the HTML. Cite the revision where the
+example was seen so readers can check for themselves. These pages share `docs.css`.
+List new pages with Markdown excerpts in `doc-pages.js` and add any new Markdown
+inputs to the Pages workflow.
 
 `brand-book.html` is deployed too, but unlisted: it has `noindex`, and nothing on
 diarie.dev links to it. It also works from `file://` (keep `fonts/` beside it).

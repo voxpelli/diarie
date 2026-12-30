@@ -32,8 +32,10 @@ import { fileURLToPath } from 'node:url';
 import { isObject, typesafeIsArray } from '@voxpelli/typed-utils';
 import { fromHtml } from 'hast-util-from-html';
 
+import { DOC_PAGES } from '../brand/doc-pages.js';
+
 const DIST = new URL('../brand-dist/', import.meta.url);
-const PAGES = ['index.html', 'extensions.html', 'brand-book.html'];
+const PAGES = ['index.html', ...DOC_PAGES, 'brand-book.html'];
 
 /** Attributes whose value is a single URL. hast camel-cases these. */
 const URL_PROPERTIES = ['href', 'src', 'poster', 'xLinkHref', 'data'];

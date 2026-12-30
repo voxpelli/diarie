@@ -195,6 +195,11 @@ Can a reader tell partial work from an active claim?
 When a project uses [other filenames](./lib/extensions/roadmap/ROADMAP.md#other-filenames),
 try the actual file before starting another plan.
 
+The [roadmap guide](./brand/roadmaps.html) and [checkbox conventions](./brand/checkboxes.html)
+pair examples with the limits of each reading. In the next trial, ask a
+reader to explain why an [open epic can have no open boxes](./lib/extensions/roadmap/ROADMAP.md#when-is-an-epic-done).
+Can they find the project’s own test for closing it?
+
 [pi]: https://github.com/voxpelli/pi-extensions/blob/30e7e6b2a1fac3991636b8b4e3a3a2435c5e288f/ROADMAP.md
 
 [scratchpad]: https://github.com/voxpelli/pi-extensions/blob/30e7e6b2a1fac3991636b8b4e3a3a2435c5e288f/extensions/pi-scratchpad/ROADMAP.md

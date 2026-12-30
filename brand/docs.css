@@ -1,0 +1,99 @@
+/* Documentation pages, on top of foundations.css. */
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;text-size-adjust:100%;scrollbar-color:var(--lysning-4) var(--arkiv);scroll-padding-top:1rem}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+strong{font-variation-settings:"opsz" 15,"wght" 560,"SOFT" 20,"WONK" 0;font-weight:560}
+.wrap{max-width:66rem;margin:0 auto;padding:0 1.4rem}
+section{padding:3.2rem 0}
+.muted{color:var(--lavendel)}
+header{padding:1.1rem 0}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:.6rem;color:var(--papper);text-decoration:none;font-variation-settings:"opsz" 40,"wght" 500,"SOFT" 60,"WONK" 1;font-size:1.15rem;line-height:1}
+.brand svg{width:30px;height:30px}
+nav{display:flex;flex-wrap:wrap;gap:.4rem 1.4rem;font-family:var(--stil-lasare);font-size:.875rem}
+nav a{color:var(--lavendel);text-decoration:none;padding:.5rem .15rem;margin:-.5rem 0}
+nav a:hover,nav a[aria-current]{color:var(--fosfor)}
+.top{padding-block:3.2rem 1rem}
+.top nav{margin-top:2rem}
+.top nav a{margin:0;padding:.3rem 0;color:var(--fosfor);text-decoration:underline;text-decoration-thickness:.06em;text-underline-offset:.3em}
+h1{font-variation-settings:"opsz" 144,"wght" 520,"SOFT" 60,"WONK" 1;font-weight:520;font-size:clamp(2.6rem,6vw,3.8rem);line-height:1.05;letter-spacing:-.012em;margin-bottom:1.2rem}
+h2{font-size:clamp(1.7rem,3.4vw,2.3rem);font-weight:480;letter-spacing:-.006em;margin-bottom:1.1rem}
+h3,h4{font-variation-settings:"opsz" 40,"wght" 500,"SOFT" 40,"WONK" 0;font-weight:500;line-height:1.25}
+h3{font-size:1.3rem;margin:2.4rem 0 .6rem}
+h4{font-size:1.1rem;margin:1.6rem 0 .5rem}
+/* No ligatures: the reader copies this, and the font draws >= and => as one sign. */
+code,pre{font-variant-ligatures:none}
+code{overflow-wrap:break-word}
+pre{background:var(--yta-2);border:var(--hallinje) solid var(--kant);border-radius:6px;padding:1.1rem 1.25rem;margin:1.2rem 0;font-size:.875rem;line-height:1.7;overflow-x:auto}
+.sh{white-space:pre-wrap}
+pre .c{color:var(--hektograf-ljus)}pre .g{color:var(--fosfor)}
+/* The same three colours as the library example on the front page. */
+.hljs-keyword,.hljs-literal,.hljs-attr{color:var(--lavendel)}
+.hljs-string,.hljs-subst .hljs-string{color:var(--fosfor)}
+.hljs-subst{color:var(--papper)}
+.hljs-comment,.hljs-comment *{color:var(--hektograf-ljus)}
+.reg{margin:2rem 0 1.6rem;border-top:var(--hallinje) solid var(--kant)}
+.reg>div{display:grid;grid-template-columns:13rem minmax(0,34rem);gap:.35rem 2rem;padding:1.1rem 0;border-bottom:var(--hallinje) solid var(--kant)}
+.reg dt{font-family:var(--stil-lasare);font-size:.95rem;color:var(--fosfor)}
+.reg dd{font-size:.95rem;color:var(--lavendel)}
+.reg .state{display:block;font-family:var(--stil-arkiv);color:var(--papper);font-size:.95rem}
+.doc>p,.doc>ul{max-width:34rem}
+.doc ul{padding-left:1.2rem;margin:.9rem 0}
+.doc li{margin:.4rem 0}
+.doc li::marker{color:var(--hektograf-ljus)}
+.doc ul+p,.doc pre+p{margin-top:.9rem}
+.leafrule{max-width:66rem;margin:1.4rem auto;padding:0 1.4rem;position:relative;height:26px}
+.leafrule::before{content:"";position:absolute;left:1.4rem;right:1.4rem;top:50%;border-top:var(--hallinje) solid var(--kant)}
+.leafrule svg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--arkiv);padding:0 14px;box-sizing:content-box}
+footer{border-top:var(--hallinje) solid var(--kant);padding:2.4rem 0 3rem;font-family:var(--stil-lasare);font-size:.8rem;color:var(--hektograf-ljus);line-height:2}
+@media (max-width:840px){.reg>div{grid-template-columns:1fr}}
+@media (max-width:540px){pre{font-size:.8rem}}
+@media (prefers-contrast:more){.muted,.reg dd{color:var(--papper)}}
+@media print{
+  body{background:var(--print-ground);color:#171126}
+  nav,.leafrule{display:none}
+  h1,h2,h3,h4,a,.reg dt,.reg dd,.reg .state,.muted{color:#171126}
+  code,pre,pre span{background:#f2ecdd;color:#171126}
+}
+
+.skip{position:absolute;left:1rem;top:-8rem;padding:.5rem 1rem;background:var(--arkiv)}
+.skip:focus{top:1rem}
+header nav{row-gap:.7rem}
+.guide .top nav{row-gap:.65rem}
+.guide section{padding-block:2.4rem}
+.guide section p+figure{margin-top:1.6rem}
+.guide pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.guide section+section{border-top:var(--hallinje) solid var(--kant)}
+.guide h2 a{color:inherit;text-decoration:none}
+.guide h2 a:hover,.guide h2 a:focus-visible{text-decoration:underline;text-decoration-thickness:.05em}
+.guide h2 a::after{content:" #" / "";color:var(--hektograf-ljus);font-family:var(--stil-lasare);font-size:.64em;opacity:.9}
+.guide :target h2 a::after{color:var(--fosfor);opacity:1}
+.guide .doc{margin-block:1.2rem}
+.guide details{margin-top:1.2rem}
+.guide summary{cursor:pointer;color:var(--fosfor)}
+.guide summary+p{margin-top:.8rem}
+.pair{display:grid;grid-template-columns:minmax(0,34rem) minmax(0,1fr);gap:1.6rem 4rem}
+.pair>:last-child{font-size:.95rem}
+.pair pre{margin:.65rem 0 1rem}
+.caption{font-family:var(--stil-lasare);font-size:.875rem;color:var(--lavendel)}
+.tally{margin:.65rem 0 1rem;border-top:var(--hallinje) solid var(--kant)}
+.tally>div{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;padding:.6rem 0;border-bottom:var(--hallinje) solid var(--kant)}
+.tally dd{font-family:var(--stil-lasare);font-size:.875rem;text-align:right}
+@media (max-width:920px){.pair{grid-template-columns:minmax(0,34rem)}}
+@media (max-width:540px){
+  header nav{column-gap:1rem}
+  .guide h1{font-size:clamp(2rem,10vw,2.6rem)}
+  .guide .top{padding-block:1.8rem .5rem}
+  .guide section{padding-block:1.8rem}
+  .tally>div{gap:.65rem}
+}
+@media print{
+  .skip,.guide h2 a::after{display:none}
+  .guide section{padding-block:1rem}
+  .guide h2,.guide h3{break-after:avoid}
+  .pair{display:block}
+  .pair>:last-child{margin-top:1rem}
+  .caption,.guide summary,.guide pre *{color:#171126}
+  .tally,pre,.reg>div{break-inside:avoid}
+  pre{white-space:pre-wrap;overflow-wrap:anywhere}
+}

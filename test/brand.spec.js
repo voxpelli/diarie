@@ -33,9 +33,12 @@ import {
   existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
 } from 'node:fs';
 
+import { computeStats, loadProject } from 'diarie';
+
 import { fromHtml } from 'hast-util-from-html';
 import { visit } from 'unist-util-visit';
 
+import { fillDocs } from '../brand/render-docs.js';
 import { TRACKER_DIRS } from '../lib/extensions/diarium/schema.js';
 
 /** @import { TestContext } from 'node:test' */
@@ -54,7 +57,7 @@ const PKG = fileURLToPath(new URL('..', import.meta.url));
 /** The real CLI, invoked exactly as a reader of the page would invoke it. */
 const CLI = join(PKG, 'cli.js');
 /** diarie.dev. */
-const pages = ['index.html', 'brand-book.html', 'foundations.html'];
+const pages = ['index.html', 'brand-book.html', 'foundations.html', 'roadmaps.html', 'checkboxes.html'];
 
 /**
  * The store behind the page's `ready` + `stats` transcript.
@@ -193,6 +196,33 @@ function preBlocks (source) {
   });
   return blocks;
 }
+
+it('reads the lists and settings printed in the roadmap guides', async t => {
+  const root = tmpDir(t);
+  const roadmaps = preBlocks(readFileSync(join(PKG, 'brand/roadmaps.html'), 'utf8'));
+  const checkboxes = preBlocks(await fillDocs(
+    readFileSync(join(PKG, 'brand/checkboxes.html'), 'utf8'),
+    async path => readFileSync(join(PKG, path), 'utf8')
+  ));
+  const settings = checkboxes.find(block => block.includes('"markerLabels"'));
+  const partial = checkboxes.find(block => block.startsWith('- [~]'));
+  const portable = checkboxes.find(block => block.startsWith('- [ ]'));
+  const nested = roadmaps.find(block => block.startsWith('## Release'));
+  assert.ok(settings && partial && portable && nested);
+  const file = join(root, 'ROADMAP.md');
+  writeFileSync(file, nested);
+  assert.deepEqual(computeStats(await loadProject({ root })).checklist, { total: 2, checked: 1, open: 1 });
+
+  writeFileSync(file, `${partial}\n${portable}`);
+  const original = await loadProject({ root });
+  assert.match(original.coverage[0]?.note ?? '', /1 × \[~\] “partial”/);
+  assert.deepEqual(computeStats(original).checklist, { total: 3, checked: 2, open: 1 });
+
+  writeFileSync(join(root, 'diarie.config.json'), settings);
+  const configured = await loadProject({ root });
+  assert.match(configured.coverage[0]?.note ?? '', /1 × \[~\] “in progress”/);
+  assert.deepEqual(computeStats(configured).checklist, computeStats(original).checklist);
+});
 
 const transcripts = preBlocks(html);
 

@@ -15,7 +15,8 @@ on:
     paths:
       - 'brand/**'
       - 'scripts/check-brand-assets.js'
-      # Rendered into extensions.html.
+      # Rendered into the documentation pages.
+      - 'lib/extensions/roadmap/README.md'
       - 'lib/extensions/CONTRACT.md'
       - 'lib/extensions/hello-world/README.md'
       - 'package.json'

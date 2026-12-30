@@ -72,12 +72,23 @@ but misses Diarie.
 
 [tangled]: https://tangled.org/tangled.org/core/blob/ecd3fb6347204ac0877ee3e128e63a0600aad2d6/web/src/lib/markup/markdown.ts#L85-L107
 
+### Set your own labels
+
 Diarie labels `- [~] Document the editor` **partial** by default. Some of
 the work may be done. Who is working on it now? Check the original.
 If your project means “in progress”, put this in `diarie.config.json`.
 
 ```json
-{ "extensions": [["roadmap", { "markerLabels": { "[~]": "in progress", "[!]": "blocked" } }]] }
+{
+  "extensions": [
+    ["roadmap", {
+      "markerLabels": {
+        "[~]": "in progress",
+        "[!]": "blocked"
+      }
+    }]
+  ]
+}
 ```
 
 `diarie stats` and `diarie ready` show up to four groups of marks outside

@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { describe, it } from 'node:test';
 
+import { DOC_PAGES } from '../brand/doc-pages.js';
 import { fillDocs, renderDoc } from '../brand/render-docs.js';
 
 const ROOT = new URL('../', import.meta.url);
@@ -12,20 +13,33 @@ const front = readFileSync(new URL('brand/index.html', ROOT), 'utf8');
 
 const options = { path: 'lib/extensions/CONTRACT.md', prefix: 'x' };
 
-describe('diarie.dev/extensions.html', () => {
-  it('shows the contract, with links that lead somewhere', async () => {
-    const html = await fillDocs(page, path => readFile(new URL(path, ROOT), 'utf8'));
-    const ids = new Set([...html.matchAll(/ id="([^"]+)"/g)].map(m => m[1]));
+it('renders each documentation page, with links between sections that exist', async () => {
+  const pages = new Map([['index.html', front]]);
+  for (const name of DOC_PAGES) {
+    const source = await readFile(new URL(`brand/${name}`, ROOT), 'utf8');
+    const html = await fillDocs(source, path => readFile(new URL(path, ROOT), 'utf8'));
+    assert.ok(front.includes(`href="${name}"`), `missing link to ${name} on the home page`);
+    assert.ok(html.includes(`href="${name}" aria-current="page"`));
+    pages.set(name, html);
+  }
 
+  for (const [name, html] of pages) {
+    const ids = [...html.matchAll(/ id="([^"]+)"/g)].map(m => m[1]);
+    assert.equal(new Set(ids).size, ids.length, `an ID is used twice on ${name}`);
+    for (const [, href = ''] of html.matchAll(/<a [^>]*href="([^"]+)"/g)) {
+      if (href.startsWith(BLOB)) assert.ok(existsSync(new URL(href.slice(BLOB.length), ROOT)), `${href} is not in the repo`);
+      const local = /^([\w-]+\.html)?#(.+)$/.exec(href);
+      if (local) assert.ok(pages.get(local[1] ?? name)?.includes(` id="${local[2]}"`), `${name} links to missing ${href}`);
+    }
+  }
+});
+
+describe('diarie.dev/extensions.html', () => {
+  it('shows the highlighted contract', async () => {
+    const html = await fillDocs(page, path => readFile(new URL(path, ROOT), 'utf8'));
     assert.match(html, /<h3 id="contract-facts">/);
     assert.match(html, /<span class="hljs-keyword">export<\/span>/);
     assert.doesNotMatch(html, /<code class="language-/, 'a code block has no colours');
-    assert.equal(ids.size, [...html.matchAll(/ id="/g)].length, 'an ID is used twice');
-
-    for (const [, href = ''] of html.matchAll(/<a [^>]*href="([^"]+)"/g)) {
-      if (href.startsWith('#')) assert.ok(ids.has(href.slice(1)), `${href} is not on the page`);
-      if (href.startsWith(BLOB)) assert.ok(existsSync(new URL(href.slice(BLOB.length), ROOT)), `${href} is not in the repo`);
-    }
   });
 
   it('names every extension package, here and on the front page', () => {
