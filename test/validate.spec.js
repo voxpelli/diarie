@@ -190,6 +190,17 @@ describe('lintTasks — Pass 2 (cycle exhaustiveness + hints)', () => {
     assert.ok(cycles.length === 2 && cycles.some(e => /T-1|T-2/.test(e)) && cycles.some(e => /T-3|T-4/.test(e)));
   });
 
+  it('traces a closed cycle even when the first dependency leads out of it', () => {
+    const rows = [
+      ok({ id: 'A', deps: ['C', 'B'] }), ok({ id: 'B', deps: ['A'] }), ok({ id: 'C' }),
+    ];
+    for (const order of [rows, rows.toReversed()]) {
+      const { errors } = lint(order);
+      assert.equal(errors.length, 1);
+      assert.match(errors.join('\n'), /demo\/A → demo\/B → demo\/A/);
+    }
+  });
+
   it('a self-loop is detected as a cycle', () => {
     assert.ok(lint([ok({ id: 'T-1', deps: ['T-1'] })]).errors.some(e => /cycle/.test(e)));
   });

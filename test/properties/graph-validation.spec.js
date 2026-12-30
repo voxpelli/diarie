@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { lintTasks } from 'diarie';
 import * as fc from 'fast-check';
 
+import { blockingCycles } from '../../lib/blocking-cycles.js';
 import { propertyParameters } from './helpers/fast-check.js';
 
 const generatedGraphs = fc.uniqueArray(
@@ -65,3 +66,30 @@ function hasCycle (rows) {
 
   return rows.some(row => visit(row.id));
 }
+
+test('one closed path per mutually reachable group, using only declared edges', async () => {
+  await fc.assert(fc.property(generatedGraphs, rows => {
+    const graph = new Map(rows.map(({ deps, id }) => [id, new Map(deps.map(dep => [dep, true]))]));
+    const reachable = new Map(rows.map(({ deps, id }) => [id, new Set(deps)]));
+    for (const seen of reachable.values()) {
+      for (const id of seen) {
+        for (const dep of graph.get(id)?.keys() ?? []) seen.add(dep);
+      }
+    }
+
+    const paths = [...blockingCycles(graph)];
+    for (const path of paths) {
+      let cursor = path[0].from;
+      for (const { from, to } of path) {
+        assert.equal(from, cursor);
+        assert.ok(graph.get(from)?.has(to));
+        cursor = to;
+      }
+      assert.equal(cursor, path[0].from);
+    }
+    for (const [id, seen] of reachable) {
+      const witnesses = paths.filter(([{ from }]) => seen.has(from) && reachable.get(from)?.has(id));
+      assert.equal(witnesses.length, seen.has(id) ? 1 : 0);
+    }
+  }), propertyParameters());
+});
