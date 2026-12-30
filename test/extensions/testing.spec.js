@@ -88,7 +88,7 @@ test('the check names each way to break the contract', async () => {
   assert.match(await problems({ contribute: hangsLater }), /contribute\(\): keeps running/);
   assert.match(await problems({ contribute: async () => ({ error: 'spoofed' }) }), /^contribute\(\):/);
   assert.match(await problems({ contribute: async () => ({}), lintTasks: () => 'fine' }), /^lintTasks\(\):/);
-  assert.equal(await problems({ readSnapshot: undefined }), 'has neither readSnapshot() nor contribute()');
+  assert.equal(await problems({ readSnapshot: undefined }), 'expected readSnapshot(), contribute() or lintTasks()');
 });
 
 test('settings are parsed as they are for a project', async () => {
@@ -198,4 +198,33 @@ test('the conformance check verifies evidence against the actual structured keys
     readSnapshot: async (/** @type {ExtensionContext} */ context) => ({ ...empty(context), facts: [declared] }),
   };
   assert.deepEqual(await checkExtension(both, { root }), []);
+});
+
+test('conformance supplies validation data to rules and keeps the lint snapshot distinct', async () => {
+  let checked = false;
+  const report = { errors: [], warnings: [], notices: [], fileCount: 0 };
+  assert.deepEqual(await checkExtension({
+    ...good,
+    async lintSnapshot (context) {
+      return { ...empty(context), metadata: { local: 'validation' } };
+    },
+    lintTasks ({ facts, items, snapshot, tasks }) {
+      assert.equal(snapshot?.metadata?.['local'], 'validation');
+      assert.ok([facts, items, snapshot, tasks].every(value => value && Object.isFrozen(value)));
+      checked = true;
+      return report;
+    },
+  }, { root }), []);
+  assert.ok(checked);
+  const items = [{ title: 'Mac', checked: false, headings: [], issueRefs: [], links: [], source: { file: 'ROADMAP.md' } }];
+  assert.deepEqual(await checkExtension({
+    name: 'check-review',
+    lintTasks (context) {
+      assert.equal(context.snapshot, undefined);
+      assert.deepEqual(context.items, items);
+      assert.ok(Object.isFrozen(context.items[0]));
+      return report;
+    },
+  }, { root, items }), []);
+  assert.ok(!Object.isFrozen(items[0]));
 });

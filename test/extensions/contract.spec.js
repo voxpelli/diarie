@@ -553,3 +553,58 @@ test('contributors can compute on their inputs, and neither types nor runtime al
   const result = await loadProject({ root, only: [extension] });
   assert.deepEqual(result.contributions[0]?.messages, ['work/T-1 of 1']);
 });
+
+test('lint hooks share one frozen read and see only their own snapshot', async t => {
+  const root = mkdtempSync(join(tmpdir(), 'diarie-lint-'));
+  t.after(() => rmSync(root, { force: true, recursive: true }));
+  let reads = 0;
+  let checks = 0;
+  const clean = { errors: [], warnings: [], notices: [], fileCount: 0 };
+  const rule = /** @satisfies {ExtensionPlugin} */ ({
+    name: 'review',
+    lintTasks ({ facts, items, snapshot, tasks }) {
+      checks++;
+      assert.equal(snapshot, undefined);
+      assert.equal(facts.length, 2);
+      assert.equal(computeStats(tasks).total, 1);
+      const [item] = items;
+      assert.ok(item);
+      assert.throws(() => {
+        // @ts-expect-error A rule cannot edit other sources.
+        item.links.push('other');
+      }, TypeError);
+      return { ...clean, notices: [item.title] };
+    },
+  });
+  const reader = /** @satisfies {ExtensionPlugin} */ ({
+    name: 'fixture',
+    async readSnapshot () { throw new Error('use the validation snapshot'); },
+    async lintSnapshot () {
+      reads++;
+      return parseSnapshot({ ...validSnapshotInput, metadata: { fileCount: 2, review: 'local' } });
+    },
+    lintTasks ({ facts, items, snapshot }) {
+      checks++;
+      assert.ok(snapshot);
+      assert.equal(snapshot.metadata?.['review'], 'local');
+      assert.equal(snapshot.facts[0], facts[0]);
+      assert.ok(Object.isFrozen(snapshot.metadata));
+      assert.deepEqual(items[0]?.links, []);
+      return clean;
+    },
+  });
+  // A rule registered first still sees data from sources registered later.
+  const result = await lintProject({ root, only: [rule, reader] });
+  assert.deepEqual(result, { ...clean, notices: ['Explains the task'], fileCount: 2 });
+  assert.equal(reads, 1);
+  assert.equal(checks, 2);
+  await assert.rejects(lintProject({ root, only: [rule] }), { code: 'EUSAGE' });
+});
+
+test('a misspelled validation hook cannot register as an extension that does nothing', async () => {
+  const misspelled = { name: 'review', lintTask () { throw new Error('never reached'); } };
+  // @ts-expect-error A JavaScript caller can still omit every recognised hook.
+  await assert.rejects(lintProject({ root: import.meta.dirname, only: [misspelled] }), {
+    code: 'ECONFIG', message: /lintTasks/,
+  });
+});

@@ -5,6 +5,7 @@ An extension implements `ExtensionPlugin` from `diarie/extensions`. It has at le
 * `readSnapshot()`, which states tasks. It returns a versioned snapshot, which Diarie validates
   before combining it with what other extensions state.
 * `contribute()`, which [adds information](#information) about tasks, whoever stated them.
+* `lintTasks()`, which [checks the selected project](#validation-rules) during validation.
 
 ```js
 import { providerId } from 'diarie/extensions';
@@ -132,6 +133,29 @@ called and `context.settings` is `undefined`.
 The config comes with the project and may be a stranger's. Refuse a path that leads outside the
 project, also through a link, and never take a command to run from it.
 
+## Validation rules
+
+An extension can supply just `name` and `lintTasks()`. Select it alongside
+a source. For example, a project can require two reviewers to link to the
+same build in their checklists. That rule belongs to the project.
+
+`validate` and `lintProject()` read each source once, using `lintSnapshot()`
+when present and `readSnapshot()` otherwise. Then every `lintTasks()` hook
+receives a `ContributorContext` with the combined, frozen `tasks`, `items`
+and `facts`. A source also gets its own validation `snapshot`. Use these
+inputs. Starting another read from `root` can select different files or
+see a newer version of the same ledger.
+
+Return a `LintResult` with `errors`, `warnings`, `notices` and `fileCount`.
+Count only additional files the rule read itself. A rule using only the
+provided inputs returns zero. Cite the source in each message.
+Use `incomplete` for checks you could not finish. An error or incomplete
+check makes validation fail. Other rules still run.
+
+Validation skips `contribute()`. Readiness, including `ready --strict`,
+skips `lintTasks()`. Run `validate` to enforce project rules. Use `how` to
+see which extensions supply validation.
+
 ## Information
 
 Snapshots state, contributions relate, core computes. `contribute()` receives a frozen copy of all
@@ -155,8 +179,8 @@ the same listing as the tasks. Diarie copies these fields on receipt. Other exte
 the combined facts but cannot read this metadata through their hooks. An extension that
 only contributes has no snapshot.
 
-Nothing it returns can change what is ready. Optional `how()` and `lintTasks()` methods explain
-the extension and add to `validate`. Cite each example in a guidance limitation with
+Nothing it returns can change what is ready. Use the optional `how()` method to explain
+the extension. Cite each example in a guidance limitation with
 a nonempty file path and a line number starting at one. Use `additionalLocations` for the
 count of further examples you left out.
 
@@ -200,8 +224,8 @@ Propagate cancellation so a stopped read cannot look like a missing file or an e
   an error with the code `ENOSOURCE` when there is nothing to read; anything else is `EREAD`. An
   answer of the wrong shape is `ECONFIG`.
 * A failing **`contribute()`** is reported beside the answer, and exits 1. Its error may carry a
-  `code` of its own, in capitals and starting with `E`. Without one it is `EEXTENSION`. When its
-  `lintTasks()` fails, validation is incomplete rather than passed.
+  `code` of its own, in capitals and starting with `E`. Without one it is `EEXTENSION`.
+* If **`lintTasks()`** throws, times out or returns an invalid report, validation is incomplete.
 
 ## Checking an extension
 

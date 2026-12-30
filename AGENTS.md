@@ -59,9 +59,10 @@ using Diarie. In this checkout, use `node cli.js` to run the local source.
 * `lib/project.js` resolves which project and extensions to read, and composes them. The Markdown
   provider reads checkboxes and follows links to local nested roadmaps. There
   is one kind of extension, loaded in `lib/extensions.js`: `readSnapshot()`
-  states tasks, `contribute()` adds information, and one may have both.
-  Snapshots state, contributions relate, core computes: nothing
-  `contribute()` returns may change readiness.
+  states tasks, `contribute()` adds information and `lintTasks()` checks project rules.
+  An extension can provide any combination. Pass the frozen projection of
+  the selected sources to both contributions and rules. Only snapshots can
+  affect readiness. Run rules during validation and contributions during reads.
 * `lib/extensions-packages.js` is the only place that turns a name into a
   package. A project's config may only load code from the project when Diarie is installed in
   it; a name in a flag is consent. Check names there before `plugin-importer` sees them, and give no

@@ -49,7 +49,10 @@ const example = {
 export default example;
 ```
 
-To read tasks from somewhere, add a `readSnapshot()` method. An extension can have either or both.
+To read tasks from somewhere, add a `readSnapshot()` method. To check a
+project rule during validation, use `lintTasks()`. You can use any combination
+of these methods. A rule can check the selected tasks and checklist items
+without reading any files itself.
 
 Install it in a project and run `diarie ready --extension example`. Then hold it to the
 contract in its own tests.

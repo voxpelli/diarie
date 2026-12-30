@@ -117,11 +117,13 @@ first open item, or the first checked item if none are open. Check coverage befo
 drawing conclusions. A section can still have work in prose or in a missing file.
 Use `diarie how` to see which parts of your roadmaps the checklist leaves out.
 
-An extension states tasks, adds information about them, or both. Tasks come as versioned
-snapshots of declarations, observations and relations, with diagnostics and structured coverage.
-Information never changes what is ready. `validate` checks the tasks, and asks each extension
-with a `lintTasks()` hook for what else it finds, without collecting its information.
-Library callers can use `lintProject()` for the combined report.
+An extension can state tasks, add information or check a project rule.
+Tasks come as versioned snapshots of declarations, observations and
+relations, with diagnostics and coverage. Only snapshots affect readiness.
+`validate` and `lintProject()` run `lintTasks()` on a frozen copy of the
+selected tasks, checklists and facts. A project can add a rule on its
+own, for example to compare the archive links in two release checks.
+Run validation separately even if `ready --strict` succeeds.
 
 See [diarie.dev/extensions.html](https://diarie.dev/extensions.html) for a guide, and the
 [extension contract](lib/extensions/CONTRACT.md) for the
@@ -264,7 +266,7 @@ Each extension is a name, or an object of your own that
 implements the public `ExtensionPlugin` contract from `diarie/extensions`. Write `[extension, settings]`
 to give it settings. It can name others in `dependencies`, and is then asked after them.
 `contributions` has what each extension added, such as `messages` to display and `reminders` with a
-file and line. An extension with both hooks can use its own snapshot in `contribute()`,
+file and line. A source can use its own snapshot in `contribute()`,
 so a single read can supply both tasks and reminders. The CLI handles formatting and exit codes.
 With a checklist, `computeStats(project).sections` gives the same rows as
 `diarie stats --sections --json`, with `source`, `headings`, `open` and `checked`.

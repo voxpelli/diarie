@@ -286,7 +286,7 @@ type FrozenSnapshot = Frozen<Omit<Snapshot, 'metadata'>> & {
   readonly metadata?: Readonly<SnapshotMetadata> | undefined
 };
 
-/** With a frozen copy of what the extensions stated. */
+/** A frozen copy of the input to contribute() or lintTasks() for this read. */
 export interface ContributorContext<Settings = undefined> extends ExtensionContext<Settings> {
   /** This extension's own snapshot from the same project read, when it states tasks too. */
   snapshot?: FrozenSnapshot | undefined
@@ -306,6 +306,8 @@ export interface LintResult {
 }
 
 interface ExtensionMethods<Settings> {
+  /** Checks the combined project during validation, without running contributions. */
+  lintTasks (context: ContributorContext<Settings>): LintResult | Promise<LintResult>
   /** States tasks, checklist items and how they relate. Only this decides what is ready. */
   readSnapshot (context: ExtensionContext<Settings>): Promise<Snapshot>
   /** Adds what it knows about the work, beside the answer. */
@@ -320,12 +322,14 @@ interface ExtensionBase<Settings> extends PluginDefinition, ExtensionAbout, Part
   how? (context: ExtensionContext<Settings>): HowDescription | Promise<HowDescription>
   /** The same facts as `readSnapshot()`, with the diagnostics that only `validate` shows. */
   lintSnapshot? (context: ExtensionContext<Settings>): Promise<Snapshot>
-  lintTasks? (context: ExtensionContext<Settings>): LintResult | Promise<LintResult>
 }
 
-/** Has `readSnapshot()`, `contribute()` or both. Diarie uses all that it has. */
-export type ExtensionPlugin<Settings = undefined> = ExtensionBase<Settings> &
-  (Pick<ExtensionMethods<Settings>, 'readSnapshot'> | Pick<ExtensionMethods<Settings>, 'contribute'>);
+/** One or more hooks. A validation rule can rely entirely on other sources. */
+export type ExtensionPlugin<Settings = undefined> = ExtensionBase<Settings> & (
+  Pick<ExtensionMethods<Settings>, 'readSnapshot'> |
+  Pick<ExtensionMethods<Settings>, 'contribute'> |
+  Pick<ExtensionMethods<Settings>, 'lintTasks'>
+);
 
 export type ParsedSnapshot = Snapshot;
 
