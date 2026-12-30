@@ -243,3 +243,31 @@ test('validate can flag the label before the last child stops blocking its paren
   assert.deepEqual(fixed.warnings, []);
   assert.deepEqual(computeReady(await loadProject(options)).needsAttention.map(row => row.id), ['main/P']);
 });
+
+test('coverage counts matching files and distinguishes an ignored entry from an empty task list', async t => {
+  const root = mkdtempSync(join(tmpdir(), 'diarie-unmatched-'));
+  t.after(() => rmSync(root, { force: true, recursive: true }));
+  const dir = join(root, TRACKER_DIRS[0], 'tasks');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, '.draft.yml'), yaml);
+  const empty = await loadProject({ root });
+  assert.match(empty.coverage[0]?.claim ?? '', /0 matching files/);
+  assert.deepEqual(empty.diagnostics, []);
+
+  writeFileSync(join(dir, 'task-main.yml'), yaml);
+  const skipped = await loadProject({ root });
+  assert.match(skipped.coverage[0]?.claim ?? '', /0 matching files.*1 .*skipped/);
+  assert.equal(skipped.diagnostics.length, 1);
+  assert.equal(skipped.diagnostics[0]?.effect, 'omitted');
+  assert.match(skipped.warnings[0] ?? '', /task-main\.yml/);
+  const standalone = await loadTasksWithWarnings(root);
+  const report = await lintProject({ root });
+  assert.deepEqual(report.warnings, standalone.warnings);
+  assert.equal(report.warnings.length, 1);
+
+  writeFileSync(join(dir, 'tasks-backlog.yaml'), 'tasks: []\n');
+  const present = await loadProject({ root });
+  assert.match(present.coverage[0]?.claim ?? '', /1 matching file, 1 other entry skipped/);
+  assert.deepEqual(present.tasks, []);
+  assert.equal(present.warnings.length, 1);
+});

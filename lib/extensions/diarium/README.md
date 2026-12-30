@@ -29,6 +29,11 @@ For example, refer to task `build` in `tasks-v1.2.yaml` as `v1.2/build`.
 Keep the spelling and case when linking across files. The library function
 `slugOf(basename)` returns the group name or an empty string for other files.
 
+Coverage counts matching task files. A complete read of zero matching
+files can still skip a misspelling such as `task-main.yml`. Check the
+warning for its name. `validate` reports the skip and checks the files
+it recognises. `ready --strict` exits 2 because the list may be missing work.
+
 Use `init` or `migrate` to create the YAML store, or edit the store directly.
 Both commands create `.yml` files. For a new slug, start with a lowercase ASCII
 letter or a digit and use only those characters and hyphens, as in `12-days`.
