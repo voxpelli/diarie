@@ -177,6 +177,17 @@ test('a dangling store link stops discovery unless only the roadmap is selected'
   }
 });
 
+test('a required store is resolved before validating the ready filter', t => {
+  const root = join(project(t), 'docs');
+  writeFileSync(join(root, 'ROADMAP.md'), '- [ ] Local\n');
+  for (const args of [['--only', 'diarium'], ['--extension', 'diarium'], ['plan.md', '--extension', 'diarium']]) {
+    const result = ready(root, '--root', root, ...args, '--filter', 'bogus');
+    assert.equal(result.status, 1);
+    assert.equal(result.code, 'ENOSTORE', args.join(' '));
+  }
+  assert.equal(ready(root, '--root', root, '--filter', 'bogus').code, 'EUSAGE');
+});
+
 test('a retired store does not block a selected roadmap', async t => {
   const root = join(project(t), 'docs');
   mkdirSync(join(root, LEGACY_TRACKER_DIRS[0]));
