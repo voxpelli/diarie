@@ -192,6 +192,32 @@ Keep both commands specific to Diarium. A roadmap already works on its own.
 Moving an item into the graph should be a choice a writer makes when they
 need an explicit relationship or state.
 
+### Would one long task read better in its own file?
+
+The [format decision][form] has twelve acceptance criteria. They account
+for 90% of its prose by UTF-8 byte count, and criteria account for 67%
+across the 83 tasks. Moving descriptions alone leaves most prose in YAML.
+
+We tried a separate document with today’s reader. Moving all twelve checks
+into it left one pointer in the task. Removing the document still gave
+clean validation and the same 40 ready tasks. Keep the checks in the row
+when a reviewer needs them. A link in a description is for people.
+
+In a disposable reader, moving one task to Markdown with YAML frontmatter
+kept both its dependencies and the tasks waiting for it, provided its
+group name stayed the same. Renaming that group broke both ends. Splitting
+all tasks preserved the 40 ready and 6 blocked IDs but moved 38 ready
+items within their priority groups. Filename order replaced row order.
+
+Including 16 decision records, the original plan took 17 file reads and
+the split plan took 99. Reading, validating and computing readiness took
+9–11 ms and 25–35 ms respectively. These are ranges of three run medians
+on warm local storage with sequential reads. Readiness alone stayed below
+0.06 ms. The format decision remains open. Ask a reviewer to find all
+twelve checks and trace both dependencies after moving the task.
+
+[form]: https://github.com/voxpelli/diarie/blob/36d5abce74ae5eafc5903f4303d0bdd6dec81942/.diarium/tasks/tasks-backlog.yml#L1958-L1988
+
 ## Working today
 
 * [x] Preserve source coverage, warnings and reasons for a strict refusal

@@ -1988,7 +1988,7 @@ tasks:
     updated: '2026-08-05'
   - id: diarie-fsp
     title: 'SPIKE: cost out letting the loader read RECORDS — the one number diarie-frm lacks'
-    status: pending
+    status: completed
     type: task
     priority: high
     labels:
@@ -2004,7 +2004,28 @@ tasks:
       measurement that motivates diarie-frm is about PROSE, and the thing that makes decoupling
       expensive is the LOADER, which no measurement has touched. Ready now and deliberately not
       blocked on diarie-frm — it is an input to that decision, not an output of it.
-    updated: '2026-08-05'
+
+      Measured 2026-12-30 on 36d5abc. See ROADMAP.md under “Would one long task
+      read better in its own file?”. A disposable reader fed parseFrontmatter()
+      and the Markdown body into the existing row loader. It read one directory
+      as the group name and kept one file per task there. This reused the field
+      checks and graph walk. Production discovery, malformed files, migration
+      and a policy for order and identity still need decisions.
+
+      Moving diarie-frm to tasks/backlog/diarie-frm.md kept backlog/diarie-frm.
+      Copying it caused a duplicate. Moving it to group new broke the reference
+      from diarie-fmg and the one to diarie-fsp. Qualifying both repaired them.
+      In a synthetic graph, a pending decision blocked publication and a completed
+      one released it. Misclassifying it as a task offered the decision itself as
+      work. Keep decision files outside the graph until their status has a defined
+      meaning for dependencies.
+
+      Three runs on Linux, Node 24.22.3, six warmups then 36 rotating rounds each.
+      Median read and parse time for 83 rows was 4.5–5.3 ms, one task moved out
+      4.7–5.9 ms, all split 20.1–28.5 ms. The ready walk itself took under 0.06 ms
+      at the median in each run. Try one long task with a reviewer before changing
+      the format. No loader change shipped.
+    updated: '2026-12-30'
   - id: diarie-fmg
     title: 'Realize whatever diarie-frm decides — a one-way store migration that must refuse rather than lose'
     status: pending

@@ -58,6 +58,10 @@ directory. A decision can say `pending` long after someone settled it.
 A field such as `superseded_by` is extra metadata. Diarie cannot follow it
 or detect a missing successor or a cycle there.
 
+A link in a task’s description or acceptance criteria is ordinary prose.
+Validation can check a document’s frontmatter when the file exists. It
+does not follow the link or detect that the document has gone missing.
+
 ## Task fields
 
 Each task row needs `id`, `title`, `status` and `type`. Optional keys are
