@@ -83,6 +83,8 @@ A snapshot carries at least one coverage entry. An extension that cannot tell sa
 
 `ready` and `stats` repeat error diagnostics, and warnings with an `effect`: `changed` when input
 was altered, `omitted` when it was left out. Other warnings and all notices belong to `validate`.
+Notices from both snapshots and `lintTasks()` appear on stdout and in the
+JSON report’s `notices` array when present. A notice cannot fail validation.
 
 When the diagnostic points to a specific character, its `at` may be a
 `SourceExcerpt`. For example, `{ file: 'plan.csv', line: 2, column: 3, text: '😃?' }`

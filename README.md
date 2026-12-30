@@ -372,7 +372,13 @@ So:
 | **1** | Input or operational failure. A machine-readable `code` says how: `ENOSTORE`, `EUSAGE`, `EEXIST`, `ETWOSTORES`, `ELEGACY`, `ELOSSY`, `EPLUGINSTORE`, `ECONFIG`, `EUNTRUSTED`, `ENOSOURCE`, `EREAD`, `EWRITE`, or `EINTERNAL`. |
 | **2** | It ran, and the answer is **no**: the store is unsound (`validate` found errors, or `ready --strict` on a store with dropped rows or dropped files).                                                   |
 
-With `--json`, an error is a JSON object on **stdout**, not a message on stderr:
+Read the answer on stdout even on exit 2. In text mode, each reader prints
+its diagnostics with the answer. In JSON mode, `ready`, `stats` and `reconcile`
+also repeat warnings and errors on stderr so a filter such as `jq .ready`
+can’t hide them from the terminal. `validate` includes informational
+`notices` when present. Notices alone leave the check green.
+
+With `--json`, an operational error is a JSON object on **stdout**.
 
 ```console
 $ diarie ready --json --root /tmp/not-a-project

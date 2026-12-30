@@ -45,11 +45,11 @@ function store (t, files) {
 /**
  * @param {string} root
  * @param {string[]} args
- * @returns {{status:number|null,stdout:string}}
+ * @returns {{status:number|null,stdout:string,stderr:string}}
  */
 function run (root, ...args) {
-  const { status, stdout } = spawnSync(process.execPath, [cli, ...args, '--root', root], { encoding: 'utf8' });
-  return { status, stdout };
+  const { status, stderr, stdout } = spawnSync(process.execPath, [cli, ...args, '--root', root], { encoding: 'utf8' });
+  return { status, stdout, stderr };
 }
 
 test('a task whose parent does not exist needs attention and is never ready', t => {
@@ -355,10 +355,17 @@ test('a missing diarie-liggare names the package to install', t => {
   }
 });
 
-test('text output says on stdout what is wrong with the store', t => {
+test('text reports problems once and JSON repeats only its own diagnostics on stderr', t => {
   const rejected = store(t, { 'tasks/tasks-a.yml': 'tasks:\n  - {id: T-1, title: 42, status: pending, type: task}\n' });
-  for (const args of [['ready'], ['ready', '--blocked'], ['ready', '--filter', 'pending'], ['stats'], ['stats', '--stale']]) {
-    assert.match(run(rejected, ...args).stdout, /Warnings:\n {2}~ .*title/, args.join(' '));
+  for (const args of [['ready'], ['ready', '--blocked'], ['ready', '--filter', 'pending'], ['stats'], ['stats', '--stale'], ['reconcile']]) {
+    const { stderr, stdout } = run(rejected, ...args);
+    assert.match(stdout, /Warnings:\n {2}~ .*title/, args.join(' '));
+    assert.equal(stderr, '', args.join(' '));
+    const json = run(rejected, ...args, '--json');
+    const { errors, warnings } = JSON.parse(json.stdout);
+    assert.match(json.stderr, /title/);
+    const expected = [...new Set([...warnings, ...errors])].map(message => `diarie: ${message}`);
+    assert.deepEqual(json.stderr.trimEnd().split('\n'), expected, args.join(' '));
   }
 
   const dangling = store(t, {

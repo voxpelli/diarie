@@ -29,6 +29,7 @@ import {
 import { VALID_ERROR_CODES } from 'diarie/schema';
 
 import * as commands from '../lib/commands.js';
+import { plainText } from '../lib/utils/plain-text.js';
 
 /** @import { TestContext } from 'node:test' */
 
@@ -190,6 +191,15 @@ function run (command, args, tasksRoot, { cwd = PKG, extraEnv = {} } = {}) {
   });
   const out = r.stdout ?? '';
   const err = r.stderr ?? '';
+  // Check the two streams independently on every answer in this suite.
+  // Exit 1 is the error boundary and can include a stack. On 0 or 2 the
+  // only stderr allowed is a copy of diagnostics in the JSON we received.
+  if (err && (r.status === 0 || r.status === 2)) {
+    assert.ok([...command, ...args].some(arg => arg === '--json' || arg === '-j'), err);
+    const { errors = [], warnings = [] } = JSON.parse(out);
+    const copies = new Set([...warnings, ...errors].map(message => plainText(`diarie: ${message}`)));
+    for (const line of err.replace(/\n$/, '').split('\n')) assert.ok(copies.has(line), `Missing from stdout: ${line}`);
+  }
   return { code: r.status ?? 1, out, err, both: out + err };
 }
 
@@ -407,6 +417,7 @@ describe('containers: an epic is not workable (vp-beads-epc) — THROUGH loadTas
       '  - id: C\n    title: its open child\n    status: in_progress\n    type: task\n    parent: E\n');
     const j = JSON.parse(run(READY, ['--json'], dir).out);
     assert.equal(typeof j.hint, 'string');
+    assert.match(run(READY, [], dir).out, /All pending tasks are blocked/);
   });
 
   it('a REAL dep-block with 0 ready still warns (the filter must not suppress this)', (t) => {

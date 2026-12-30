@@ -92,6 +92,11 @@ A missing or unreadable source must be distinguishable from an empty one.
 Report dropped input and explain how it affects the result. Put information
 that callers must act on in stdout and reflect it in the exit status.
 
+For a result on exit 0 or 2, put every diagnostic in the answer. Use
+`jsonReport()` to repeat warnings and errors from that answer on stderr.
+Plain text should say them once on stdout. Keep operational failures at
+the command boundary.
+
 Print text from a project, an extension or an error through `plainText()` in
 `lib/utils/plain-text.js`. It always gives one line, so clean each value or line before
 joining them. `plainLines()` is only for error bodies, stacks and the `migrate` report.

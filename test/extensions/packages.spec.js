@@ -212,3 +212,33 @@ test('how distinguishes missing guidance from a failed hook and preserves other 
   assert.equal(extensions[2].code, 'EOFFLINE');
   assert.match(extensions[2].error, /Cannot read help/);
 });
+
+test('validate keeps notices from both hooks in the answer, even when validation passes', t => {
+  const root = project(t);
+  install(root, 'diarie-notes', {
+    body: `export default {
+      name: 'notes',
+      readSnapshot () {
+        return {
+          protocol: 1, provider: 'notes', scope: 'notes', facts: [],
+          coverage: [{ scope: 'notes', claim: 'All notes', state: 'complete' }],
+          diagnostics: [{ severity: 'notice', code: 'OLD', message: 'Keep the earlier result' }],
+        };
+      },
+      lintTasks () {
+        return { errors: [], warnings: [], notices: ['Check the\\ncommit'], fileCount: 0 };
+      },
+    };`,
+  });
+  const args = [cli, 'validate', '--root', root, '--extension', 'notes'];
+  const json = spawnSync(process.execPath, [...args, '--json'], { encoding: 'utf8' });
+  assert.equal(json.status, 0, json.stdout);
+  const result = JSON.parse(json.stdout);
+  assert.equal(result.clean, true);
+  assert.deepEqual(result.notices, ['Keep the earlier result', 'Check the\ncommit']);
+  const text = spawnSync(process.execPath, args, { encoding: 'utf8' });
+  assert.equal(text.status, 0, text.stderr);
+  assert.match(text.stdout, /Keep the earlier result/);
+  assert.match(text.stdout, /Check the commit/);
+  assert.match(text.stdout, /Task validation passed/);
+});
