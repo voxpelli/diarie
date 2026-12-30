@@ -147,22 +147,23 @@ export type RelationFact =
 
 export type Fact = DeclarationFact | ObservationFact | RelationFact;
 
-export interface CompleteCoverage {
+interface CoverageScope {
   scope: string
   claim: string
+  /** Explain the boundary of this count in plain output, even on a complete read. */
+  note?: string | undefined
+}
+
+export interface CompleteCoverage extends CoverageScope {
   state: 'complete'
 }
 
-export interface PartialCoverage {
-  scope: string
-  claim: string
+export interface PartialCoverage extends CoverageScope {
   state: 'partial'
   reason: string
 }
 
-export interface UnknownCoverage {
-  scope: string
-  claim: string
+export interface UnknownCoverage extends CoverageScope {
   state: 'unknown'
   reason: string
 }

@@ -65,7 +65,7 @@ test('no value can add a line to an answer', t => {
     how: () => ({ covers: [x], limitations: [{ description: x, locations: [{ file: x, line: 1 }] }], files: [x] }),
     contribute: async () => ({
       messages: [x], reminders: [{ id: 1, title: x, term: x, condition: x, source: { file: x, line: 1 } }],
-      coverage: [{ scope: x, claim: x, state: 'partial', reason: x }],
+      coverage: [{ scope: x, claim: x, state: 'partial', reason: x, note: x }],
       observations: [{ kind: 'observation', role: 'evidence', nativeId: 'n', about: { namespace: 'a', id: 'T-1' },
         payload: { claim: 'completes', title: x }, at: { file: x } }],
     }),

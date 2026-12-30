@@ -84,6 +84,13 @@ Every snapshot has at least one coverage entry. Its `scope` names where
 the extension looked, `claim` says what it set out to read there and
 `state` says how much it could read. Both `partial` and `unknown` require a reason.
 
+Use an optional `note` when the count needs context even after a complete read.
+For example, six checked boxes might sit beside 24 planned entries in a
+table. The CLI shows the note alongside results and preserves it in JSON
+coverage. Keep the note short and self-contained. It has no effect on
+`--strict`. If a selected file was unreadable, report partial coverage and
+the reason even when a note is present.
+
 For example, a read of [named files only](roadmap/README.md#limit-the-read-to-named-files)
 can be `complete` even with a broken link. If the read includes linked
 roadmaps, that broken roadmap link makes it `partial`. Use `unknown` when

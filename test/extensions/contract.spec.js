@@ -127,6 +127,19 @@ test('the protocol subpath validates and preserves discriminated snapshots', () 
   assert.throws(() => Reflect.apply(assertNever, undefined, [{ kind: 'future' }]), /Unhandled discriminant/);
 });
 
+test('a coverage note explains a count without replacing the reason for an incomplete read', () => {
+  const part = { scope: 'fixtures', claim: 'only top-level entries', note: 'One archived entry' };
+  const coverage = [
+    { ...part, state: 'complete' },
+    { ...part, state: 'partial', reason: 'One file missing' },
+    { ...part, state: 'unknown', reason: 'No total available' },
+  ];
+  assert.deepEqual(parseSnapshot({ ...validSnapshotInput, coverage }).coverage, coverage);
+  for (const invalid of [{ state: 'complete', note: 12 }, { state: 'complete', note: '' }, { state: 'partial' }, { state: 'unknown' }]) {
+    assert.equal(isSnapshot({ ...validSnapshotInput, coverage: [{ ...part, ...invalid }] }), false);
+  }
+});
+
 test('provider metadata is copied as JSON data', () => {
   const values = ['a'];
   const snapshot = parseSnapshot({ ...validSnapshotInput, metadata: { details: { values } } });
