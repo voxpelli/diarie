@@ -186,6 +186,13 @@ links validation work to issues. md-wiki-vec uses milestone headings with
 status markers and issue-linked prose, plus checkboxes for specific handoffs.
 These examples support keeping open candidates distinct from verified readiness.
 
+We checked plans from 21 other projects found through Grep.app. At the pinned
+revisions, 17 paths still existed and one had moved. For those 18 reads,
+Diarie and Pandoc agreed on 630 list checkboxes, 329 open. That agreement
+leaves out [work expressed with other markers](./lib/extensions/roadmap/ROADMAP.md#what-has-shipped).
+When a project uses [other filenames](./lib/extensions/roadmap/ROADMAP.md#other-filenames),
+try the actual file before starting another plan.
+
 [pi]: https://github.com/voxpelli/pi-extensions/blob/30e7e6b2a1fac3991636b8b4e3a3a2435c5e288f/ROADMAP.md
 
 [scratchpad]: https://github.com/voxpelli/pi-extensions/blob/30e7e6b2a1fac3991636b8b4e3a3a2435c5e288f/extensions/pi-scratchpad/ROADMAP.md

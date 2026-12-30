@@ -19,6 +19,18 @@ If the hint mainly turns up unrelated reading, drop the heuristic.
 [table]: https://github.com/voxpelli/pi-extensions/blob/30e7e6b2a1fac3991636b8b4e3a3a2435c5e288f/ROADMAP.md#L14
 [extra]: https://github.com/voxpelli/pi-extensions/blob/30e7e6b2a1fac3991636b8b4e3a3a2435c5e288f/extensions/pi-extension-creator/MAINTENANCE.md#L97-L101
 
+### Other filenames
+
+[GRDB.swift][grdb] has 78 open boxes in `TODO.md`. [ChatTTS][chat] has
+three in its README, only two of them under Roadmap. [Taro UI][taro] has
+a root roadmap at version 3 and a `PLANS.md` still tracking version 2.
+Name the document and check the heading. Loading every plausible name
+would mix today's work with old plans and templates.
+
+[grdb]: https://github.com/groue/GRDB.swift/blob/ba709ef3c4976c5bde0eea7e997d6a7e31ac1c8d/TODO.md
+[chat]: https://github.com/2noise/ChatTTS/blob/77b89ee281cd479f5b1a787ada330dc975ca1f2a/README.md#L29-L53
+[taro]: https://github.com/jd-opensource/taro-ui/blob/d0653307e44015ebf6de382f0a31dab4c9756e15/PLANS.md#L40-L46
+
 ## Authored IDs and state
 
 * [x] Compare an HTML comment and a visible code span on a copy of a project plan.
@@ -28,16 +40,33 @@ If the hint mainly turns up unrelated reading, drop the heuristic.
   reference between files and cannot use a descriptive link. Ask them to
   quote the marker in a real checkbox and to resolve a copied definition.
   Test a package-only selection before treating an absent target as an error.
-* [ ] Try explicit pending, in-progress, and deferred states on unchecked boxes.
-  Keep checked boxes as the completion signal. Settle how failed and cancelled
-  work should render before adopting those states. Report contradictions between
-  checkbox and explicit state.
+* [ ] Can a reader of [Elsa’s capability list][elsa] tell what shipped,
+  what remains and which items anyone is actively working on? Compare
+  the cited legend with a project-supplied interpretation before adding
+  lifecycle syntax. Check how a move between projects changes the meaning.
 * [ ] Keep assignment distinct from claiming. An assignee can own pending work.
   An active claim carries lifecycle state and can have a claimant and timestamp.
 
 ```md
 - [ ] Rotate signing keys <!-- diarie id=release/rotate-keys state=pending assignee=daisy -->
 ```
+
+### What has shipped?
+
+[Elsa][elsa] has 23 open boxes and another 23 entries marked `[~]`.
+The first of those describes a released editor with documentation and
+browser validation still to do. In [Stisla][stisla] the same mark means
+in progress. In [TornadoVM][cu] it also appears in a table. Six checked
+list items sit alongside 24 table rows marked `[ ]` for planned work.
+
+`how` cites the legend and the rows, leaving the decision to the reader.
+Keep the mark as written if a future extension offers a project-specific
+reading. A released feature with unfinished documentation says nothing
+about who is doing the work today.
+
+[elsa]: https://github.com/elsa-workflows/elsa-core/blob/5061966b124117641086b7a1a871bc6d21ab9508/ROADMAP.md#L18-L31
+[stisla]: https://github.com/stisla/stisla/blob/1b2d21233eb04fd4da745abefd510ab012f49f5f/ROADMAP.md#L25
+[cu]: https://github.com/beehive-lab/TornadoVM/blob/2eee6c2620479e7c1218cb1cc590042539a5ec25/tornado-native-libs/tornado-cudnn/ROADMAP.md#L7-L139
 
 ### What is parked?
 

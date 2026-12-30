@@ -58,6 +58,14 @@ available as `headings` on each JSON item. Headings provide context and do not
 assign status or dependencies. A heading inside a list item, blockquote or
 footnote applies only within that item, quote or footnote.
 
+Only Markdown list checkboxes count. For example, a table can have
+24 cells marked `[ ]` and every list item can still be checked.
+When Diarie sees markers outside the count, the coverage description
+says which ones. Run `diarie how` with the same files to see examples.
+It points to list items such as `- [~] Package the release`, marked
+table cells, and prose that uses several markers in code spans.
+Read the local legend before deciding what those marks mean.
+
 Checklists in quotes and footnotes count too. Diarie shows `[quoted]` or
 `[footnote]` beside those items and keeps the marker in `annotation` in JSON.
 For example, the following plan has two checked boxes. Only one records
