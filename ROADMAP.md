@@ -29,9 +29,6 @@ the files already there, before installing an extension or creating a task store
   found no open issues here. Try a maintainer’s triaged list with a real blocker
   and a reopened issue. Keep both adapters experimental until their output
   distinguishes actionable work from an unblocked inbox.
-* [ ] Try a related note from md-wiki-vec on an item whose heading omits a
-  release condition. Keep the integration only if the cited note changes a
-  reviewer’s understanding. It must leave the ready set alone.
 
 ### When do ordinary files need more structure?
 
@@ -171,6 +168,9 @@ need an explicit relationship or state.
 
 ## Working today
 
+* [x] [Compare search with a direct link](./lib/extensions/EXPERIMENTS.md#related-notes)
+  for a release condition outside the checklist. The link won. Leave the
+  md-wiki-vec adapter out until a reader needs an unlinked note.
 * [x] Prototype one agent skill that uses `how` for project details. Exercise the
   read, edit and verify steps in a plain and a mixed project.
 * [x] [Compare both bootstrap paths](#starting-with-a-checklist-or-a-graph)

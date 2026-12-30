@@ -33,6 +33,25 @@ against JavaScript and Rust scanners. Fixtures should cover Unicode and CRLF spa
 condition evidence, metadata absence, duplicate native IDs, and source diagnostics while
 keeping scanner records distinct from Diarie facts.
 
+## Related notes
+
+In [md-wiki-vec](https://github.com/voxpelli/md-wiki-vec/blob/8119a4ef889afbb23037f4559e23bb92121dbd4b/ROADMAP.md#L1427-L1430)
+the open Mac check says what to run. The [release guide](https://github.com/voxpelli/md-wiki-vec/blob/8119a4ef889afbb23037f4559e23bb92121dbd4b/docs/NPM-RELEASE.md#L8-L26)
+also asks for a Linux check, a record of the commit, platform and results,
+and a separate consumer rehearsal. How would a reader find that guide?
+
+We tried a contributor using the project's [BM25 scorer](https://github.com/voxpelli/md-wiki-vec/blob/8119a4ef889afbb23037f4559e23bb92121dbd4b/src/bm25.js)
+with the checkbox title as the query. Among the 85 tracked Markdown files
+under `docs/`, the guide ranked 24th. Adding the full heading path moved it
+to 18th. Splitting at Markdown headings outside fences gave 1,181 sections.
+“Rehearse without publishing” ranked 11th and 13th respectively. The top
+three hits in each search missed it. All 38 open candidates stayed identical.
+
+[Line 12 of the roadmap](https://github.com/voxpelli/md-wiki-vec/blob/8119a4ef889afbb23037f4559e23bb92121dbd4b/ROADMAP.md#L11-L14)
+links straight to the guide. Follow that link. This trial used lexical
+search alone. It says nothing about hybrid retrieval. Revisit an adapter
+when a reader misses a necessary note that the roadmap does not link to.
+
 ## Evidence from Git
 
 [`diarie-git`](../../packages/diarie-git/README.md) finds commits that say they complete a task
