@@ -1790,6 +1790,23 @@ describe('the write itself', () => {
     assert.match(success.stdout, /decisions\/keep\.md/);
   });
 
+  it('migrate reports an unreadable tasks directory both before and after --force', t => {
+    const dir = tmpDir(t);
+    const store = join(dir, 'diarium');
+    mkdirSync(store);
+    const tasks = join(store, 'tasks');
+    writeFileSync(tasks, 'keep');
+    for (const flags of [[], ['--force']]) {
+      const result = runDiarie(['migrate', EXPORT, '--root', dir, '--json', ...flags], dir);
+      assert.equal(result.code, 1);
+      const refusal = JSON.parse(result.stdout);
+      assert.equal(refusal.code, 'EREAD');
+      assert.match(refusal.error, /tasks/);
+      assert.deepEqual(readdirSync(store), ['tasks']);
+      assert.equal(readFileSync(tasks, 'utf8'), 'keep');
+    }
+  });
+
   it('--force refuses beside a .yaml twin, which would double every issue', (t) => {
     const dir = tmpDir(t);
     const twin = join(dir, 'diarium', 'tasks', 'tasks-backlog.yaml');
