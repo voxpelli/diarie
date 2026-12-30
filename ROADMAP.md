@@ -9,6 +9,12 @@ Move the package plan out of reach, then bring it back. A missing file and
 a completed review can give the same number of open items. What would let
 you tell them apart? What would you still need to read before tagging?
 
+Then [give the project its own rule](./examples/archive-check/README.md).
+In our trial, the root plan named one build twice while the selected plans
+named two different builds. A second read from the root passed the wrong
+release. Checking the items already read pointed to both lines in the
+selected plans. Comparing links still leaves the test results to the reviewers.
+
 ## Now — can a new reader explain the choice?
 
 * [ ] Give a fresh reader the [example skill](./skills/diarie/SKILL.md) and

@@ -1,0 +1,19 @@
+{
+  "name": "diarie-archive-check",
+  "version": "0.0.0",
+  "description": "Check the two build links in the Diarie release exercise.",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./index-types.d.ts",
+      "default": "./index.js"
+    }
+  },
+  "peerDependencies": {
+    "diarie": ">=0.3.0"
+  },
+  "devDependencies": {
+    "diarie": "file:../.."
+  }
+}

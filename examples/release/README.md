@@ -57,3 +57,7 @@ its file in place, save this as `diarie.config.json` in your copy.
 Run the same commands again. The search succeeded for the selected file.
 Look at `searched.items` to see how many boxes that covers. Remove the
 config file and repeat. Which file would you send the Mac reviewer?
+
+For a second trial in the checkout, see `examples/archive-check/`. Put a
+link to each build directly in its checkbox and let the project check
+whether the two links agree.

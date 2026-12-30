@@ -13,8 +13,8 @@ The [GitHub mirror](https://github.com/voxpelli/diarie) runs the release workflo
 
 `diarie` is intentionally small — a _reader_ over existing Markdown roadmaps, YAML task graphs and
 installed extensions, with no Diarie-owned daemon or database, sync protocol or git hooks.
-Extensions return protocol-1 snapshots of declarations, observations, relations, diagnostics
-and coverage, and may add read-only context such as reminders. Markdown
+Sources return protocol-1 snapshots of declarations, observations, relations, diagnostics
+and coverage. Extensions can also add reminders or [check a project rule](./examples/archive-check/README.md). Markdown
 candidates never become YAML dependency facts, and loading an extension does not give Diarie ownership
 of it. See `lib/extensions/CONTRACT.md` before changing an extension. `diarie-liggare` is the
 external workspace conformance example.
