@@ -486,7 +486,7 @@ test('graph queries show whether they read an empty graph or only checkboxes', a
   for (const flags of [[], ['--only', 'roadmap']]) {
     const output = JSON.parse(run(root, 'stats', '--json', ...flags).stdout);
     assert.deepEqual(output.checklist, mixed.checklist);
-    assert.deepEqual(output.graph, flags.length ? undefined : JSON.parse(JSON.stringify(mixed.graph)));
+    assert.deepEqual(output.graph, flags.length ? undefined : structuredClone(mixed.graph));
     assert.equal(output.total, undefined);
   }
   assert.equal(computeReady(project).graphTaskCount, 0);
