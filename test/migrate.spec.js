@@ -35,6 +35,7 @@ import {
 import { isObject, isStringArray } from '@voxpelli/typed-utils';
 import { load } from 'js-yaml';
 
+import { standaloneCriteria } from '../lib/extensions/diarium/migrate/criteria.js';
 import { isPriority, isStatus, isTaskType } from '../lib/schema.js';
 import {
   CONSUMED_BD_FIELDS, parseBdExport, PRIORITY_MAP, projectRecords, STATUS_MAP, TYPE_MAP,
@@ -2114,6 +2115,45 @@ describe('migration preflight and source fidelity', () => {
     const example = ['> ~~~md', '> - sample', '> ~~~'];
     const exported = [...example, '', '## Acceptance Criteria', '- Ship'].join('\\n');
     assert.deepEqual(splitBody(exported), { description: example.join('\n'), acceptanceCriteria: ['Ship'] });
+  });
+
+  it('keeps literal escapes in physical quotes and lists when the closing line runs into the criteria', () => {
+    for (const lines of [
+      ['> ~~~js', '> console.log("\\n")', '> ~~~'],
+      ['> ````js', '> console.log("~~~\\n")', '> console.log("\\n~~~")', '> console.log("\\n~~~example")', '> ````'],
+      ['- ```js', '  console.log("\\n")', '  ```'],
+    ]) {
+      const description = lines.join('\n');
+      assert.deepEqual(splitBody(description + '\\n## Acceptance Criteria\\n- Ship'), {
+        description,
+        acceptanceCriteria: ['Ship'],
+      });
+      assert.deepEqual(standaloneCriteria(description + '\\n- Ship'), [...standaloneCriteria(description), 'Ship']);
+    }
+  });
+
+  it('restores a fully escaped nested fence after earlier list items', () => {
+    const items = ['- Check', '- Render', '  - Example', '    ```md', '    - literal', '    ```', '- Ship'];
+    const expected = ['Check', 'Render\n- Example\n  ```md\n  - literal\n  ```', 'Ship'];
+    assert.deepEqual(standaloneCriteria(items.join('\\n')), expected);
+    assert.deepEqual(splitBody(['## Acceptance Criteria', ...items].join('\\n')), {
+      description: '',
+      acceptanceCriteria: expected,
+    });
+  });
+
+  it('keeps adjacent escaped and physical examples separate in either order', () => {
+    const example = ['~~~md', '- old', '~~~'];
+    const escaped = example.join('\\n');
+    for (const physical of ['> ~~~js\n> console.log("\\n")\n> ~~~', '- ~~~js\n  console.log("\\n")\n  ~~~']) {
+      for (const blocks of [[escaped, physical], [physical, escaped]]) {
+        const body = blocks.join('\n') + '\\n## Acceptance Criteria\\n- Ship';
+        assert.deepEqual(splitBody(body), {
+          description: blocks.join('\n').replace(escaped, example.join('\n')),
+          acceptanceCriteria: ['Ship'],
+        });
+      }
+    }
   });
 
   it('retains literal escapes inside real code while decoding surrounding prose', () => {

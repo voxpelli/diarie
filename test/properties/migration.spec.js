@@ -103,13 +103,16 @@ test('only an exported, closed target can be dropped as resolved', async () => {
   ), propertyParameters());
 });
 
+const container = fc.constantFrom(['', ''], ['> ', '> '], ['> > ', '> > '], ['- ', '  '], ['1. ', '   '], ['- > ', '  > '], ['> - ', '>   ']);
+const boundary = fc.constantFrom('\n', '\r\n', '\\n');
+
 test('escaped fence boundaries preserve following examples and real criteria', async () => {
   await fc.assert(fc.property(
     fc.constantFrom('~~~', '~~~~', '```', '````'),
     fc.constantFrom('', 'Första 🐞', 'Header\n\nIntro'),
-    fc.constantFrom('\n', '\r\n', '\\n'),
+    boundary,
     fc.constantFrom('- literal', '## Acceptance Criteria', 'echo Åland'),
-    fc.constantFrom(['', ''], ['> ', '> '], ['> > ', '> > '], ['- ', '  '], ['1. ', '   '], ['- > ', '  > '], ['> - ', '>   ']),
+    container,
     (fence, prefix, separator, example, [start, rest]) => {
       const first = [start + fence + 'sh', rest + example, rest + fence];
       const second = '~~~js\nconsole.log("\\n")\n~~~';
@@ -119,6 +122,21 @@ test('escaped fence boundaries preserve following examples and real criteria', a
       const recovered = splitBody(escaped);
       assert.deepEqual(recovered, splitBody(original));
       assert.deepEqual(recovered.acceptanceCriteria, ['Send `\\n`']);
+    }
+  ), propertyParameters());
+});
+
+test('physical code keeps its literal escapes across mixed container boundaries', async () => {
+  await fc.assert(fc.property(
+    container, fc.constantFrom('~~~', '~~~~', '```', '````'), boundary, boundary, boundary,
+    ([start, rest], fence, before, close, after) => {
+      const code = [start + fence + 'js', rest + 'console.log("\\n")', rest + '- literal'].join('\n');
+      const end = rest + fence;
+      const mixed = 'Intro 🐞' + before + code + close + end + after + '## Acceptance Criteria\\n- Send `\\n`';
+      assert.deepEqual(splitBody(mixed), {
+        description: ['Intro 🐞', code, end].join('\n'),
+        acceptanceCriteria: ['Send `\\n`'],
+      });
     }
   ), propertyParameters());
 });
