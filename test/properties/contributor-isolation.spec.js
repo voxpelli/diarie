@@ -7,6 +7,7 @@ import { parseSnapshot } from 'diarie/extensions';
 import { checkExtension } from 'diarie/extensions/testing';
 import * as fc from 'fast-check';
 
+import { extensionKey } from '../../lib/extensions-packages.js';
 import { computeReady } from '../../lib/project-compute.js';
 import { propertyParameters } from './helpers/fast-check.js';
 
@@ -82,6 +83,35 @@ test('conformance and loading agree on dependency names regardless of order or s
         const problems = await checkExtension(invalid, { root });
         assert.match(problems.join(' '), /dependencies/);
         await assert.rejects(loadProject({ root, only: [invalid, helper, work] }), { code: 'ECONFIG', message: /dependencies/ });
+      }
+    }
+  ), propertyParameters());
+});
+
+test('changing package spelling preserves self-dependency errors and runs valid dependencies once in order', async () => {
+  const root = tmpdir();
+  await fc.assert(fc.asyncProperty(
+    fc.stringMatching(/^[a-z][a-z0-9~-]{0,8}$/), fc.boolean(), fc.boolean(), fc.boolean(),
+    async (suffix, scoped, full, reversed) => {
+      const short = scoped ? `@team-${suffix}` : `addon-${suffix}`;
+      const canonical = scoped ? `${short}/diarie` : `diarie-${short}`;
+      assert.equal(extensionKey(short), canonical);
+      assert.equal(extensionKey(canonical), canonical);
+      const name = full ? canonical : short;
+      const alias = full ? short : canonical;
+      const helper = { name, contribute: async () => ({}) };
+      const reader = { name: 'reader', dependencies: [alias], contribute: async () => ({}) };
+      const dependent = { name: 'dependent', dependencies: ['diarie-reader', name], contribute: async () => ({}) };
+      const order = reversed ? [helper, reader] : [reader, helper];
+      assert.deepEqual(await checkExtension(reader, { root }), []);
+      const project = await loadProject({ root, only: [work, dependent, ...order] });
+      assert.deepEqual(project.contributions.map(entry => entry.name), [name, 'reader', 'dependent']);
+      assert.deepEqual(reader.dependencies, [alias]);
+      for (const dependency of [name, alias]) {
+        const self = { ...helper, dependencies: reversed ? ['work', dependency] : [dependency, 'work'] };
+        const issues = await checkExtension(self, { root });
+        assert.match(issues.join(' '), /cannot depend on itself/);
+        await assert.rejects(loadProject({ root, only: [work, self] }), { code: 'ECONFIG', message: /cannot depend on itself/ });
       }
     }
   ), propertyParameters());

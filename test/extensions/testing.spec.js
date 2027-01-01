@@ -67,6 +67,44 @@ test('conformance and loading reject malformed dependencies before resolving the
   assert.equal(await problems({ dependencies: ['roadmap', '@scope', '@scope/other', 'diarie-work'] }), '');
 });
 
+test('a direct self-dependency fails before contributing, including through a package alias', async () => {
+  let calls = 0;
+  for (const [name, dependency] of /** @type {const} */ ([
+    ['foo', 'foo'], ['foo', 'diarie-foo'], ['diarie-foo', 'foo'],
+    ['@team', '@team/diarie'], ['@team/diarie', '@team'], ['@team/tool', '@team/tool'],
+    ['roadmap', 'roadmap'], ['diarium', 'diarium'], ['hello-world', 'hello-world'],
+  ])) {
+    const extension = {
+      name,
+      dependencies: [dependency],
+      async contribute () {
+        calls++;
+        return { messages: ['hit'] };
+      },
+    };
+    const issue = `dependencies: "${name}" cannot depend on itself as "${dependency}"`;
+    assert.deepEqual(await checkExtension(extension, { root }), [issue]);
+    await assert.rejects(loadProject({ root, only: [extension] }), { code: 'ECONFIG', message: /dependencies: .*cannot depend on itself/ });
+  }
+  assert.equal(calls, 0);
+});
+
+test('a package can depend on the built-in roadmap but cannot claim its name', async () => {
+  const companion = { name: 'diarie-roadmap', dependencies: ['roadmap'], contribute: async () => ({}) };
+  assert.deepEqual(await checkExtension(companion, { root }), []);
+  const project = await loadProject({ root, only: [companion] });
+  assert.equal(project.items.length, 2);
+  assert.deepEqual(project.contributions.map(entry => entry.name), ['diarie-roadmap']);
+
+  const dir = join(root, 'node_modules', 'diarie-roadmap');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'package.json'), '{"name":"diarie-roadmap","type":"module","exports":"./index.js"}');
+  writeFileSync(join(dir, 'index.js'), 'export default { name: "roadmap", contribute: async () => ({}) };');
+  await assert.rejects(loadProject({ root, only: ['roadmap', 'diarie-roadmap'] }), {
+    code: 'ECONFIG', message: /diarie-roadmap calls itself "roadmap"/,
+  });
+});
+
 test('the check names each way to break the contract', async () => {
   assert.equal(await problems({}), '');
   assert.match(await problems({ name: '../odd' }), /^name:/);

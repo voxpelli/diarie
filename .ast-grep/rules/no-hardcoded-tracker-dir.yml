@@ -32,7 +32,7 @@ ignores:
   - "lib/extensions/diarium/schema.js"
   # These files name the Diarium SOURCE selector or extension module path, not the physical
   # store name. Physical YAML paths remain guarded in the source implementation.
-  - "lib/extensions.js"
+  - "lib/extensions-packages.js"
   - "lib/project.js"
   - "lib/flags/store.js"
   - "lib/commands/init.js"
