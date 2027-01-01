@@ -64,6 +64,21 @@ and preserved every one of the 1,486 open boxes.
   edit. [Graph consistency](./lib/extensions/EXPERIMENTS.md#reconcile)
   may belong in validation even if Git evidence proves useful.
 
+### Can a reader tell what changed the answer?
+
+* [ ] Report each missing roadmap once in [plain text](./lib/commands/how.js).
+  Run `node cli.js how --coverage --root examples/release/package`. Keep the
+  partial coverage status, the reason and the link at `ROADMAP.md:8` visible.
+  Preserve the structured diagnostics in JSON.
+* [ ] Keep quotation and strikethrough context in [completion claims](./lib/evidence.js).
+  Give `reconcile` a checked item from an extension that sets `about`. Can a
+  reader distinguish a quoted or crossed-out result from a current one in
+  both text and JSON? Leave readiness unchanged.
+* [ ] Clarify which task a missing endpoint blocks in the [extension contract](./lib/extensions/CONTRACT.md#facts).
+  With an otherwise ready task A, compare `missing depends-on A` and
+  `missing contains A`. Both fail validation. Only the missing parent holds
+  A back.
+
 ### When do ordinary files need more structure?
 
 * [ ] Try the [hauling handoff](./lib/extensions/roadmap/ROADMAP.md#can-a-message-cross-a-partition)
