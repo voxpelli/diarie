@@ -233,6 +233,10 @@ adds the edit to make. The keys to use are in the `facts` it is given.
 
 ## Failures and time
 
+Throw an `Error` with a useful message. If Diarie cannot read the rejection value, it
+uses a fallback message. A failed contributor leaves other results available, a
+failed rule makes validation incomplete, and a failed task read stops the command.
+
 Every method receives an `AbortSignal` in its context and has 30 seconds, or the `timeout` that a
 library caller sets. This deadline depends on the event loop. Synchronous work such as parsing
 a large Markdown file can delay the timer. Pass the signal to file and network reads, check

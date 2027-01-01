@@ -296,3 +296,16 @@ test('coverage counts matching files and distinguishes an ignored entry from an 
   assert.deepEqual(present.tasks, []);
   assert.equal(present.warnings.length, 1);
 });
+
+test('invalid bytes cannot become a title or a clean record', async t => {
+  const root = setup(t, yaml, '');
+  const store = join(root, TRACKER_DIRS[0]);
+  writeFileSync(join(store, 'tasks', 'tasks-other.yml'), Buffer.from(yaml.replace('Ready', 'café'), 'latin1'));
+  mkdirSync(join(store, 'decisions'));
+  writeFileSync(join(store, 'decisions', 'D.md'), Buffer.from('---\nid: D\ntitle: café\ntype: decision\nstatus: pending\n---\n', 'latin1'));
+  const project = await loadProject({ root, only: ['diarium'] });
+  assert.equal(project.tasks.length, 3);
+  assert.equal(project.coverage[0]?.state, 'partial');
+  const report = await lintProject({ root });
+  assert.equal(report.errors.filter(message => /UTF-8/.test(message)).length, 2);
+});

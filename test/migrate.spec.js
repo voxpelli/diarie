@@ -1710,10 +1710,12 @@ describe('a migration that succeeds passes `diarie validate`', () => {
   });
 
   it('a dep on a closed issue is dropped as satisfied; one the export lacks is not called satisfied', (t) => {
-    const result = migrateText(t, jsonl(
+    const data = jsonl(
       { dependencies: [edge('blocks', 'p-2'), edge('blocks', 'p-3')] },
       { id: 'p-2', status: 'closed' }
-    ));
+    );
+    assertRefused(migrateText(t, data), 'ELOSSY', /p-1 → p-3 .*unknown/);
+    const result = migrateText(t, data, ['--lossy']);
     assertMigratedValid(result);
     assert.match(result.stdout, /p-1 → p-2 \(blocks; satisfied/);
     assert.match(result.stdout, /p-1 → p-3 \(blocks; the blocker is not in this export/);
@@ -1721,6 +1723,8 @@ describe('a migration that succeeds passes `diarie validate`', () => {
 
   /** @type {[string, RegExp, Record<string, unknown>[]][]} */
   const lossy = [
+    ['a malformed blocker', /blocks; malformed edge/, [{ dependencies: [{ type: 'blocks', depends_on_id: {} }] }]],
+    ['a missing parent', /the parent is not in this export/, [{ dependencies: [edge('parent-child', 'p-2')] }]],
     ['a task blocked by a live decision', /p-1 → d-1 \(blocks/, [
       { dependencies: [edge('blocks', 'd-1')] }, { id: 'd-1', issue_type: 'decision' },
     ]],
@@ -1947,5 +1951,75 @@ describe('the write itself', () => {
   it('a decision filename too long to write leaves the root empty', t => {
     const result = migrateText(t, jsonl({}, { id: 'd'.repeat(300), issue_type: 'decision' }));
     assertRefused(result, 'EWRITE');
+  });
+});
+
+describe('migration boundaries', () => {
+  it('uses the destination Git context even when invoked from another repository', t => {
+    const dir = tmpDir(t);
+    const other = tmpDir(t);
+    for (const root of [dir, other]) assert.equal(spawnSync('git', ['-C', root, 'init', '-q']).status, 0);
+    writeFileSync(join(dir, '.gitignore'), 'diarium/\n');
+    const run = spawnSync(process.execPath, [CLI, 'migrate', EXPORT, '--root', dir, '--json'], {
+      cwd: other, encoding: 'utf8', env: { ...env, GIT_DIR: join(other, '.git'), GIT_WORK_TREE: other },
+    });
+    assert.equal(run.status, 1, run.stdout);
+    assert.match(run.stdout, /GITIGNORED/);
+    assert.ok(!existsSync(join(dir, 'diarium')));
+  });
+
+  it('still honours the user’s global ignore rules', t => {
+    const dir = tmpDir(t);
+    const config = join(dir, 'global.cfg');
+    const excludes = join(dir, 'excludes');
+    writeFileSync(excludes, 'diarium/\n');
+    assert.equal(spawnSync('git', ['-C', dir, 'init', '-q']).status, 0);
+    assert.equal(spawnSync('git', ['config', '--file', config, 'core.excludesFile', excludes]).status, 0);
+    const run = spawnSync(process.execPath, [CLI, 'migrate', EXPORT, '--root', dir, '--json'], {
+      cwd: dir, encoding: 'utf8', env: { ...env, GIT_CONFIG_GLOBAL: config },
+    });
+    assert.equal(run.status, 1, run.stdout);
+    assert.match(run.stdout, /GITIGNORED/);
+    assert.ok(!existsSync(join(dir, 'diarium')));
+  });
+
+  it('a broken checkout cannot certify a safe destination', t => {
+    const dir = tmpDir(t);
+    writeFileSync(join(dir, '.git'), 'gitdir: ./missing\n');
+    const result = runDiarie(['migrate', EXPORT, '--root', dir, '--json'], dir);
+    assert.equal(result.code, 1, result.stdout);
+    assert.match(result.stdout, /EREAD/);
+    assert.ok(!existsSync(join(dir, 'diarium')));
+  });
+
+  it('keeps fenced examples and nested lists together in both criteria inputs', t => {
+    const example = '- Render:\n  ```yaml\n  - apple\n  - pear\n  ```\n  - Preserve order';
+    const extra = '~~~md\n## Acceptance Criteria\n- fake\n~~~';
+    const description = extra + '\n\n## Acceptance Criteria\n' + example + '\n- Ship';
+    const result = migrateText(t, jsonl({ description, acceptance_criteria: example }));
+    assertMigratedValid(result);
+    const row = rowsIn(result.dir)[0];
+    assert.deepEqual(row?.acceptance_criteria, ['Render:\n```yaml\n- apple\n- pear\n```\n- Preserve order', 'Ship']);
+    assert.equal(row?.description, extra);
+  });
+
+  it('an absent parent or blocker requires consent, even for a forced redo', t => {
+    const dir = tmpDir(t);
+    const file = join(tmpDir(t), 'input.jsonl');
+    const original = jsonl({ title: 'Original' });
+    writeFileSync(file, original);
+    /**
+     * @param {...string} args
+     * @returns {ReturnType<typeof runDiarie>}
+     */
+    const run = (...args) => runDiarie(['migrate', file, '--root', dir, '--json', ...args], dir);
+    assert.equal(run().code, 0);
+    writeFileSync(file, jsonl({ dependencies: [edge('blocks', 'b'), edge('parent-child', 'p')] }));
+    const result = run('--force');
+    assert.equal(result.code, 1, result.stdout);
+    assert.match(result.stdout, /ELOSSY/);
+    assert.match(result.stdout, /p-1 → p /);
+    assert.equal(readFileSync(join(dir, 'diarium', '_archive', 'bd-final-export.jsonl'), 'utf8'), original);
+    assert.equal(rowsIn(dir)[0]?.title, 'Original');
   });
 });

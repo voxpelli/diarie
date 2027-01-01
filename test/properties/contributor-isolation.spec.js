@@ -46,3 +46,17 @@ test('whatever a contributor answers, the same work is ready', async () => {
     }
   ), propertyParameters());
 });
+
+test('a rejected contribution preserves readiness even for non-Error values', async () => {
+  const root = tmpdir();
+  const expected = computeReady(await loadProject({ root, only: [work] }));
+  await fc.assert(fc.asyncProperty(
+    fc.anything({ withNullPrototype: true }),
+    async rejection => {
+      const extension = { name: 'broken', contribute: () => Promise.reject(rejection) };
+      const project = await loadProject({ root, only: [work, extension] });
+      assert.deepEqual(computeReady(project), expected);
+      assert.equal(typeof project.contributions[0]?.error, 'string');
+    }
+  ), propertyParameters());
+});

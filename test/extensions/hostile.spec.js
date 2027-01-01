@@ -408,3 +408,28 @@ test('snapshot metadata stays local to the read when later hooks reuse an array'
   assert.deepEqual(project.contributions[0]?.messages, ['["initial"]']);
   assert.deepEqual(project.snapshots[0]?.metadata?.['values'], ['initial']);
 });
+
+test('unprintable rejection values cannot erase other results', async () => {
+  for (const reason of [
+    Object.create(null),
+    { toString: 'offline' },
+    Object.defineProperty(new Error('offline'), 'code', { get: boom }),
+    Object.defineProperty(new Error('offline'), 'cause', { get: boom }),
+  ]) {
+    const reject = () => Promise.reject(reason);
+    /** @type {ExtensionPlugin[]} */
+    const only = [work, { name: 'broken', contribute: reject, how: reject, lintTasks: reject }, returning({ messages: ['still here'] })];
+    const project = await loadProject({ root, only });
+    assert.deepEqual(computeReady(project).ready.map(task => task.id), ['work/A']);
+    const [failed] = project.contributions;
+    assert.equal(failed && 'code' in failed && failed.code, 'EEXTENSION');
+    assert.ok(project.contributions[0]?.error);
+    assert.deepEqual(project.contributions[1]?.messages, ['still here']);
+    const lint = await lintProject({ root, only });
+    const how = await howProject({ root, only });
+    assert.match(lint.incomplete?.[0] ?? '', /broken: its check failed/);
+    assert.equal(how.extensions[1]?.code, 'EEXTENSION');
+    await assert.rejects(loadProject({ root, only: [{ name: 'source', readSnapshot: reject }] }), { code: 'EREAD' });
+    await assert.rejects(loadProject({ root, only: [[{ ...work, parseSettings: reject }, {}]] }), { code: 'ECONFIG' });
+  }
+});

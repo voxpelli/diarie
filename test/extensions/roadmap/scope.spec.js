@@ -110,3 +110,29 @@ test('how points out another filename in a roadmap column without widening the r
     assert.deepEqual(selection?.guidance?.limitations.map(item => item.description), ['tables']);
   }
 });
+
+test('unreadable text stops a selected read and makes a linked read partial', async t => {
+  const root = monorepo(t);
+  writeFileSync(join(root, 'ROADMAP.md'), '\uFEFF- [ ] Ship �\n\n[App](app/ROADMAP.md)\n');
+  for (const bytes of [Buffer.from('\uFEFF- [ ] Lost', 'utf16le'), Buffer.from('- [ ] Lost', 'utf16le'), Buffer.from([0xC3])]) {
+    writeFileSync(join(root, file), bytes);
+    const project = await loadProject({ root });
+    assert.deepEqual(project.items.map(item => item.title), ['Ship �']);
+    assert.equal(project.coverage[0]?.state, 'partial');
+    assert.match(project.warnings.join(' '), /UTF-8/);
+    const lint = await lintProject({ root });
+    const how = await howProject({ root });
+    assert.ok(lint.incomplete?.length);
+    assert.ok(how.extensions[0]?.guidance?.limitations.some(item => item.effect === 'omitted'));
+    for (const read of [loadProject, lintProject, howProject]) {
+      await assert.rejects(read({ root, files: [file] }), { code: 'EREAD', message: /UTF-8/ });
+    }
+  }
+  for (const args of [['ready', '--strict'], ['validate']]) {
+    const run = spawnSync(process.execPath, [cli, ...args, '--json', '--root', root], { encoding: 'utf8' });
+    assert.equal(run.status, 2, run.stdout);
+    assert.match(run.stdout, /UTF-8/);
+  }
+  writeFileSync(join(root, 'diarie.config.json'), Buffer.from('{"extensions":[["roadmap",{"files":["café.md"]}]]}', 'latin1'));
+  await assert.rejects(loadProject({ root }), { code: 'ECONFIG', message: /UTF-8/ });
+});

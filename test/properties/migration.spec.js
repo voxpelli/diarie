@@ -60,3 +60,45 @@ test('shipping migration conserves live task identity and edges', async () => {
     }
   ), propertyParameters());
 });
+
+test('example headings and list markers inside fences stay literal', async () => {
+  const example = fc.array(fc.constantFrom(
+    '- first', '1. second', '## Notes', '## Acceptance Criteria', '  * nested', 'x = "\\n"', '', '[x] done'
+  ), { minLength: 1, maxLength: 8 });
+  await fc.assert(fc.property(
+    fc.constantFrom('```', '~~~', '````'), fc.constantFrom('- ', '* ', '1. '), example,
+    (fence, marker, content) => {
+      const code = [fence + 'md', ...content, fence];
+      const indent = ' '.repeat(marker.length);
+      const markdown = ['## Acceptance Criteria', marker + 'Render', ...code.map(line => indent + line), marker + 'Ship'].join('\r\n');
+      const issue = { id: 'a', title: 'Release', status: 'open', issue_type: 'task', description: markdown };
+      const row = projectLive(issue, new Set(['a']), []);
+      assert.deepEqual(row.acceptance_criteria, [['Render', ...code].join('\n'), 'Ship']);
+    }
+  ), propertyParameters());
+});
+
+test('only an exported, closed target can be dropped as resolved', async () => {
+  await fc.assert(fc.property(
+    fc.constantFrom('blocks', 'parent-child'), fc.boolean(), fc.boolean(),
+    (type, exported, open) => {
+      const issue = {
+        id: 'a',
+        title: 'Release',
+        status: 'open',
+        issue_type: 'task',
+        dependencies: [{ depends_on_id: 'b', type }],
+      };
+      const exportedIds = new Set(exported ? ['a', 'b'] : ['a']);
+      const liveIds = new Set(exported && open ? ['a', 'b'] : ['a']);
+      /** @type {string[]} */
+      const dropped = [];
+      /** @type {string[]} */
+      const lostEdges = [];
+      const row = projectLive(issue, liveIds, dropped, [], [], { exportedIds, lostEdges });
+      assert.equal(lostEdges.length, exported ? 0 : 1);
+      assert.equal(dropped.length, exported && !open ? 1 : 0);
+      assert.equal(type === 'blocks' ? row.deps?.[0] : row.parent, exported && open ? 'b' : undefined);
+    }
+  ), propertyParameters());
+});

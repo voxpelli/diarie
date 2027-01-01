@@ -107,6 +107,11 @@ the root and bring in the rest of the repository. To limit a project to
 specific files, set [`followLinks: false`](lib/extensions/roadmap/README.md#limit-the-read-to-named-files)
 alongside `files` in the roadmap extension settings.
 
+Save roadmaps, YAML, Markdown records and `diarie.config.json` as UTF-8.
+A leading UTF-8 byte order mark is accepted. Invalid byte sequences and NUL
+characters are read errors. A selected roadmap that cannot be decoded stops the
+command with `EREAD`.
+
 A linked roadmap that is missing, unreadable, or outside the project is not read. The
 rest of the answer still is, with a warning and `partial` coverage. `validate` and
 `ready --strict` then exit 2.
@@ -553,13 +558,20 @@ selected `diarium/` or `.diarium/` form. Re-running it against hand-edited work 
 
 By default, the migration stops with `ELOSSY` when live data has no place in the store: unknown or
 unplaceable fields, rows that look like issues but lack `"_type": "issue"`, a task that depends on
-or belongs to a decision, or a second parent. No store is written before that census completes. Fix the export and rerun, or pass `--lossy` to proceed while
+or belongs to a decision, a second parent, or a blocker or parent whose target is missing or
+malformed. No store is written before that census completes. Fix the export and rerun, or
+pass `--lossy` to proceed while
 printing every dropped field, edge, and row to stdout. The full bd export is archived alongside
 the new store; `--lossy` means the migrated projection is incomplete, not that the original data is
 discarded.
 
+An exported, closed blocker counts as satisfied. If the blocker is absent from the export,
+its state is unknown. Export the missing issue before migrating. With `--lossy`, the edge
+is dropped and the task may appear ready. Even `ready --strict` can only check the graph
+that was written. `--force` alone never permits this loss.
+
 An export that cannot become a valid store is refused with `EUSAGE`, and `--lossy` does not change
-that: invalid JSON (the message names the line), no issue rows at all, two issues with the same id,
+that: invalid JSON (the message names the line), no issue rows at all, a live issue sharing its id with another issue,
 decision ids that differ only in letter case, or a result that `diarie validate` would reject, such
 as a dependency cycle. An export whose issues are all closed is valid and gives an empty backlog.
 Other kinds of row, such as memories, stay in the archive and are counted in the report.
@@ -570,8 +582,9 @@ alone cannot tell Diarie who claimed it. Review those rows and add `agent`
 only where someone has an active claim.
 
 When `--epic` splits tasks over several files, dependencies between those files are written as
-`slug/id`. Bullets under `## Acceptance Criteria` become acceptance criteria, wrapped lines included.
-Any other text in that section stays in the description.
+`slug/id`. Each top-level list item under `## Acceptance Criteria` becomes one criterion,
+including its wrapped lines, nested lists and code examples. Headings and bullets inside
+code fences stay literal. Other text in the section stays in the description.
 
 `--force` only permits overwriting files the migration emits into the one current store. It is not
 a destructive mirror: unrelated files already in the store remain, and generated files absent from
@@ -598,6 +611,10 @@ when both exist, cannot write beside legacy `.diarie/`, and cannot turn `--dotte
 conversion: move the directory with `git mv` to change posture. Dropped dependency edges, invalid
 labels, coerced priorities, ignored environment variables, and gitignore warnings are reported on
 stdout.
+
+Migration checks Git ignore rules at the destination, even when invoked by a hook in
+another repository. A failed check inside a checkout stops the import with `EREAD`.
+You can also migrate into a directory outside Git.
 
 Migration intentionally ignores `DIARIUM_ROOT` and `TASKS_ROOT`; target `--root <dir>` or the cwd.
 It reports a divergent value rather than silently aiming the write elsewhere.
