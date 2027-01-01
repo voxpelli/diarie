@@ -260,10 +260,17 @@ It checks the shapes above, and that the extension:
 * gives the same answer twice for each of `readSnapshot()`, `lintSnapshot()`,
   `contribute()`, `how()` and `lintTasks()` that it implements;
 * names only files that exist, with paths from the project root;
-* states the same facts in `lintSnapshot()` as in `readSnapshot()`;
+* states the same facts and coverage in `lintSnapshot()` as in `readSnapshot()`;
 * contributes evidence only about tasks declared in the facts passed to `contribute()`;
 * does not claim to have read all of a project that does not exist;
 * finishes each of those hooks within the cancellation deadline when asked to stop.
+
+For fixtures with known coverage, pass `expectedCoverage` in source order.
+For example, `checkExtension(extension, { root, expectedCoverage: ['partial'] })`
+catches a source that consistently reports a complete read of a truncated fixture.
+For an unreadable fixture, assert that the read rejects. Use
+`howProject({ root, coverage: true })` to compare live source coverage with
+`loadProject()`. Plain `how` can answer without issuing remote requests.
 
 It can be given `settings`, and `tasks`, `items` and `facts` to work with. Each omitted array
 defaults to the projection of the extension's own snapshot, or an empty array if it has none. A check waits up to

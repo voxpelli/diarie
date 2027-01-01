@@ -253,3 +253,17 @@ test('conformance catches changing answers and abandoned checks outside the main
   assert.match(two, /how\(\): two answers .* differ/);
   assert.match(two, /lintSnapshot\(\): two answers .* differ/);
 });
+
+test('the conformance check detects overstated or inconsistent coverage', async () => {
+  const accurate = await checkExtension(good, { root, expectedCoverage: ['complete'] });
+  assert.deepEqual(accurate, []);
+  const overstated = await checkExtension(good, { root, expectedCoverage: ['partial'] });
+  assert.match(overstated.join(' '), /expected coverage partial, got complete/);
+  const mismatch = await problems({
+    lintSnapshot: async () => ({
+      ...empty({}),
+      coverage: [{ scope: 'odd', claim: 'all', state: 'unknown', reason: 'last page missing' }],
+    }),
+  });
+  assert.match(mismatch, /different coverage/);
+});

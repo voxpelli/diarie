@@ -190,7 +190,13 @@ For each extension, look first for omitted or changed input. If a link
 broke, follow the citation to the line that needs checking. In JSON, look
 for `effect` in `guidance.limitations`.
 
-The report also cites examples of prose and tables outside the checklist.
+Use `diarie how --coverage --json` or `howProject({ coverage: true })` to read
+the selected task sources and add their current `coverage` to each source entry.
+This may contact remote services. It skips contributor and validation hooks.
+A partial read still returns guidance. An unreadable source stops the command.
+Use `ready --strict` to fail a check on incomplete coverage.
+
+By default, the report cites examples of prose and tables outside the checklist.
 It reads Markdown and does not query Liggare. The repository example at
 `skills/diarie/SKILL.md` uses the report to check the scope, find the source
 and verify a requested edit.
@@ -461,7 +467,7 @@ it cannot go stale, and you cannot forget to unset it when the blocker lands.
 | `diarie init`      | Create a `diarium/` store · `[--slug <name>] [--dotted]`                                        |
 | `diarie ready`     | List the work that is ready to start · `[--filter <status> \| --blocked] [--strict] [--json]`   |
 | `diarie reconcile` | Show where tasks disagree with other evidence, and what to edit · `[--all] [--strict] [--json]` |
-| `diarie how`       | Explain what is read, by which extensions, and what they cover · `[--json]`                     |
+| `diarie how`       | Explain what is read, by which extensions, and what they cover · `[--coverage] [--json]`        |
 | `diarie stats`     | Totals and checklist counts · `[--sections \| --stale] [--days <n>] [--json]`                   |
 | `diarie validate`  | Check selected sources, graph integrity and project rules · `[--json]`                          |
 | `diarie migrate`   | One-way import of a [beads](https://github.com/gastownhall/beads) export                        |
@@ -569,6 +575,21 @@ An exported, closed blocker counts as satisfied. If the blocker is absent from t
 its state is unknown. Export the missing issue before migrating. With `--lossy`, the edge
 is dropped and the task may appear ready. Even `ready --strict` can only check the graph
 that was written. `--force` alone never permits this loss.
+
+For a durable record, add `--report migration.json`. Diarie creates a new file
+in the project root on success. Use `migration-<label>.json` for repeat imports
+with a label made of ASCII letters, digits, underscores or hyphens. Even `--force`
+refuses to replace a report. Review IDs and field names before sharing it.
+
+Report version 1 records the archive path and SHA-256 digest, counts of live
+and closed issues, unknown and malformed fields by issue ID, unidentified line
+numbers, and omitted relationships. Each entry in `omittedEdges` gives the
+source ID, target ID and type when known, a reason and `requiresLossy`.
+`acceptedLoss` means the import needed `--lossy`. A closed blocker, for example,
+appears in the report without requiring that flag. The report also identifies
+defaulted priorities and malformed labels. Compare `archive.sha256` with the
+archive bytes before relying on an old report. It describes the import at
+that time and has no effect on subsequent readiness checks.
 
 An export that cannot become a valid store is refused with `EUSAGE`, and `--lossy` does not change
 that: invalid JSON (the message names the line), no issue rows at all, a live issue sharing its id with another issue,

@@ -12,7 +12,7 @@ import { afterEach, beforeEach, test } from 'node:test';
 import github from 'diarie-github';
 import { checkExtension } from 'diarie/extensions/testing';
 import {
-  computeReady, howProject, loadProject, reconcileProject,
+  computeReady, howProject, lintProject, loadProject, reconcileProject,
 } from 'diarie';
 
 /** @import { TestContext } from 'node:test' */
@@ -475,4 +475,21 @@ test('a bare issue number in Git always refers to this repository, even when onl
   const second = reconcileProject(matched);
   assert.deepEqual(second.disagreements.map(({ id }) => id).toSorted(), ['me/app/#2', 'other/lib/#9']);
   assert.deepEqual(computeReady(matched), computeReady(unmatched));
+});
+
+test('the last page failing cannot turn the first page into a complete backlog', async t => {
+  const root = checkout(t);
+  const options = { root, only: [github] };
+  const fetch = t.mock.method(globalThis, 'fetch', async (/** @type {string} */ url) => {
+    if (new URL(url).searchParams.get('page') === '1') {
+      return Response.json([issue(1)], { headers: { link: '<https://api.github.com/x>; rel="next"' } });
+    }
+    return new Response('{}', { status: 503 });
+  });
+  await howProject(options);
+  assert.equal(fetch.mock.callCount(), 0);
+  await assert.rejects(loadProject(options), { code: 'EREAD', message: /503/ });
+  await assert.rejects(lintProject(options), { code: 'EREAD', message: /503/ });
+  await assert.rejects(howProject({ ...options, coverage: true }), { code: 'EREAD', message: /503/ });
+  assert.equal(fetch.mock.callCount(), 6);
 });
