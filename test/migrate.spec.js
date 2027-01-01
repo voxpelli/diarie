@@ -1038,9 +1038,9 @@ describe('CONSUMED IS NOT PLACED: a field the projector names but cannot read', 
     // Driven by `Object.keys`, so a new key with no case here fails rather than defaulting to
     // the quiet answer.
     const UNCONDITIONAL = [
-      '_type', 'id', 'issue_type', 'labels', 'priority', 'status', 'title',
+      '_type', 'id', 'issue_type', 'priority', 'status', 'title',
     ];
-    const GATED = ['acceptance_criteria', 'dependencies', 'description', 'design', 'notes', 'updated_at'];
+    const GATED = ['acceptance_criteria', 'dependencies', 'description', 'design', 'labels', 'notes', 'updated_at'];
 
     assert.deepEqual(
       Object.keys(CONSUMED_BD_FIELDS).toSorted(),
@@ -2074,5 +2074,26 @@ describe('migration reports', () => {
     assert.match(redo.stdout, /EEXIST/);
     assert.equal(readFileSync(path, 'utf8'), before);
     assert.equal(rowsIn(result.dir)[0]?.title, 'First');
+  });
+});
+
+describe('labels that change readiness', () => {
+  it('refuses malformed labels and keeps the valid epic label even under --lossy', t => {
+    const input = jsonl({ labels: ['epic', { name: 'other' }, 'release'] });
+    assertRefused(migrateText(t, input), 'ELOSSY', /labels.*p-1/);
+    const result = migrateText(t, input, ['--lossy', '--report', 'migration.json']);
+    assertMigratedValid(result);
+    assert.deepEqual(rowsIn(result.dir)[0]?.labels, ['epic', 'release']);
+    const ready = runDiarie(['ready', '--strict', '--json'], result.dir);
+    assert.equal(ready.code, 2, ready.stdout);
+    /** @type {unknown} */
+    const output = JSON.parse(ready.stdout);
+    assert.ok(isObject(output));
+    assert.deepEqual(output['ready'], []);
+    /** @type {unknown} */
+    const report = JSON.parse(readFileSync(join(result.dir, 'migration.json'), 'utf8'));
+    assert.ok(isObject(report));
+    assert.equal(report['acceptedLoss'], true);
+    assert.deepEqual(report['malformedFields'], { labels: ['p-1'] });
   });
 });

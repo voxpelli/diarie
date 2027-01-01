@@ -565,7 +565,9 @@ selected `diarium/` or `.diarium/` form. Re-running it against hand-edited work 
 By default, the migration stops with `ELOSSY` when live data has no place in the store: unknown or
 unplaceable fields, rows that look like issues but lack `"_type": "issue"`, a task that depends on
 or belongs to a decision, a second parent, or a blocker or parent whose target is missing or
-malformed. No store is written before that census completes. Fix the export and rerun, or
+malformed. Malformed labels also require consent. When a list mixes strings with
+other values, `--lossy` keeps the strings, including `epic`, which affects readiness.
+No store is written before that census completes. Fix the export and rerun, or
 pass `--lossy` to proceed while
 printing every dropped field, edge, and row to stdout. The full bd export is archived alongside
 the new store; `--lossy` means the migrated projection is incomplete, not that the original data is
