@@ -194,6 +194,17 @@ test('validate sees what only shows once sources are combined', async () => {
   }
 });
 
+test('conflicting containment never turns a milestone into a prerequisite', async () => {
+  const milestone = { kind: 'declaration', entity: 'task', key: { namespace: 'n', id: 'M' }, payload: { type: 'milestone', status: 'pending' }, at };
+  const a = source('first', [declare('A'), milestone, relate('contains', 'A', 'M')]);
+  const b = source('second', [declare('B'), relate('contains', 'B', 'M')]);
+  for (const only of [[a, b], [b, a]]) {
+    const project = await loadProject({ root: tmpdir(), only });
+    assert.match(project.validation.errors.join(' '), /conflicting parents/);
+    assert.deepEqual(computeReady(project).ready.map(task => task.id).toSorted(), ['n/A', 'n/B']);
+  }
+});
+
 test('a task with two parents is held back by both, and holds both back', async () => {
   const parents = [declare('P1'), declare('C'), relate('contains', 'P1', 'C')];
   for (const [facts, expected] of /** @type {const} */ ([

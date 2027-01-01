@@ -6,6 +6,7 @@ import {
   mkdirSync, mkdtempSync, rmSync, writeFileSync,
 } from 'node:fs';
 
+import { loadProject } from 'diarie';
 import { factNamespace, nativeId, parseSnapshot } from 'diarie/extensions';
 import { checkExtension } from 'diarie/extensions/testing';
 
@@ -50,6 +51,21 @@ async function problems (overrides) {
   const found = await checkExtension({ ...good, ...overrides }, { root, abortTimeout: 50 });
   return found.join('\n');
 }
+
+test('conformance and loading reject malformed dependencies before resolving them', async () => {
+  const sparse = ['roadmap'];
+  sparse.length = 2;
+  for (const dependencies of ['roadmap', [42], ['../bad'], ['roadmap', '@bad/../path'], sparse, {}]) {
+    const malformed = { dependencies };
+    assert.match(await problems(malformed), /dependencies/);
+    await assert.rejects(loadProject({
+      root,
+      // @ts-expect-error A JavaScript extension can supply malformed dependencies.
+      only: [{ ...good, ...malformed }],
+    }), /dependencies/);
+  }
+  assert.equal(await problems({ dependencies: ['roadmap', '@scope', '@scope/other', 'diarie-work'] }), '');
+});
 
 test('the check names each way to break the contract', async () => {
   assert.equal(await problems({}), '');

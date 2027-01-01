@@ -2110,6 +2110,12 @@ describe('migration preflight and source fidelity', () => {
     }
   });
 
+  it('keeps a quoted example separate from real criteria on an escaped line', () => {
+    const example = ['> ~~~md', '> - sample', '> ~~~'];
+    const exported = [...example, '', '## Acceptance Criteria', '- Ship'].join('\\n');
+    assert.deepEqual(splitBody(exported), { description: example.join('\n'), acceptanceCriteria: ['Ship'] });
+  });
+
   it('retains literal escapes inside real code while decoding surrounding prose', () => {
     const code = '~~~js\nconsole.log("\\n")\n~~~';
     const inline = 'Use `\\n` or ```a\\nb```';

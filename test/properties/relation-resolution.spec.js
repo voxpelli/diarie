@@ -77,3 +77,54 @@ test('one more relation never makes a task ready', async () => {
     assert.deepEqual(after.ready.filter(id => !before.ready.includes(id)), []);
   }), propertyParameters());
 });
+
+test('source order preserves containment and explicit blockers for every child type', async () => {
+  await fc.assert(fc.asyncProperty(
+    fc.constantFrom('task', 'doc', 'decision', 'milestone'),
+    fc.constantFrom('pending', 'in_progress', 'completed', 'deferred'),
+    fc.subarray(['A', 'B', 'C']),
+    fc.shuffledSubarray(['A', 'B', 'C'], { minLength: 3 }),
+    async (type, status, explicit, order) => {
+      const at = { file: 'plan' };
+      const to = { namespace: 'n', id: 'child' };
+      /**
+       * @param {string[]} ids
+       * @returns {Promise<{ready:string[],blocked:object,attention:object}>}
+       */
+      async function read (ids) {
+        const only = ids.map(id => {
+          const from = { namespace: 'n', id };
+          const name = id.toLowerCase();
+          return {
+            name,
+            readSnapshot: async () => parseSnapshot({
+              protocol: 1,
+              provider: name,
+              scope: name,
+              diagnostics: [],
+              coverage: [{ scope: name, claim: 'all', state: 'complete' }],
+              facts: [
+                { kind: 'declaration', entity: 'task', key: from, payload: { type: 'task', status: 'pending' }, at },
+                ...(id === 'A' ? [{ kind: 'declaration', entity: 'task', key: to, payload: { type, status }, at }] : []),
+                { kind: 'relation', relation: 'contains', from, to, at },
+                ...(explicit.includes(id) ? [{ kind: 'relation', relation: 'depends-on', from, to, at }] : []),
+              ],
+            }),
+          };
+        });
+        const project = await loadProject({ root: tmpdir(), only });
+        assert.match(project.validation.errors.join(' '), /conflicting parents/);
+        const { blocked, needsAttention, ready } = computeReady(project);
+        return {
+          ready: ready.map(task => task.id).toSorted(),
+          blocked: Object.fromEntries(blocked.map(task => [task.id, [task.blockers, task.children]])),
+          attention: Object.fromEntries(needsAttention.map(task => [task.id, task.reason])),
+        };
+      }
+      const result = await read(order);
+      assert.deepEqual(result, await read(order.toReversed()));
+      const expected = order.filter(id => status === 'completed' || (type !== 'task' && !explicit.includes(id)));
+      assert.deepEqual(result.ready.filter(id => id !== 'n/child'), expected.map(id => 'n/' + id).toSorted());
+    }
+  ), propertyParameters());
+});

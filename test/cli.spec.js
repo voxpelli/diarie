@@ -518,6 +518,27 @@ describe('the CLI must never serve a PLUGIN\'s own backlog to a consumer', () =>
     assert.equal(JSON.parse(out).ready[0]?.id, 'theirs/PLUG-1');
   });
 
+  it('a named Markdown file honours only an intentional selection of its plugin project', t => {
+    const plugin = fakePlugin(t);
+    const options = { cwd: plugin, extraEnv: { CLAUDE_PLUGIN_ROOT: plugin } };
+    writeFileSync(join(plugin, 'ROADMAP.md'), '- [ ] Check the release\n');
+    const files = ['ROADMAP.md', '--json'];
+    const mixed = [...files, '--extension', 'diarium'];
+    const selected = run(READY, mixed, plugin, options);
+    assert.equal(selected.code, 0, selected.out);
+    assert.equal(JSON.parse(selected.out).ready[0]?.id, 'theirs/PLUG-1');
+    assert.equal(JSON.parse(selected.out).items[0]?.title, 'Check the release');
+    for (const refused of [
+      run(READY, files, plugin, options),
+      run(READY, mixed, '', options),
+      run(READY, mixed, fakePlugin(t), options),
+      run(READY, mixed, tmpdir(), options),
+    ]) {
+      assert.equal(refused.code, 1, refused.out);
+      assert.equal(JSON.parse(refused.out).code, 'EPLUGINSTORE');
+    }
+  });
+
   it('an empty DIARIUM_ROOT cannot reclassify discovery as explicit', (t) => {
     const plugin = fakePlugin(t);
     const { code, out } = run(READY, ['--json'], '', {

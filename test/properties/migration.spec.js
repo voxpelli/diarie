@@ -109,13 +109,16 @@ test('escaped fence boundaries preserve following examples and real criteria', a
     fc.constantFrom('', 'Första 🐞', 'Header\n\nIntro'),
     fc.constantFrom('\n', '\r\n', '\\n'),
     fc.constantFrom('- literal', '## Acceptance Criteria', 'echo Åland'),
-    (fence, prefix, separator, example) => {
-      const first = [fence + 'sh', example, fence];
+    fc.constantFrom(['', ''], ['> ', '> '], ['> > ', '> > '], ['- ', '  '], ['1. ', '   '], ['- > ', '  > '], ['> - ', '>   ']),
+    (fence, prefix, separator, example, [start, rest]) => {
+      const first = [start + fence + 'sh', rest + example, rest + fence];
       const second = '~~~js\nconsole.log("\\n")\n~~~';
       const tail = '## Acceptance Criteria\n- Send `\\n`';
       const escaped = [prefix, first.join('\\n'), second, tail].join(separator);
       const original = [prefix, first.join('\n'), second, tail].join('\n');
-      assert.deepEqual(splitBody(escaped), splitBody(original));
+      const recovered = splitBody(escaped);
+      assert.deepEqual(recovered, splitBody(original));
+      assert.deepEqual(recovered.acceptanceCriteria, ['Send `\\n`']);
     }
   ), propertyParameters());
 });
