@@ -25,7 +25,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, matchesGlob } from 'node:path';
 import { env } from 'node:process';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -33,8 +33,11 @@ import {
   existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
 } from 'node:fs';
 
+import { isObject, isStringArray } from '@voxpelli/typed-utils';
 import { computeStats, loadProject } from 'diarie';
+import { build } from 'esbuild';
 import { fromHtml } from 'hast-util-from-html';
+import { load } from 'js-yaml';
 import { toString } from 'mdast-util-to-string';
 import { visit } from 'unist-util-visit';
 
@@ -542,4 +545,23 @@ describe('the YAML specimen on diarie.dev is a store `validate` accepts', () => 
     const { code, out } = run(['validate'], root);
     assert.equal(code, 0, `validate rejected the page's own specimen:\n${out}`);
   });
+});
+
+it('Pages rebuilds when any local input to the browser reader changes', async () => {
+  const workflow = load(readFileSync(join(PKG, '.github/workflows/pages.yml'), 'utf8'));
+  assert.ok(isObject(workflow) && isObject(workflow['on']) && isObject(workflow['on']['push']));
+  const { paths } = workflow['on']['push'];
+  assert.ok(isStringArray(paths));
+  const { metafile } = await build({
+    absWorkingDir: PKG,
+    entryPoints: ['brand/roadmap-reader.js'],
+    platform: 'browser',
+    bundle: true,
+    write: false,
+    metafile: true,
+  });
+  for (const path of Object.keys(metafile.inputs)) {
+    if (path.startsWith('node_modules/')) continue;
+    assert.ok(paths.some(pattern => matchesGlob(path, pattern)), `No Pages trigger for ${path}`);
+  }
 });
