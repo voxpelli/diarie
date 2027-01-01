@@ -1,3 +1,4 @@
+import { releaseCases } from '../examples/archive-check/cases.js';
 import { readExample } from './roadmap-reading.js';
 
 /** @import { Row } from './roadmap-reading.js' */
@@ -20,6 +21,18 @@ const results = element('results');
 const numbers = element('numbers');
 const clear = element('clear');
 const restore = element('restore');
+const example = element('example');
+if (!(example instanceof globalThis.HTMLSelectElement)) throw new TypeError('Expected example selector');
+const originals = [plan.defaultValue, ...releaseCases];
+const drafts = [...originals];
+let selected = 0;
+for (const [i] of releaseCases.entries()) {
+  const option = document.createElement('option');
+  option.textContent = 'Release ' + (i + 1);
+  example.append(option);
+}
+example.selectedIndex = selected;
+element('examples').hidden = false;
 
 /** @param {number} line */
 function selectLine (line) {
@@ -78,7 +91,7 @@ function show (rows) {
 function update () {
   const source = plan.value;
   clear.hidden = source.length === 0;
-  restore.hidden = source === plan.defaultValue;
+  restore.hidden = source === originals[selected];
   results.replaceChildren();
   results.scrollTop = 0;
   numbers.textContent = '';
@@ -93,9 +106,13 @@ function update () {
   plan.style.marginLeft = lines.length >= 1000 ? '6.5ch' : '';
   numbers.scrollTop = plan.scrollTop;
   try {
-    const { counts: summary, outside, tasks } = readExample(source);
+    const { counts: summary, errors, outside, tasks } = readExample(source, selected > 0);
     counts.textContent = summary;
     show(tasks);
+    if (errors) {
+      message(errors.length ? errors.join(' ') : 'The two checked build links match.');
+      message('The archive rule checks recorded links only. Read the notes before tagging.');
+    }
     if (!tasks.length) message(source.trim() ? 'No list checkboxes found.' : 'The editor is empty.');
     if (outside.length) {
       message('Outside the count');
@@ -111,6 +128,12 @@ function update () {
 // The initial example stays readable even when the script cannot load.
 plan.readOnly = false;
 element('intro').textContent = 'Diarie updates the checklist as you type or paste Markdown. Selecting a result highlights the original line.';
+example.addEventListener('change', () => {
+  drafts[selected] = plan.value;
+  selected = example.selectedIndex;
+  plan.value = drafts[selected] ?? '';
+  update();
+});
 plan.addEventListener('scroll', () => { numbers.scrollTop = plan.scrollTop; });
 plan.addEventListener('input', update);
 clear.addEventListener('click', () => {
@@ -119,7 +142,7 @@ clear.addEventListener('click', () => {
   plan.focus();
 });
 restore.addEventListener('click', () => {
-  plan.value = plan.defaultValue;
+  plan.value = originals[selected] ?? '';
   update();
   plan.focus();
 });

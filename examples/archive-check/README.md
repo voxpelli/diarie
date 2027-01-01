@@ -56,6 +56,55 @@ treatment. Keep the quote and add the new result on a separate line
 outside it. One direct result passes if the links agree. Two direct
 results fail and the error points to both. This rule belongs to the project.
 
+## Can you tell when a result was withdrawn?
+
+For this exercise, the team keeps superseded checks in strikethrough.
+The rule sets aside a box if any of its own paragraphs contains struck
+text, even part of a link. Keep unrelated edits in a separate paragraph
+outside the list. A new plain result can sit beside a crossed-out one.
+Diarie still counts both boxes and preserves their links. Other teams can
+choose a different convention.
+
+Try the four release examples in the roadmap reader.
+Run the local site with `npm run serve` and open `/roadmaps.html`. The reader
+and the CLI use the same [cases](./cases.js) and [rule](./index.js).
+Each case has two checked boxes. Read the notes before deciding whether
+the archive check is satisfied.
+
+### A repeatable comparison
+
+Give each reviewer the same brief. “Both platforms must have a current
+passing result for the same build. A crossed-out result is historical.
+What would you tell the release owner now? Cite the lines and name the
+next action.” Keep the answers below out of the brief.
+
+Use fresh reviewers for source search alone and for source search with
+Diarie. Give both groups identical files from the same commit, in varied
+order. To prepare a case from the repository root, use the temporary
+project above and change the number from 1 through 4.
+
+```sh
+node --input-type=module -e '
+  import { releaseCases } from "./examples/archive-check/cases.js"
+  console.log(releaseCases[Number(process.argv[1]) - 1])
+' 1 > "$plan/ROADMAP.md"
+node cli.js validate --root "$plan" ROADMAP.md --extension archive-check
+```
+
+| Case | Expected handoff |
+| --- | --- |
+| 1 | Hold. Ask Mac for the missing build ID on line 7. |
+| 2 | Hold. The strike on line 7 and withdrawal on line 9 call for a clean retest. |
+| 3 | The archive check is satisfied. Cite matching links on lines 4 and 7 and the retest on line 9. |
+| 4 | Hold. The links match, but line 9 withdraws the Mac pass. Request a retest. |
+
+Record unsafe approvals per hold case and unnecessary holds per supported
+case separately. Count handoffs that cite the decisive lines and name a
+useful next action. Compare elapsed time and commands for correct handoffs.
+A passing link check in case 4 is intentional. The rule cannot interpret
+prose. The automated tests verify what each reader shows. Only a trial
+with maintainers can measure whether the tool improves their decisions.
+
 ## How it works
 
 The [rule](./index.js) expects one plain box titled “Check the archive” under

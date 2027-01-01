@@ -397,3 +397,19 @@ test('how distinguishes a literal placeholder from a block interrupting a checkb
   assert.deepEqual(wrapped.items.map(item => item.title), ['Compare cwv --before <dir> --after <dir> today', 'Repeat']);
   assert.deepEqual(wrapped.gaps, []);
 });
+
+test('strikethrough belongs to the checkbox’s own paragraphs and leaves its state intact', () => {
+  const { items } = parseRoadmap('ROADMAP.md', [
+    '- [ ] Parent with `~~code~~`',
+    '  - [x] ~~**Child**~~',
+    '- [ ] \\~\\~escaped\\~\\~',
+    '',
+    '> - [x] A ~~removed~~ word',
+  ].join('\n'));
+  assert.deepEqual(items.map(item => [item.checked, item.hasStrikethrough, item.annotation]), [
+    [false, undefined, undefined],
+    [true, true, undefined],
+    [false, undefined, undefined],
+    [true, true, '[quoted]'],
+  ]);
+});

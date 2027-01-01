@@ -46,6 +46,12 @@ use the same field in place of its default marker. Include the term and
 condition in the annotation if both should be visible. The structured
 fields remain available to callers.
 
+The Markdown reader sets `hasStrikethrough: true` when a checkbox's own
+paragraphs contain Markdown strikethrough, including a crossed-out link.
+Nested checkboxes have their own context. Other providers may omit the field.
+Titles, links and checkbox counts stay intact. A project rule can decide
+whether a crossed-out result still counts as evidence.
+
 Every fact carries a location. Use `{ file }` if the line is unknown.
 For a `line` span, `start` and `end` are inclusive and count from one.
 For example, a checkbox on line 5 with a link on line 6 can have
@@ -59,7 +65,9 @@ declares is an error.
 
 A provider must preserve conflicting assertions and
 their locations; the order of extensions is never a conflict-resolution policy. Diarie reports a
-second, different parent for the same child. Do not derive
+second, different parent for the same child. The row shows one parent
+chosen by structured key. Every parent waits for a child task, but only
+an explicit dependency makes a known milestone a prerequisite. Do not derive
 a durable key from a title, heading, file/line location, or provider-local observation ID.
 
 `FactKey` identity is the pair of `namespace` and `id`, not the concatenated

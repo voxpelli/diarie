@@ -66,6 +66,9 @@ header nav{row-gap:.7rem}
 .opening em{font-weight:400;color:var(--lavendel-ljus)}
 .opening p{font-size:clamp(1.08rem,2vw,1.25rem);line-height:1.55}
 .sprig{width:24%;flex:none;transform:rotate(-5deg)}
+.examples:not([hidden]){display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;margin-bottom:1rem;font:normal .9rem/1.5 var(--stil-lasare)}
+.examples select{background:var(--yta-2);color:var(--fosfor);font:inherit;border:1px solid var(--kant);border-radius:4px;padding:.5rem}
+.examples span{color:var(--lavendel-ljus)}
 .reader{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--kant);border-radius:6px;overflow:hidden;background:var(--yta)}
 .reader>div{min-width:0}
 .draft{background:var(--yta-2);border-right:1px solid var(--kant);display:flex;flex-direction:column}
