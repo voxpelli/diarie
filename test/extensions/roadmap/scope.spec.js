@@ -136,3 +136,31 @@ test('unreadable text stops a selected read and makes a linked read partial', as
   writeFileSync(join(root, 'diarie.config.json'), Buffer.from('{"extensions":[["roadmap",{"files":["café.md"]}]]}', 'latin1'));
   await assert.rejects(loadProject({ root }), { code: 'ECONFIG', message: /UTF-8/ });
 });
+
+test('a return link to an explicitly read external roadmap loses no coverage in either order', async t => {
+  const parent = monorepo(t);
+  const root = join(parent, 'app');
+  const shared = join('..', 'ROADMAP.md');
+  writeFileSync(join(parent, 'ROADMAP.md'), '- [ ] Shared\n\n[App](app/ROADMAP.md)\n');
+  for (const files of [[shared], [shared, 'ROADMAP.md'], ['ROADMAP.md', shared]]) {
+    const project = await loadProject({ root, files });
+    assert.equal(project.items.length, 2);
+    assert.deepEqual(project.warnings, []);
+    assert.equal(project.coverage[0]?.state, 'complete');
+    const live = await howProject({ root, files, coverage: true });
+    assert.equal(live.warnings, undefined);
+    assert.deepEqual(live.extensions[0]?.guidance?.limitations, []);
+    assert.deepEqual(live.extensions[0]?.coverage, project.coverage);
+  }
+
+  // Explicit consent is limited to the named file, even when another
+  // outside roadmap exists right beside it.
+  mkdirSync(join(parent, 'other'));
+  writeFileSync(join(parent, 'other', 'ROADMAP.md'), '- [ ] Unselected\n');
+  writeFileSync(join(parent, 'ROADMAP.md'), '- [ ] Shared\n\n[App](app/ROADMAP.md)\n\n[Other](other/ROADMAP.md)\n');
+  const partial = await loadProject({ root, files: [shared] });
+  assert.equal(partial.items.length, 2);
+  assert.equal(partial.coverage[0]?.state, 'partial');
+  assert.equal(partial.warnings.length, 1);
+  assert.match(partial.warnings[0] ?? '', /other\/ROADMAP\.md.*outside the project/);
+});
