@@ -193,6 +193,9 @@ for `effect` in `guidance.limitations`.
 Use `diarie how --coverage --json` or `howProject({ coverage: true })` to read
 the selected task sources and add their current `coverage` to each source entry.
 This may contact remote services. It skips contributor and validation hooks.
+Check the top-level `warnings` and `errors` too. A source can read every
+row and still drop an invalid dependency. When a source supplies an excerpt
+for a reported problem, `excerpts` points to the affected text.
 A partial read still returns guidance. An unreadable source stops the command.
 Use `ready --strict` to fail a check on incomplete coverage.
 
@@ -488,7 +491,7 @@ For scripts, ask for `--json` and keep the exit status.
 | **2** | Validation failed or was incomplete, or a strict readiness or reconciliation check failed.           |
 
 Read the answer on stdout even on exit 2. In text mode, each reader prints
-its diagnostics with the answer. In JSON mode, `ready`, `stats`, `validate` and `reconcile`
+its diagnostics with the answer. In JSON mode, `how --coverage`, `ready`, `stats`, `validate` and `reconcile`
 also repeat warnings and errors on stderr so a filter such as `jq .ready`
 can’t hide them from the terminal. `validate` includes informational
 `notices` when present. Notices alone leave the check green.

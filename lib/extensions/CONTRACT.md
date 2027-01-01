@@ -265,6 +265,8 @@ Propagate cancellation so a stopped read cannot look like a missing file or an e
 a project it can read and returns what is wrong with it, as a list that is empty when nothing is.
 It checks the shapes above, and that the extension:
 
+* names dependencies using valid extension names and does not depend on
+  itself, including through an alias such as `foo` and `diarie-foo`;
 * gives the same answer twice for each of `readSnapshot()`, `lintSnapshot()`,
   `contribute()`, `how()` and `lintTasks()` that it implements;
 * names existing files in snapshot facts and diagnostics, guidance and example
@@ -280,7 +282,10 @@ For example, `checkExtension(extension, { root, expectedCoverage: ['partial'] })
 catches a source that consistently reports a complete read of a truncated fixture.
 For an unreadable fixture, assert that the read rejects. Use
 `howProject({ root, coverage: true })` to compare live source coverage with
-`loadProject()`. Plain `how` can answer without issuing remote requests.
+`loadProject()`. The live report combines all selected snapshots before
+reporting `errors`, `warnings` and `excerpts` at the top level. These fields
+are absent when empty. Validation-only advice stays in `validate`. Plain
+`how` can answer without issuing remote requests.
 
 It can be given `settings`, and `tasks`, `items` and `facts` to work with. Each omitted array
 defaults to the projection of the extension's own snapshot, or an empty array if it has none. A check waits up to
@@ -292,7 +297,11 @@ The built-in extensions and
 ## Package boundary
 
 An extension package is named `diarie-<name>`, or `@scope/diarie`, and is selected by that
-name. It must:
+name. The built-in names `roadmap`, `diarium` and `hello-world` are distinct
+from packages with a `diarie-` prefix. For example, an installed
+`diarie-roadmap` must use its full name and may depend on `roadmap`.
+
+An extension package must:
 
 * import the public `diarie/extensions` contract and never import Diarie repository paths;
 * have a default export whose `name` is the name it is selected by;

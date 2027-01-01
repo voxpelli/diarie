@@ -71,19 +71,22 @@ for (const state of /** @type {const} */ (['complete', 'partial', 'unreadable'])
     const project = await loadProject(options);
     assert.equal(project.coverage[0]?.state, state);
     assert.equal(project.items[0]?.title, 'Ship �');
-    const { extensions } = await howProject(options);
-    assert.deepEqual(extensions[0]?.coverage, project.coverage);
+    const live = await howProject(options);
+    assert.deepEqual(live.extensions[0]?.coverage, project.coverage);
+    assert.deepEqual(live.warnings ?? [], project.warnings);
+    assert.equal(Boolean(live.warnings?.length), state === 'partial');
     const lint = await lintProject(options);
     assert.equal(Boolean(lint.incomplete?.length), state === 'partial');
     const status = state === 'partial' ? 2 : 0;
     /** @type {{coverage:unknown}} */
     const ready = JSON.parse(run(root, ['ready', '--strict'], status));
-    /** @type {{extensions:Array<{coverage:unknown}>}} */
+    /** @type {{extensions:Array<{coverage:unknown}>,warnings?:string[]}} */
     const how = JSON.parse(run(root, ['how', '--coverage']));
     /** @type {{clean:boolean, incomplete?:string[]}} */
     const validated = JSON.parse(run(root, ['validate'], status));
     assert.deepEqual(ready.coverage, project.coverage);
     assert.deepEqual(how.extensions[0]?.coverage, project.coverage);
+    assert.deepEqual(how.warnings, live.warnings);
     assert.deepEqual(validated.incomplete, lint.incomplete);
     assert.equal(validated.clean, state === 'complete');
   });
@@ -116,6 +119,7 @@ test('migration honours a linked worktree and global exclusions and reports acce
   git(['-C', repo, '-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-qm', 'initial', '--allow-empty']);
   git(['-C', repo, 'worktree', 'add', '-q', '--detach', dest]);
   const input = join(root, 'input.jsonl');
+  const example = ['> ~~~js', '> console.log("\\n")', '> ~~~'].join('\n');
   const issue = {
     _type: 'issue',
     status: 'open',
@@ -123,7 +127,7 @@ test('migration honours a linked worktree and global exclusions and reports acce
     priority: 2,
     id: 'A',
     issue_type: 'task',
-    description: '~~~sh\\nmake test\\n~~~\\n## Acceptance Criteria\\n- Show:\\n  ~~~yaml\\n  - item\\n  ~~~',
+    description: example + '\\n~~~sh\\nmake test\\n~~~\\n## Acceptance Criteria\\n- Show:\\n  ~~~yaml\\n  - item\\n  ~~~',
     dependencies: [{ type: 'blocks', depends_on_id: 'B' }],
   };
   const original = JSON.stringify(issue) + '\n';
@@ -148,6 +152,7 @@ test('migration honours a linked worktree and global exclusions and reports acce
   assert.equal(readFileSync(join(dest, data.archive.path), 'utf8'), original);
   assert.equal(data.archive.sha256, createHash('sha256').update(original).digest('hex'));
   const { ready } = computeReady(await loadProject({ root: dest }));
+  assert.equal(ready[0]?.description, example + '\n~~~sh\nmake test\n~~~');
   assert.deepEqual(ready[0]?.acceptance_criteria, ['Show:\n~~~yaml\n- item\n~~~']);
   /** @type {{ready:unknown}} */
   const result = JSON.parse(run(dest, ['ready', '--strict']));
