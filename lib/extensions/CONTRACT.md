@@ -259,7 +259,9 @@ It checks the shapes above, and that the extension:
 
 * gives the same answer twice for each of `readSnapshot()`, `lintSnapshot()`,
   `contribute()`, `how()` and `lintTasks()` that it implements;
-* names only files that exist, with paths from the project root;
+* names existing files in snapshot facts and diagnostics, guidance and example
+  locations, reminders, observations and validation excerpts. The checker resolves
+  paths from the fixture root and reports missing files and directories by hook.
 * states the same facts and coverage in `lintSnapshot()` as in `readSnapshot()`;
 * contributes evidence only about tasks declared in the facts passed to `contribute()`;
 * does not claim to have read all of a project that does not exist;

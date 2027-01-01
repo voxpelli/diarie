@@ -165,7 +165,7 @@ test('the conformance check gives a dual-role extension its own frozen snapshot'
 
 test('the conformance check verifies evidence against the actual structured keys', async () => {
   const about = { namespace: factNamespace('repo/a'), id: 'B' };
-  /** @type {ExtensionPlugin} */
+  /** @type {ExtensionPlugin<unknown>} */
   const witness = {
     name: 'witness',
     async contribute () {
@@ -195,6 +195,17 @@ test('the conformance check verifies evidence against the actual structured keys
     assert.match(errors.join('\n'), /contribute\(\).*repo\/a\/B.*no extension declares/);
   }
   assert.deepEqual(await checkExtension(witness, { root, facts: [declared] }), []);
+  const missing = await checkExtension({
+    ...witness,
+    async contribute (context) {
+      const result = await witness.contribute?.(context);
+      return {
+        ...result,
+        observations: result?.observations?.map(entry => ({ ...entry, at: { file: 'missing-evidence.js' } })),
+      };
+    },
+  }, { root, facts: [declared] });
+  assert.match(missing.join(' '), /contribute\(\).*missing-evidence\.js/);
   const both = {
     ...witness,
     readSnapshot: async (/** @type {ExtensionContext} */ context) => ({ ...empty(context), facts: [declared] }),
@@ -266,4 +277,34 @@ test('the conformance check detects overstated or inconsistent coverage', async 
     }),
   });
   assert.match(mismatch, /different coverage/);
+});
+
+test('all hooks report missing files and directories passed as files', async () => {
+  const found = await problems({
+    how: () => ({
+      covers: [],
+      files: ['missing.md', 'missing.md', '.', 'ROADMAP.md'],
+      limitations: [{ description: 'example', locations: [{ file: 'example.md', line: 1 }] }],
+    }),
+    async contribute () {
+      return {
+        reminders: [{ id: 1, title: 'Review', term: 'TODO', condition: 'today', source: { file: 'todo.js', line: 1 } }],
+      };
+    },
+    lintSnapshot: async () => ({
+      ...empty({}),
+      diagnostics: [{ code: 'example', severity: 'warning', message: 'problem', at: { file: 'source.md' } }],
+    }),
+    lintTasks: () => ({
+      errors: [], warnings: [], notices: [], fileCount: 1, excerpts: [{ file: 'excerpt.md', line: 1, column: 1, text: 'Example' }],
+    }),
+  });
+  assert.match(found, /how\(\).*missing\.md/);
+  assert.equal(found.split('missing.md').length, 2);
+  assert.match(found, /how\(\).*file \.,/);
+  assert.match(found, /how\(\).*example\.md/);
+  assert.match(found, /contribute\(\).*todo\.js/);
+  assert.match(found, /lintSnapshot\(\).*source\.md/);
+  assert.match(found, /lintTasks\(\).*excerpt\.md/);
+  assert.doesNotMatch(found, /ROADMAP\.md/);
 });
