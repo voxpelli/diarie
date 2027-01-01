@@ -22,6 +22,7 @@
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { env } from 'node:process';
@@ -2021,5 +2022,57 @@ describe('migration boundaries', () => {
     assert.match(result.stdout, /p-1 → p /);
     assert.equal(readFileSync(join(dir, 'diarium', '_archive', 'bd-final-export.jsonl'), 'utf8'), original);
     assert.equal(rowsIn(dir)[0]?.title, 'Original');
+  });
+});
+
+describe('migration reports', () => {
+  it('links structural losses to the archived bytes without copying issue prose', t => {
+    const input = '\uFEFF' + jsonl({
+      title: 'Private title',
+      unknown_field: 'Private contents',
+      notes: { value: 'Private notes' },
+      dependencies: [edge('blocks', 'p-2'), edge('blocks', 'p-3'), edge('related', 'p-4'), { type: 'parent-child' }],
+    }, { id: 'p-3', status: 'closed' }).replaceAll('\n', '\r\n');
+    const args = ['--report', 'migration-review.json', '--dotted'];
+    assertRefused(migrateText(t, input, args), 'ELOSSY');
+    const result = migrateText(t, input, [...args, '--lossy']);
+    assertMigratedValid(result);
+    const text = readFileSync(join(result.dir, 'migration-review.json'), 'utf8');
+    assert.doesNotMatch(text, /Private/);
+    /** @type {unknown} */
+    const data = JSON.parse(text);
+    assert.ok(isObject(data));
+    assert.equal(data['version'], 1);
+    assert.equal(data['acceptedLoss'], true);
+    assert.deepEqual(data['archive'], {
+      path: '.diarium/_archive/bd-final-export.jsonl',
+      sha256: createHash('sha256').update(input).digest('hex'),
+    });
+    assert.deepEqual(data['unknownFields'], { unknown_field: ['p-1'] });
+    assert.deepEqual(data['malformedFields'], { notes: ['p-1'] });
+    assert.deepEqual(data['omittedEdges'], [
+      { source: 'p-1', target: 'p-2', type: 'blocks', reason: 'missing', requiresLossy: true },
+      { source: 'p-1', target: 'p-3', type: 'blocks', reason: 'closed', requiresLossy: false },
+      { source: 'p-1', target: 'p-4', type: 'related', reason: 'unsupported', requiresLossy: false },
+      { source: 'p-1', type: 'parent-child', reason: 'malformed', requiresLossy: true },
+    ]);
+  });
+
+  it('refuses paths and preserves an existing report and store on redo', t => {
+    for (const name of ['../migration-review.json', 'dir/name.json', 'dir\\name.json', 'package.json', 'diarie.config.json', 'file.yml', '']) {
+      assertRefused(migrateText(t, jsonl({}), ['--report', name]), 'EUSAGE');
+    }
+    const result = migrateText(t, jsonl({ title: 'First' }), ['--report', 'migration-review.json']);
+    assertMigratedValid(result);
+    const path = join(result.dir, 'migration-review.json');
+    const before = readFileSync(path, 'utf8');
+    assert.match(before, /"acceptedLoss": false/);
+    const file = join(tmpDir(t), 'export.jsonl');
+    writeFileSync(file, jsonl({ title: 'Second' }));
+    const redo = runDiarie(['migrate', file, '--force', '--report', 'migration-review.json', '--json'], result.dir);
+    assert.equal(redo.code, 1, redo.stdout);
+    assert.match(redo.stdout, /EEXIST/);
+    assert.equal(readFileSync(path, 'utf8'), before);
+    assert.equal(rowsIn(result.dir)[0]?.title, 'First');
   });
 });

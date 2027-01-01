@@ -47,7 +47,7 @@ for (const failRestore of [false, true]) {
       return Promise.resolve();
     }, [
       [tasks, 'new graph'], [record, 'new record'], [archive, 'new archive'],
-    ]), (/** @type {unknown} */ error) => {
+    ], { name: 'migration.json', data: { version: 1 } }), (/** @type {unknown} */ error) => {
       assert.ok(error instanceof InputError);
       assert.equal(error.code, 'EWRITE');
       assert.match(error.message, /archive replacement failed/);
@@ -55,6 +55,7 @@ for (const failRestore of [false, true]) {
       return true;
     });
 
+    assert.equal(fs.existsSync(join(root, 'migration.json')), false);
     assert.equal(fs.readFileSync(join(root, archive), 'utf8'), 'old archive');
     assert.equal(fs.existsSync(join(store, 'decisions')), false);
     assert.equal(fs.existsSync(join(root, INIT_LOCK)), failRestore);
@@ -104,4 +105,21 @@ test('a redo validates the retained tasks committed just before it acquired the 
   assert.equal(fs.readFileSync(join(store, '_archive/bd-final-export.jsonl'), 'utf8'), snapshot);
   assert.ok(fs.existsSync(join(store, 'tasks/tasks-release.yml')));
   execFileSync(process.execPath, [cli, 'validate', '--root', root, '--only', 'diarium']);
+});
+
+test('a redo refuses a linked archive directory before committing the graph or report', async t => {
+  const root = fs.mkdtempSync(join(tmpdir(), 'diarie-linked-'));
+  t.after(() => fs.rmSync(root, { force: true, recursive: true }));
+  const store = join(root, 'diarium');
+  const other = join(root, 'other');
+  fs.mkdirSync(store);
+  fs.mkdirSync(other);
+  fs.symlinkSync(other, join(store, '_archive'), 'junction');
+  const archive = join('diarium', '_archive', 'bd-final-export.jsonl');
+  await assert.rejects(writeMigration(root, 'diarium', async () => {}, [
+    [join('diarium', 'tasks', 'tasks-main.yml'), 'new graph'], [archive, 'new archive'],
+  ], { name: 'migration.json', data: {} }), { code: 'EWRITE' });
+  assert.deepEqual(fs.readdirSync(other), []);
+  assert.deepEqual(fs.readdirSync(store), ['_archive']);
+  assert.equal(fs.existsSync(join(root, 'migration.json')), false);
 });
