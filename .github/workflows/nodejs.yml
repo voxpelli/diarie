@@ -33,3 +33,29 @@ jobs:
           node-version: 24
       - run: npm install --ignore-scripts --no-fund --no-audit
       - run: node --test test/extensions/planted.spec.js
+
+  packaged_consumer:
+    name: Packed CLI and library on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --ignore-scripts --no-fund --no-audit
+      - name: Install the tarball outside the workspace and exercise the public API
+        shell: bash
+        run: |
+          consumer=$(mktemp -d)
+          npm pack --pack-destination "$consumer"
+          cp test/extensions/consumer.spec.js "$consumer/"
+          cd "$consumer"
+          printf '%s\n' '{"type":"module","private":true}' >package.json
+          npm install --ignore-scripts --no-fund --no-audit ./diarie-*.tgz
+          node --test consumer.spec.js
