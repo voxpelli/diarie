@@ -123,7 +123,7 @@ test('migration honours a linked worktree and global exclusions and reports acce
     priority: 2,
     id: 'A',
     issue_type: 'task',
-    description: '## Acceptance Criteria\n- Show:\n  ~~~yaml\n  - item\n  ~~~',
+    description: '~~~sh\\nmake test\\n~~~\\n## Acceptance Criteria\\n- Show:\\n  ~~~yaml\\n  - item\\n  ~~~',
     dependencies: [{ type: 'blocks', depends_on_id: 'B' }],
   };
   const original = JSON.stringify(issue) + '\n';
@@ -152,4 +152,13 @@ test('migration honours a linked worktree and global exclusions and reports acce
   /** @type {{ready:unknown}} */
   const result = JSON.parse(run(dest, ['ready', '--strict']));
   assert.equal(JSON.stringify(result.ready), JSON.stringify(ready));
+
+  // Even an explicitly forced and lossy redo has to pass the next read.
+  const decision = { ...issue, issue_type: 'decision', id: 'D', description: 'a\0b', dependencies: [] };
+  writeFileSync(input, JSON.stringify(decision));
+  const redo = ['migrate', input, '--force', '--lossy', '--report', 'migration-redo.json'];
+  assert.match(run(dest, redo, 1, env), /EUSAGE/);
+  assert.equal(existsSync(join(dest, 'migration-redo.json')), false);
+  assert.equal(readFileSync(join(dest, data.archive.path), 'utf8'), original);
+  assert.deepEqual(JSON.parse(run(dest, ['ready', '--strict'])), result);
 });

@@ -5,7 +5,7 @@ import { hasOwn } from '@voxpelli/typed-utils';
 import * as fc from 'fast-check';
 
 import { STATUS_MAP, TYPE_MAP } from '../../lib/extensions/diarium/migrate/bd-map.js';
-import { projectLive } from '../../lib/extensions/diarium/migrate/bootstrap.js';
+import { projectLive, splitBody } from '../../lib/extensions/diarium/migrate/bootstrap.js';
 import { propertyParameters } from './helpers/fast-check.js';
 
 /** @import { BdIssue } from '../../lib/extensions/diarium/migrate/bd-map.js' */
@@ -99,6 +99,23 @@ test('only an exported, closed target can be dropped as resolved', async () => {
       assert.equal(lostEdges.length, exported ? 0 : 1);
       assert.equal(dropped.length, exported && !open ? 1 : 0);
       assert.equal(type === 'blocks' ? row.deps?.[0] : row.parent, exported && open ? 'b' : undefined);
+    }
+  ), propertyParameters());
+});
+
+test('escaped fence boundaries preserve following examples and real criteria', async () => {
+  await fc.assert(fc.property(
+    fc.constantFrom('~~~', '~~~~', '```', '````'),
+    fc.constantFrom('', 'Första 🐞', 'Header\n\nIntro'),
+    fc.constantFrom('\n', '\r\n', '\\n'),
+    fc.constantFrom('- literal', '## Acceptance Criteria', 'echo Åland'),
+    (fence, prefix, separator, example) => {
+      const first = [fence + 'sh', example, fence];
+      const second = '~~~js\nconsole.log("\\n")\n~~~';
+      const tail = '## Acceptance Criteria\n- Send `\\n`';
+      const escaped = [prefix, first.join('\\n'), second, tail].join(separator);
+      const original = [prefix, first.join('\n'), second, tail].join('\n');
+      assert.deepEqual(splitBody(escaped), splitBody(original));
     }
   ), propertyParameters());
 });

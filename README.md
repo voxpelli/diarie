@@ -608,6 +608,13 @@ When `--epic` splits tasks over several files, dependencies between those files 
 `slug/id`. Each top-level list item under `## Acceptance Criteria` becomes one criterion,
 including its wrapped lines, nested lists and code examples. Headings and bullets inside
 code fences stay literal. Other text in the section stays in the description.
+For older exports with literal `\n` separators, migration restores line breaks
+around fences. An escaped opening line means the whole block uses escaped
+line breaks. Use real line breaks for code examples that mix both meanings.
+
+Migration checks proposed decision files against the same text rules as
+`validate`. A NUL character or unpaired surrogate in the Markdown body
+stops the import with `EUSAGE`, even with `--force --lossy`.
 
 `--force` only permits overwriting files the migration emits into the one current store. It is not
 a destructive mirror: unrelated files already in the store remain, and generated files absent from

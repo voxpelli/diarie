@@ -2097,3 +2097,41 @@ describe('labels that change readiness', () => {
     assert.deepEqual(report['malformedFields'], { labels: ['p-1'] });
   });
 });
+
+describe('migration preflight and source fidelity', () => {
+  it('recovers escaped fences without turning example bullets into criteria', () => {
+    for (const fence of ['~~~', '```', '~~~~', '````']) {
+      const expected = [fence + 'sh', 'make test', fence].join('\n');
+      const body = [expected, '', '## Acceptance Criteria', '- Ship'].join('\n');
+      const escaped = body.replaceAll('\n', '\\n');
+      assert.deepEqual(splitBody(escaped), { description: expected, acceptanceCriteria: ['Ship'] });
+      const example = ['## Acceptance Criteria', '- Render', '  ' + fence + 'yaml', '  - literal', '  ' + fence, '- Ship'];
+      assert.deepEqual(splitBody(example.join('\\n')), splitBody(example.join('\n')));
+    }
+  });
+
+  it('retains literal escapes inside real code while decoding surrounding prose', () => {
+    const code = '~~~js\nconsole.log("\\n")\n~~~';
+    const inline = 'Use `\\n` or ```a\\nb```';
+    assert.equal(normalizeBody(code + '\n' + inline + '\\nNext'), code + '\n' + inline + '\nNext');
+  });
+
+  it('refuses decision text the saved record could not reproduce', t => {
+    for (const value of ['abc\0def', 'abc\uD800def']) {
+      const input = jsonl({ issue_type: 'decision', description: value });
+      assertRefused(migrateText(t, input, ['--lossy', '--report', 'migration.json']), 'EUSAGE', /decisions.*UTF-8/);
+    }
+  });
+
+  it('reports an unusable destination as a write error without a stack', t => {
+    const dir = tmpDir(t);
+    const root = join(dir, 'x'.repeat(300), 'project');
+    for (const args of [['migrate', EXPORT], ['init']]) {
+      const result = spawnSync(process.execPath, [CLI, ...args, '--root', root, '--json'], { cwd: dir, encoding: 'utf8' });
+      assert.equal(result.status, 1, result.stdout);
+      assert.match(result.stdout, /"code":\s*"EWRITE"/);
+      assert.doesNotMatch(result.stderr, /unexpected error|^\s*at /m);
+      assert.deepEqual(readdirSync(dir), []);
+    }
+  });
+});
