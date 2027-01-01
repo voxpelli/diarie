@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
 import {
   mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync,
 } from 'node:fs';
-import { howProject } from 'diarie';
+import { computeReady, howProject, loadProject } from 'diarie';
+import { parseSnapshot } from 'diarie/extensions';
 
 import { TRACKER_DIRS } from '../lib/extensions/diarium/schema.js';
 
@@ -225,4 +226,97 @@ test('guidance keeps authored order within input problems and within context', a
   assert.deepEqual(extensions.at(-1)?.guidance?.limitations, [
     limitations[1], limitations[3], limitations[0], limitations[2],
   ]);
+});
+
+test('live coverage reports dropped dependencies even when every row was read', async t => {
+  const root = setup(t, '- [ ] Check the archive\n');
+  const tasks = join(root, TRACKER_DIRS[0], 'tasks');
+  mkdirSync(tasks, { recursive: true });
+  const file = join(tasks, 'tasks-app.yml');
+  const graph = [
+    'tasks:',
+    '  - {id: A, type: task, title: Ship, status: pending, deps: [42]}',
+    '  - {id: "42", type: task, title: Build, status: pending}',
+  ].join('\n');
+  writeFileSync(file, graph);
+  const options = { root, only: ['diarium'] };
+  const project = await loadProject(options);
+  const guidance = await howProject(options);
+  assert.equal(guidance.warnings, undefined);
+  const live = await howProject({ ...options, coverage: true });
+  assert.equal(live.extensions[0]?.coverage?.[0]?.state, 'complete');
+  assert.match(project.warnings.join(' '), /DROPPED/);
+  assert.deepEqual(live.warnings, project.warnings);
+  assert.deepEqual(live.errors, project.validation.errors);
+  const args = [cli, 'how', '--root', root, '--only', 'diarium', '--coverage'];
+  const json = spawnSync(process.execPath, [...args, '--json'], { encoding: 'utf8' });
+  assert.equal(json.status, 0, json.stderr);
+  const answer = JSON.parse(json.stdout);
+  assert.deepEqual(answer.errors, live.errors);
+  assert.deepEqual(answer.warnings, live.warnings);
+  const text = spawnSync(process.execPath, args, { encoding: 'utf8' });
+  assert.equal(text.status, 0);
+  assert.equal(text.stderr, '');
+  for (const diagnostic of [...project.warnings, ...project.validation.errors]) {
+    assert.equal(json.stderr.split('diarie: ' + diagnostic).length, 2);
+    assert.equal(text.stdout.split(diagnostic).length, 2);
+  }
+
+  // Repair the edge without changing the coverage claim or the row count.
+  assert.ok(computeReady(project).ready.some(task => task.id === 'app/A'));
+  writeFileSync(file, graph.replace('[42]', '["42"]'));
+  const repaired = await howProject({ ...options, coverage: true });
+  assert.deepEqual(repaired.extensions[0]?.coverage, live.extensions[0]?.coverage);
+  assert.equal(repaired.warnings, undefined);
+  assert.equal(repaired.errors, undefined);
+  const { blocked } = computeReady(await loadProject(options));
+  assert.deepEqual(blocked[0]?.blockers, ['app/42']);
+});
+
+test('coverage composes sources once and keeps only actionable excerpts without invoking other hooks', async t => {
+  const root = setup(t, '- [ ] Ship\n');
+  const at = { file: 'plan.csv', line: 2, column: 1, text: 'lost' };
+  const from = { namespace: 'n', id: 'A' };
+  const to = { namespace: 'n', id: 'B' };
+  /** @type {string[]} */
+  const reads = [];
+  const unexpected = t.mock.fn(() => assert.fail('Unexpected hook'));
+  const sources = [from, to].map(key => {
+    const name = key.id.toLowerCase();
+    return {
+      name,
+      contribute: unexpected,
+      lintTasks: unexpected,
+      lintSnapshot: unexpected,
+      async readSnapshot () {
+        reads.push(name);
+        return parseSnapshot({
+          protocol: 1,
+          provider: name,
+          scope: name,
+          coverage: [{ scope: name, claim: 'all', state: 'complete' }],
+          facts: [
+            { kind: 'declaration', entity: 'task', key, payload: { type: 'task', status: 'pending' }, at: { file: 'plan.csv' } },
+            ...(key === from ? [{ kind: 'relation', relation: 'depends-on', from, to, at: { file: 'plan.csv' } }] : []),
+          ],
+          diagnostics: key === from
+            ? [
+                { severity: 'warning', effect: 'omitted', code: 'SKIP', message: 'Skipped input', at },
+                { severity: 'warning', code: 'STYLE', message: 'Use a capital', at: { ...at, text: 'private' } },
+              ]
+            : [],
+        });
+      },
+    };
+  });
+  await howProject({ root, only: sources });
+  assert.deepEqual(reads, []);
+  const live = await howProject({ root, only: sources, coverage: true });
+  assert.deepEqual(reads, ['a', 'b']);
+  assert.deepEqual(live.warnings, ['plan.csv:2:1: Skipped input']);
+  assert.deepEqual(live.excerpts, [at]);
+  assert.equal(live.errors, undefined);
+  const alone = await howProject({ root, only: sources.slice(0, 1), coverage: true });
+  assert.match(alone.errors?.join(' ') ?? '', /missing declaration "n\/B"/);
+  assert.equal(unexpected.mock.callCount(), 0);
 });
