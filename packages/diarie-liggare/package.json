@@ -1,6 +1,6 @@
 {
   "name": "diarie-liggare",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Read-only Liggare source extension for Diarie.",
   "author": "Pelle Wessman <pelle@kodfabrik.se> (https://kodfabrik.se/)",
   "license": "MIT",
