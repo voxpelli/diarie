@@ -1,10 +1,17 @@
 :root {
-  --ink: #171126;
-  --paper: #f6efde;
-  --rule: #c9bea9;
-  --note: #594f60;
-  --violet: #5f40b9;
-  --leaf: #2e5a1f;
+  color-scheme: light dark;
+  /* Paper and archive pairs from brand/tokens.css, inlined for offline use. */
+  --ink: light-dark(#171126, #efe6d2);
+  --paper: light-dark(#f6efde, #171126);
+  --surface: light-dark(#efe6d2, #1f1733);
+  --rule: light-dark(#c9bea9, #493d60);
+  --note: light-dark(#594f60, #b7abdd);
+  --violet: light-dark(#5f40b9, #d3c4ff);
+  --tint: light-dark(#e9e0f6, #332653);
+  --leaf: light-dark(#2e5a1f, #bcdfaa);
+  --before: light-dark(#ede5d4, #2a1f45);
+  --after: light-dark(#e4efdc, #1c332d);
+  --error: light-dark(#a83732, #e8756b);
 }
 * { box-sizing: border-box }
 body {
@@ -15,17 +22,38 @@ body {
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
-main { max-width: 1080px; margin: auto; padding: clamp(16px, 4vw, 48px) }
-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 16px; border-bottom: 1px solid var(--ink); font-size: 14px; text-align: right }
-.brand { display: flex; align-items: center; gap: 8px; font: bold 32px Fraunces, Georgia, serif; letter-spacing: -.03em }
-svg { width: 52px; height: 52px }
-h1 { margin: .64em 0; font: 400 clamp(32px, 5vw, 52px)/1.08 Fraunces, Georgia, serif; letter-spacing: -.025em }
+main, .bar { width: min(100% - 32px, 92%, 1000px); margin: auto }
+header { background: var(--surface); border-bottom: 1px solid var(--rule) }
+.bar { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px 24px; padding: 14px 0 }
+.brand { display: flex; align-items: center; gap: 7px; font: bold 26px Fraunces, Georgia, serif; letter-spacing: -.03em }
+.brand svg { width: 40px; height: 40px }
+.revision { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 18px; font-size: 14px; color: var(--note) }
+.revision span { color: var(--ink); font-weight: 600 }
+.revision a { text-decoration: none }
+fieldset { display: none; margin: 0; padding: 2px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper) }
+@supports (color: light-dark(black, white)) and selector(:has(input:checked)) {
+  @media screen {
+    fieldset { display: flex }
+    :root:has([value="light"]:checked) { color-scheme: light }
+    :root:has([value="dark"]:checked) { color-scheme: dark }
+  }
+}
+label { position: relative; display: grid; place-items: center; width: 36px; height: 34px; color: var(--note); border: 1px solid transparent; border-radius: 5px }
+label svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+label input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; opacity: 0 }
+label:hover { color: var(--ink); background: var(--surface) }
+label:has(:checked) { background: var(--tint); color: var(--violet); border-color: currentColor }
+.lead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 32px; padding: clamp(24px, 4vw, 42px) 0 }
+h1 { margin: 0; font: 400 clamp(32px, 4.5vw, 48px)/1.08 Fraunces, Georgia, serif; letter-spacing: -.03em }
 h2, h3 { margin: 0; font: bold 23px/1.28 Fraunces, Georgia, serif; text-wrap: pretty; max-width: 56ch }
-nav { display: flex; flex-wrap: wrap; gap: 6px 24px; margin: -10px 0 22px }
+nav { display: grid; font-size: 14px }
+nav a { padding: 3px 14px; border-left: 2px solid var(--rule); text-decoration: none }
+nav a:hover, nav a:focus-visible { border-color: currentColor }
 p, dl, dd, details { margin: 8px 0 0 }
 p, small, footer, .record div { color: var(--note) }
 code { font: .93em/1.45 "Fragment Mono", ui-monospace, monospace }
 h2 code, h3 code { font-size: .82em }
+.entry code, .fields code { background: var(--surface); padding: .08em .25em; border-radius: 3px }
 article {
   border-top: 1px solid var(--rule);
   display: grid;
@@ -38,39 +66,55 @@ article {
 .record { grid-area: record; font-size: 15px }
 .record div { margin-top: 6px; font-size: 14px }
 .entry { grid-area: entry }
-.sources { grid-area: sources; display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 14px; margin-top: 10px }
+.sources { grid-area: sources; display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 13px; margin-top: 12px }
+.sources > * { padding: 4px 8px; border-radius: 4px; background: var(--tint); text-decoration: none }
+.sources code { font-size: 1em }
 .fields { grid-area: fields }
-strong { color: #492d99 }
+strong { color: var(--violet) }
 .ready { color: var(--leaf) }
 dt { margin-top: 18px; font-weight: 650 }
 dt small { margin-left: .4em; font-weight: 500 }
 dd { font-size: 15px }
-.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr)); gap: 6px }
-.pair > div { background: #eae2d0; padding: 12px 16px }
-.pair .new { background: #e4efdc }
-b { display: block; color: var(--note); margin-bottom: 4px; font-size: 14px }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr)); gap: 1px; border: 1px solid var(--rule); border-radius: 6px; overflow: clip; background: var(--rule) }
+.pair > div { background: var(--before); padding: 14px 16px }
+.pair .new { background: var(--after) }
+b { display: block; color: var(--note); margin-bottom: 6px; font: 600 13px/1.5 "Fragment Mono", ui-monospace, monospace }
 .new b { color: var(--leaf) }
 ul { padding-left: 1.15em; margin: 0 }
 li + li { margin-top: 10px }
-aside, section, footer { padding: 20px 0; border-top: 1px solid var(--ink) }
-aside h2 { color: #a83732; margin-bottom: 10px }
+aside, section, footer { padding: 20px 0; border-top: 1px solid var(--rule) }
+aside h2 { color: var(--error); margin-bottom: 10px }
 aside ul { margin-top: 14px }
 footer { font-size: 14px }
 footer p { max-width: 72ch }
 a, summary { cursor: pointer; color: var(--violet); text-underline-offset: .2em }
 summary { font-size: 14px; width: fit-content; padding: 4px 0 }
 a:hover, summary:hover { color: var(--ink); text-decoration: underline; text-decoration-thickness: 2px }
-:focus-visible, :target { outline: 2px solid var(--violet); outline-offset: 4px }
-::selection { color: var(--ink); background: #dcccf5 }
+:focus-visible, label:has(:focus-visible), :target { outline: 2px solid var(--violet); outline-offset: 4px }
+::selection { color: var(--paper); background: var(--violet) }
+@media (forced-colors: active) {
+  label { border: none }
+  label:has(:checked) {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    outline-color: CanvasText;
+  }
+}
 @media (max-width: 720px) {
-  header { text-align: left }
+  .bar { grid-template-columns: 1fr auto; gap: 8px }
+  .revision { grid-row: 2; grid-column: 1 / -1; font-size: 13px }
+  nav { display: flex; flex-wrap: wrap; gap: 4px }
+  nav a { padding: 3px 10px }
   article { display: block; padding: 18px 0 24px }
   .record { margin-bottom: 10px }
   h2, h3 { font-size: 21px }
 }
 @media print {
+  :root { color-scheme: light }
   body { background: white; font-size: 11pt }
-  main { padding: 0 }
+  main, .bar { width: 100% }
+  .pair > div { border: 1px solid var(--rule) }
   article { display: block; break-inside: avoid }
   details::details-content { content-visibility: visible }
   a, summary { color: inherit }

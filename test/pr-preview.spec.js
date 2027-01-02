@@ -5,6 +5,8 @@ import { test } from 'node:test';
 import {
   mkdirSync, mkdtempSync, rmSync, writeFileSync,
 } from 'node:fs';
+import { fromHtml } from 'hast-util-from-html';
+import { visit } from 'unist-util-visit';
 
 import { compare } from '../scripts/pr-preview/compare.js';
 import { render } from '../scripts/pr-preview/render.js';
@@ -12,6 +14,21 @@ import { render } from '../scripts/pr-preview/render.js';
 /** @import { TestContext } from 'node:test' */
 
 const refs = { repo: 'example/plan', base: 'a'.repeat(40), head: 'b'.repeat(40) };
+
+test('the offline preview offers named theme choices and follows the system without scripts', () => {
+  const html = render({ problems: [], roadmap: [], tasks: [] }, refs);
+  /** @type {[string, string, boolean][]} */
+  const choices = [];
+  visit(fromHtml(html), 'element', ({ properties, tagName }) => {
+    assert.notEqual(tagName, 'script');
+    if (tagName === 'input') {
+      assert.equal(properties['type'], 'radio');
+      assert.equal(properties['name'], 'theme');
+      choices.push([String(properties['ariaLabel']), String(properties['value']), Boolean(properties['checked'])]);
+    }
+  });
+  assert.deepEqual(choices, [['System', 'system', true], ['Light', 'light', false], ['Dark', 'dark', false]]);
+});
 
 /**
  * @param {TestContext} t

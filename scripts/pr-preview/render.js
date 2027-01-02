@@ -11,6 +11,16 @@ import { plainText } from '../../lib/utils/plain-text.js';
 const css = readFileSync(new URL('style.css', import.meta.url), 'utf8');
 const mark = readFileSync(new URL('../../brand/diarie-mark.svg', import.meta.url), 'utf8').replace('role="img"', 'aria-hidden="true"');
 
+// Native radio controls work in the sandbox without script or storage access.
+const appearance = `<fieldset aria-label="Color theme">
+  <label title="Follow system theme"><input type="radio" name="theme" value="system" aria-label="System" checked>
+    <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v4M8 21h8"/></svg></label>
+  <label title="Light theme"><input type="radio" name="theme" value="light" aria-label="Light">
+    <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></label>
+  <label title="Dark theme"><input type="radio" name="theme" value="dark" aria-label="Dark">
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></svg></label>
+</fieldset>`;
+
 /**
  * @param {string} value
  * @returns {string}
@@ -198,7 +208,7 @@ function total (count, noun) {
 /**
  * @param {Report} report
  * @param {Revisions} refs
- * @returns {{ title:string, body:string }}
+ * @returns {{ title:string, body:string, nav?:string }}
  */
 function review ({ problems, roadmap, tasks }, refs) {
   if (problems.length) {
@@ -255,10 +265,10 @@ function review ({ problems, roadmap, tasks }, refs) {
     parts.push({ title: `${total(paths.size, 'linked path')} changed`, body: coverage });
   }
   const links = parts.slice(1).map(({ title }, i) => `<a href="#group-${i + 2}">${title}</a>`);
-  const nav = links.length ? `<nav aria-label="Other changes">${links.join('')}</nav>` : '';
   return {
     title: parts[0]?.title ?? 'Plan changes',
-    body: nav + parts.map(({ body, title }, i) => `<div id="group-${i + 1}" role="group" aria-label="${title}">${body}</div>`).join(''),
+    nav: links.length ? `<nav aria-label="Other changes">${links.join('')}</nav>` : '',
+    body: parts.map(({ body, title }, i) => `<div id="group-${i + 1}" role="group" aria-label="${title}">${body}</div>`).join(''),
   };
 }
 
@@ -288,15 +298,17 @@ export function render (report, refs) {
   const { base, head, repo } = refs;
   if (repo && !/^[\w.-]+\/[\w.-]+$/.test(repo)) throw new Error('Invalid repository');
   if (![base, head].every(sha => /^[a-f\d]{40}$/.test(sha))) throw new Error('Expected full commit IDs');
-  const { body, title } = review(report, refs);
+  const { body, nav = '', title } = review(report, refs);
   const range = `Merge base <code>${base.slice(0, 9)}</code> → Head <code>${head.slice(0, 9)}</code>`;
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
 <title>${title} · ${text(repo)} ${head.slice(0, 9)} · diarie</title><style>${css}</style></head>
-<body><main><header><div class="brand">${mark}diarie</div><div>${text(repo)}
-<div>${repo ? `<a href="https://github.com/${repo}/compare/${base}...${head}">${range}</a>` : range}</div></div></header>
-<h1>${title}</h1>${body}
+<body><header><div class="bar"><div class="brand">${mark}diarie</div>
+<div class="revision">${repo ? `<span>${text(repo)}</span><a href="https://github.com/${repo}/compare/${base}...${head}">${range}</a>` : range}</div>
+${appearance}</div></header>
+<main><div class="lead"><h1>${title}</h1>${nav}</div>${body}
 <footer>Built-in Diarium and linked roadmaps only. Project extensions are off.
 <details><summary>How to read this comparison</summary>
 <p>Tasks match by qualified ID. Search the task file for the part after the slash.
