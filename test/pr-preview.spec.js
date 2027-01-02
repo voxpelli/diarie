@@ -43,7 +43,64 @@ test('a prerequisite can change readiness without edits to the dependent task', 
   ]);
   const html = render(report, refs);
   assert.ok(html.includes('blocked → ready'));
+  assert.ok(html.includes('Recorded status · pending'));
+  assert.match(html, /<h1>1 task became ready<\/h1>/);
+  assert.match(html, /<a href="#task-1">demo\/A<\/a> \(now completed\)/);
+  assert.match(html, /id="task-1"/);
+  assert.match(html, /1 task marked completed/);
+  assert.ok(html.indexOf('blocked → ready') < html.indexOf('<h2>Review</h2>'));
   assert.ok(html.includes(`/blob/${refs.head}/${file}`));
+});
+
+test('a child completing does not invent a change to an empty prerequisite list', async t => {
+  const file = '.diarium/tasks/tasks-demo.yml';
+  const original = `tasks:
+  - { id: A, type: task, title: Review, status: pending }
+  - { id: B, type: task, title: Ship, status: pending, parent: A }
+`;
+  const report = await compare(plan(t, { [file]: original }), plan(t, { [file]: original.replace('pending, parent', 'completed, parent') }));
+  const html = render(report, refs);
+  assert.match(html, /Blocking children/);
+  assert.doesNotMatch(html, /Blocking prerequisites/);
+});
+
+test('a regression leads the report even when another task becomes ready', async t => {
+  const file = '.diarium/tasks/tasks-demo.yml';
+  const original = `tasks:
+  - { id: A, type: task, title: Review, status: pending }
+  - { id: B, type: task, title: Ship, status: pending, deps: [A] }
+`;
+  const updated = original.replace('pending, deps: [A]', 'pending').replace('pending', 'pending, deps: [B]');
+  const html = render(await compare(plan(t, { [file]: original }), plan(t, { [file]: updated })), refs);
+  assert.match(html, /<h1>1 task became blocked<\/h1>/);
+  assert.match(html, /href="#group-2">1 task became ready/);
+});
+
+test('shared evidence is recoverable once, preserving order, edits and duplicates', async t => {
+  const file = '.diarium/tasks/tasks-demo.yml';
+  const base = 'tasks: [{ id: A, type: task, title: Review, status: pending, description: Earlier, acceptance_criteria: [First, Repeat, Repeat, Last] }]';
+  const head = base.replace('Earlier', 'Earlier finished').replace('Repeat, Repeat', 'Repeat, Middle, Repeat');
+  const html = render(await compare(plan(t, { [file]: base }), plan(t, { [file]: head })), refs);
+  assert.match(html, /Still ready/);
+  assert.match(html, /Acceptance criteria <small>4 → 5/);
+  assert.match(html, /First.*Repeat.*Middle.*Repeat.*Last/s);
+  assert.equal(html.match(/Repeat/g)?.length, 2);
+  assert.equal(html.match(/Earlier/g)?.length, 1);
+  assert.match(html, /<b>Appended<\/b> finished/);
+});
+
+test('roadmap coverage changes cite the link and preserve the original item and destination', async t => {
+  const child = { 'sub/ROADMAP.md': '- [ ] [See this](./item.md)' };
+  const base = plan(t, { ...child, 'ROADMAP.md': '# Plan\n\n[Sub](./sub/ROADMAP.md)' });
+  const head = plan(t, { ...child, 'ROADMAP.md': '# Plan' });
+  const lost = render(await compare(base, head), refs);
+  const gained = render(await compare(head, base), refs);
+  assert.match(lost, /No longer linked/);
+  assert.ok(lost.includes(`/blob/${refs.base}/ROADMAP.md#L3`));
+  assert.doesNotMatch(lost, /Removed from plan/);
+  assert.match(gained, /Newly linked/);
+  assert.ok(gained.includes(`/blob/${refs.head}/ROADMAP.md#L3`));
+  assert.ok(gained.includes('./item.md'));
 });
 
 test('moving lines and reordering duplicate titles preserve the checked and open counts', async t => {
@@ -101,4 +158,90 @@ test('adding or removing a task keeps its details and the correct revision link'
   assert.ok(added.includes('Check the result') && added.includes(`/blob/${refs.head}/${file}`));
   assert.ok(removed.includes('Removed') && removed.includes(`/blob/${refs.base}/${file}`));
   assert.ok(!removed.includes(`/blob/${refs.head}/${file}`));
+});
+
+test('a blocked task still reports a stalled prerequisite alongside its active dependency and child', async t => {
+  const original = `tasks:
+  - { id: A, type: task, title: Review, status: pending }
+  - { id: B, type: task, title: Ship, status: pending, deps: [A, C] }
+  - { id: C, type: task, title: Fix, status: completed }
+  - { id: D, type: task, title: Test, status: pending, parent: B }
+`;
+  const base = plan(t, { '.diarium/tasks/tasks-demo.yml': original });
+  const head = plan(t, { '.diarium/tasks/tasks-demo.yml': original.replace('completed', 'cancelled') });
+  const report = await compare(base, head);
+  assert.deepEqual(report.problems, []);
+  const ship = report.tasks.find(change => change.after?.context === 'demo/B');
+  assert.equal(ship?.before?.state, 'blocked');
+  assert.equal(ship?.after?.state, 'blocked');
+  assert.deepEqual(ship?.after?.fields['blockers'], ['demo/A']);
+  assert.deepEqual(ship?.after?.fields['children'], ['demo/D']);
+  assert.deepEqual(ship?.after?.fields['attention'], ['demo/C (cancelled)']);
+});
+
+test('reordering stalled dependencies and children leaves readiness reasons unchanged', async t => {
+  const rows = [
+    '  - { id: A, type: task, title: Review, status: cancelled }',
+    '  - { id: B, type: task, title: Ship, status: pending, deps: [A, C] }',
+    '  - { id: C, type: task, title: Fix, status: failed }',
+    '  - { id: D, type: task, title: Test, status: deferred, parent: B }',
+    '  - { id: E, type: task, title: Check, status: cancelled, parent: B }',
+  ];
+  const base = plan(t, { '.diarium/tasks/tasks-demo.yml': 'tasks:\n' + rows.join('\n') });
+  const head = plan(t, { '.diarium/tasks/tasks-demo.yml': 'tasks:\n' + rows.toReversed().join('\n').replace('[A, C]', '[C, A]') });
+  const report = await compare(base, head);
+  assert.deepEqual(report.problems, []);
+  assert.deepEqual(report.tasks, []);
+});
+
+test('linking and unlinking an existing roadmap differs from editing its contents', async t => {
+  const path = 'sub/child/ROADMAP.md';
+  const parent = { 'sub/ROADMAP.md': '[Child](child/ROADMAP.md)' };
+  const link = '# Plan\n\n[Sub](./sub/ROADMAP.md)';
+  const items = '- [ ] Check\n- [~] Ship';
+  const linked = plan(t, { ...parent, 'ROADMAP.md': link, [path]: items });
+  const unlinked = plan(t, { ...parent, 'ROADMAP.md': '# Plan', [path]: items });
+  const emptied = plan(t, { ...parent, 'ROADMAP.md': link, [path]: '# Plan' });
+  const source = { file: 'ROADMAP.md', line: 3 };
+  const lost = await compare(linked, unlinked);
+  const gained = await compare(unlinked, linked);
+  const removed = await compare(linked, emptied);
+  assert.deepEqual(lost.roadmap.map(change => change.before?.unlinked), [source, source]);
+  assert.deepEqual(gained.roadmap.map(change => change.after?.unlinked), [source, source]);
+  assert.deepEqual(removed.roadmap.map(change => change.before?.unlinked), [undefined, undefined]);
+});
+
+test('a marked item without heading data cannot match a top-level checkbox', async t => {
+  const base = plan(t, { 'ROADMAP.md': '## Package\n- [~] Ship' });
+  const head = plan(t, { 'ROADMAP.md': '- [x] Ship' });
+  const report = await compare(base, head);
+  assert.deepEqual(report.roadmap.map(({ after, before }) => [before?.state, after?.state]), [
+    ['[~]', undefined], [undefined, 'checked'],
+  ]);
+});
+
+test('duplicate titles with distinct evidence keep the correct state transitions and citations', async t => {
+  const base = plan(t, { 'ROADMAP.md': '- [ ] [Check](mac)\n- [x] [Check](linux)' });
+  const head = plan(t, { 'ROADMAP.md': '- [ ] [Check](linux)\n- [x] [Check](mac)' });
+  const report = await compare(base, head);
+  assert.deepEqual(report.roadmap.map(({ after, before }) => [before?.state, after?.state, before?.at.line, after?.at.line]), [
+    ['open', 'checked', 1, 2], ['checked', 'open', 2, 1],
+  ]);
+});
+
+test('a checkbox with two indistinguishable predecessors does not imply either one was completed', async t => {
+  const base = plan(t, { 'ROADMAP.md': '- [ ] Check\n- [ ] Check' });
+  const head = plan(t, { 'ROADMAP.md': '- [x] Check' });
+  const report = await compare(base, head);
+  assert.deepEqual(report.roadmap.map(({ after, before }) => [before?.state, after?.state]), [
+    ['open', undefined], ['open', undefined], [undefined, 'checked'],
+  ]);
+});
+
+test('changing an issue reference below the title changes the checkbox evidence', async t => {
+  const base = plan(t, { 'ROADMAP.md': '- [ ] Check\n\n  See #12' });
+  const head = plan(t, { 'ROADMAP.md': '- [ ] Check\n\n  See #34' });
+  const report = await compare(base, head);
+  assert.deepEqual(report.roadmap[0]?.before?.fields['issue_refs'], ['#12']);
+  assert.deepEqual(report.roadmap[0]?.after?.fields['issue_refs'], ['#34']);
 });

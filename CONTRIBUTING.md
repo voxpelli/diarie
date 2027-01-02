@@ -50,13 +50,19 @@ Keep the shared replay parser in `test/properties/helpers/fast-check.js`.
 Open **Artifacts → Diarie** on a GitHub pull request. If the tab is missing,
 enable [Pull Request Artifacts](https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/adding-artifacts-to-a-pull-request)
 in your account’s feature preview. The **Diarie preview** workflow also saves
-`diarie.html` as a download. Forks and Dependabot use the download only.
+`diarie.html` as a ZIP download for 14 days. The run summary links to it.
+Use the download for forks, Dependabot or reports too large to embed.
 
 The report compares the merge base with the exact head commit. Both reads
 use the same built-in readers with project configuration disabled. A task
-can become ready when another task changes. Checklist lines have no stable
-IDs, so a move or rewrite can appear as a removal and an addition. A missing
-linked roadmap or invalid input can prevent a reliable comparison.
+can become ready when another task changes. Follow a blocking task’s ID to
+its change in the report. To find a task in the linked YAML file, search
+for the part of its ID after the slash.
+
+Checklist lines have no stable IDs, so a move or rewrite can appear as a
+removal and an addition. When a whole roadmap leaves the comparison, the
+report cites the previous link. That says nothing about whether the work
+was completed. A broken link or invalid input can prevent a comparison.
 
 To reproduce the report locally, start from a clean PR checkout after
 `npm install`. Change `origin/main` if the PR targets another branch.
