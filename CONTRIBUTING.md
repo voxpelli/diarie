@@ -50,7 +50,8 @@ Keep the shared replay parser in `test/properties/helpers/fast-check.js`.
 Open **Artifacts → Diarie** on a GitHub pull request. If the tab is missing,
 enable [Pull Request Artifacts](https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/adding-artifacts-to-a-pull-request)
 in your account’s feature preview. The **Diarie preview** workflow also saves
-`diarie.html` as a ZIP download for 14 days. The run summary links to it.
+`diarie.html`, `diarie.md` and `diarie.json` in a ZIP for 14 days.
+The run summary links to it.
 Use the download for forks, Dependabot or reports too large to embed.
 
 The report follows your system theme. Use the sun or moon in the header
@@ -87,10 +88,17 @@ To reproduce the report locally, start from a clean PR checkout after
 before=$(git merge-base origin/main HEAD)
 preview=$(mktemp -d)
 git worktree add --detach "$preview/base" "$before"
-node scripts/pr-preview.js "$preview/base" . "$before" "$(git rev-parse HEAD)" > "$preview/diarie.html"
+node cli.js diff "$preview/base"
+node cli.js diff "$preview/base" --html > "$preview/diarie.html"
+node cli.js diff "$preview/base" --markdown > "$preview/diarie.md"
+node cli.js diff "$preview/base" --json > "$preview/diarie.json"
 git worktree remove "$preview/base"
 echo "$preview/diarie.html"
 ```
+
+Local reports cite paths in the two directories. The workflow adds
+GitHub links pinned to the two commits and generates all three formats from
+one comparison.
 
 ## Try the packages before release
 

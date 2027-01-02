@@ -1040,7 +1040,7 @@ describe('`--help` is a REQUEST, not a mistake (the oracle check:prose-commands 
   // STDERR and exited 1. That made --help useless as a uniform way to interrogate the CLI —
   // which is precisely what a prose-command checker needs it for.
 
-  for (const sub of ['how', 'ready', 'reconcile', 'stats', 'validate', 'init', 'migrate']) {
+  for (const sub of ['diff', 'how', 'ready', 'reconcile', 'stats', 'validate', 'init', 'migrate']) {
     it(`\`${sub} --help\` exits 0 and prints the usage on stdout`, () => {
       const { code, err, out } = run([sub], ['--help'], FIXTURES);
       assert.equal(code, 0);
@@ -1931,7 +1931,7 @@ describe('A POSITIONAL IS NEVER DISCARDED IN SILENCE', () => {
   // files, and refuse a word that is not one, which covers `ready pending` all the same.
 
   const FILE_READERS = ['how', 'ready', 'reconcile', 'stats', 'validate'];
-  const POSITIONAL_REFUSERS = COMMAND_NAMES.filter(name => name !== 'migrate' && !FILE_READERS.includes(name));
+  const POSITIONAL_REFUSERS = COMMAND_NAMES.filter(name => !['diff', 'migrate', ...FILE_READERS].includes(name));
 
   for (const sub of FILE_READERS) {
     it(`\`${sub} pending\` is refused, since there is no such file`, () => {
@@ -1977,7 +1977,7 @@ describe('A POSITIONAL IS NEVER DISCARDED IN SILENCE', () => {
     // and fails until it passes `allowPositionals: false` — which is what stops the flag from
     // being a convention four call sites happen to follow today.
     assert.deepEqual(
-      [...POSITIONAL_REFUSERS, ...FILE_READERS, 'migrate'].toSorted(),
+      [...POSITIONAL_REFUSERS, ...FILE_READERS, 'diff', 'migrate'].toSorted(),
       [...COMMAND_NAMES].toSorted(),
       'a command is neither refusing positionals nor declared as taking one'
     );

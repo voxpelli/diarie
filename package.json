@@ -27,7 +27,7 @@
     "packages/*"
   ],
   "engines": {
-    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
+    "node": "^24.15.0 || >=26.0.0"
   },
   "bin": {
     "diarie": "cli.js"
@@ -53,6 +53,12 @@
   "files": [
     "cli.js",
     "lib/**/*.js",
+    "lib/diff/style.css",
+    "brand/diarie-lockup.svg",
+    "brand/tokens.css",
+    "brand/fonts/Fraunces-VF.woff2",
+    "brand/fonts/FragmentMono-Regular.woff2",
+    "brand/fonts/*-OFL.txt",
     "lib/extensions/*.md",
     "lib/extensions/*/README.md",
     "lib/extensions/*/ROADMAP.md",
@@ -101,6 +107,7 @@
   "dependencies": {
     "@voxpelli/typed-utils": "^5.0.0",
     "js-yaml": "^4.1.0",
+    "markdown-or-chalk": "^0.4.0",
     "mdast-util-to-string": "^4.0.0",
     "peowly": "^2.0.1",
     "peowly-commands": "^2.0.0",
@@ -119,7 +126,7 @@
     "@types/hast": "^3.0.5",
     "@types/js-yaml": "^4.0.9",
     "@types/mdast": "^4.0.4",
-    "@types/node": "^22.20.1",
+    "@types/node": "^24.19.5",
     "@types/opentype.js": "^1.3.10",
     "@voxpelli/ast-grep-rules": "^0.2.0",
     "@voxpelli/eslint-config": "^25.1.0",

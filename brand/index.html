@@ -802,12 +802,16 @@ footer .fine a{padding:.45rem .1rem}
 
   <section>
     <div class="wrap">
-      <h2>The commands, all seven</h2>
-      <p class="measure">Five read, and two write a store that is not there yet.
+      <h2>The commands</h2>
+      <p class="measure">Six read, and two create a store.
       Each has
       <code style="white-space:nowrap">--help</code> and <code style="white-space:nowrap">--json</code>. For
       <code>migrate</code>, <code style="white-space:nowrap">--json</code> only covers errors.</p>
       <dl class="cmds">
+        <div><dt>diarie diff</dt>
+          <dd>Compare a previous project directory with the current one. See what became
+          ready and why. Use <code>--html</code> or <code>--markdown</code> for a report
+          and <code>--json</code> for an agent.</dd></div>
         <div><dt>diarie how</dt>
           <dd>What is read here, by which extensions, and what they leave out. A good first
           command for an agent.</dd></div>
@@ -832,9 +836,9 @@ footer .fine a{padding:.45rem .1rem}
           <dd>Checks what was read: dangling dependencies, cycles,
           unknown values, stray files.</dd></div>
       </dl>
-      <p class="muted measure">The five that read also take file names, <code>--extension</code>,
-      <code>--only</code> and <code>--no-extensions</code>. All seven take
-      <code>--root</code>.</p>
+      <p class="muted measure">The single-project readers also take file names, <code>--extension</code>,
+      <code>--only</code> and <code>--no-extensions</code>. All commands except
+      <code>diff</code> take <code>--root</code>.</p>
     </div>
   </section>
 

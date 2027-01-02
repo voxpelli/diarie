@@ -8,8 +8,10 @@ import {
 import { fromHtml } from 'hast-util-from-html';
 import { visit } from 'unist-util-visit';
 
-import { compare } from '../scripts/pr-preview/compare.js';
-import { render } from '../scripts/pr-preview/render.js';
+import { compare } from '../lib/diff/compare.js';
+import { render } from '../lib/diff/html.js';
+import { comparisonData } from '../lib/diff/report.js';
+import { renderText } from '../lib/diff/text.js';
 
 /** @import { TestContext } from 'node:test' */
 
@@ -144,6 +146,17 @@ test('a prerequisite can change readiness without edits to the dependent task', 
   assert.match(html, /1 task marked completed/);
   assert.match(html, /blocked → ready.*dir="auto">Review<\/span>/s);
   assert.ok(html.includes(`/blob/${refs.head}/${file}`));
+  const markdown = renderText(report, { markdown: true, refs });
+  assert.match(markdown, /## 1 task became ready\n\n<details><summary><strong>Ship<\/strong> · blocked → ready/);
+  assert.match(markdown, /Dependency `demo\/A` was completed/);
+  assert.ok(markdown.includes(`/blob/${refs.base}/${file}`));
+  assert.ok(markdown.includes(`/blob/${refs.head}/${file}`));
+  assert.match(renderText(report, {}), /Helped unblock demo\/B/);
+  const data = comparisonData(report, refs);
+  assert.ok('summary' in data);
+  assert.deepEqual(data.summary.taskOutcomes, { completed: 1, becameReady: 1 });
+  assert.deepEqual(data.tasks.find(task => task.id === 'demo/B')?.causes, [{ kind: 'dependency', id: 'demo/A' }]);
+  assert.deepEqual(data.tasks.find(task => task.id === 'demo/A')?.helpedUnblock, ['demo/B']);
 });
 
 test('a child completing does not invent a change to an empty prerequisite list', async t => {
@@ -173,6 +186,10 @@ test('a removed dependency is never given credit for making the task ready', asy
     assert.match(html, /blocked → ready/);
     assert.match(html, /Dependencies blocking this task/);
     assert.doesNotMatch(html, /Why it’s ready|Helped unblock/);
+    assert.doesNotMatch(renderText(report, { markdown: true }), /Why it’s ready|Helped unblock/);
+    const data = comparisonData(report, refs);
+    assert.ok('tasks' in data);
+    assert.deepEqual(data.tasks.find(task => task.id === 'demo/B')?.causes, []);
   }
 });
 
@@ -265,6 +282,29 @@ test('a broken link or unreadable task store cannot masquerade as removed work',
     assert.ok(report.problems.some(message => message.startsWith('Head')));
     assert.deepEqual(report.roadmap, []);
     assert.match(render(report, refs), /Comparison unavailable/);
+    assert.match(renderText(report, { markdown: true }), /^# Comparison unavailable/);
+    assert.ok(!('summary' in comparisonData(report, refs)));
+  }
+});
+
+test('Markdown disclosures and terminal lines keep project strings as text', () => {
+  const roadmap = ['</summary><script>', 'Check\n- fake task'].map(title => ({
+    after: {
+      title,
+      context: '',
+      at: { file: 'ROADMAP.md' },
+      state: 'open',
+      fields: { annotation: '[click](javascript:alert())\u001B[31mred' },
+    },
+  }));
+  const report = { tasks: [], problems: [], roadmap };
+  const markdown = renderText(report, { markdown: true });
+  assert.equal(markdown.match(/<\/summary>/g)?.length, 2);
+  assert.ok(markdown.includes('&lt;script&gt;'));
+  assert.ok(!markdown.includes('[click]('));
+  for (const text of [markdown, renderText(report, { details: true })]) {
+    assert.ok(!text.includes('\u001B[31mred'));
+    assert.ok(!text.includes('\n- fake task'));
   }
 });
 
@@ -342,6 +382,14 @@ test('linking and unlinking an existing roadmap differs from editing its content
   assert.deepEqual(lost.roadmap.map(change => change.before?.unlinked), [source, source]);
   assert.deepEqual(gained.roadmap.map(change => change.after?.unlinked), [source, source]);
   assert.deepEqual(removed.roadmap.map(change => change.before?.unlinked), [undefined, undefined]);
+  assert.match(renderText(lost, { markdown: true }), /No longer linked.*2 items left the comparison\. This does not establish deletion or completion\./s);
+  assert.match(renderText(gained, { summary: true }), /1 newly linked/);
+  const data = comparisonData(lost, refs);
+  assert.ok('summary' in data);
+  assert.equal(data.summary.linkedPaths, 1);
+  assert.deepEqual(data.roadmap, []);
+  assert.equal(data.linkedPaths[0]?.action, 'unlinked');
+  assert.equal(data.linkedPaths[0]?.items.length, 2);
 });
 
 test('a marked item without heading data cannot match a top-level checkbox', async t => {

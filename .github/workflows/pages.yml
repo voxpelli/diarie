@@ -47,7 +47,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
       # diarie is deliberately lockfile-less (npm-workspace heritage; the Node CI and
       # release-please workflows install the same way), so `npm ci` — which REQUIRES a
       # package-lock.json — cannot be used here.

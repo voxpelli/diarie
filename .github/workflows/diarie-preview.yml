@@ -33,12 +33,16 @@ jobs:
         run: |
           before=$(git merge-base "$BASE" "$HEAD")
           git worktree add --detach "$RUNNER_TEMP/before" "$before"
-          node scripts/pr-preview.js "$RUNNER_TEMP/before" . "$before" "$HEAD" > "$RUNNER_TEMP/diarie.html"
+          node scripts/pr-preview.js "$RUNNER_TEMP/before" . "$before" "$HEAD" \
+            "$RUNNER_TEMP/diarie.md" "$RUNNER_TEMP/diarie.json" > "$RUNNER_TEMP/diarie.html"
       - uses: actions/upload-artifact@v4
         id: report
         with:
           name: diarie-preview
-          path: ${{ runner.temp }}/diarie.html
+          path: |
+            ${{ runner.temp }}/diarie.html
+            ${{ runner.temp }}/diarie.md
+            ${{ runner.temp }}/diarie.json
           if-no-files-found: error
           retention-days: 14
       - name: Link the full report
@@ -46,7 +50,7 @@ jobs:
           DOWNLOAD: ${{ steps.report.outputs.artifact-url }}
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          printf '[Download the Diarie report for `%.9s`](%s) (ZIP, 14 days)\n' "$HEAD" "$DOWNLOAD" >> "$GITHUB_STEP_SUMMARY"
+          printf '[Download the Diarie report for `%.9s`](%s) (HTML, Markdown and JSON, ZIP, 14 days)\n' "$HEAD" "$DOWNLOAD" >> "$GITHUB_STEP_SUMMARY"
 
   # No checkout or execution of PR code in the job with write access.
   publish:
