@@ -1,121 +1,201 @@
 :root {
   color-scheme: light dark;
-  /* Paper and archive pairs from brand/tokens.css, inlined for offline use. */
-  --ink: light-dark(#171126, #efe6d2);
-  --paper: light-dark(#f6efde, #171126);
-  --surface: light-dark(#efe6d2, #1f1733);
-  --rule: light-dark(#c9bea9, #493d60);
-  --note: light-dark(#594f60, #b7abdd);
-  --violet: light-dark(#5f40b9, #d3c4ff);
-  --tint: light-dark(#e9e0f6, #332653);
-  --leaf: light-dark(#2e5a1f, #bcdfaa);
-  --before: light-dark(#ede5d4, #2a1f45);
-  --after: light-dark(#e4efdc, #1c332d);
-  --error: light-dark(#a83732, #e8756b);
+  --paper: light-dark(#fff, #101115);
+  --surface: light-dark(#f7f8fa, #191a20);
+  --ink: light-dark(#171b27, #f1f2f6);
+  --text: light-dark(#353b4c, #d0d2dc);
+  --note: light-dark(#606879, #a5a9b9);
+  --rule: light-dark(#e2e5ec, #2b2d36);
+  --border: light-dark(#d5d9e2, #383a46);
+  --violet: light-dark(#5940ba, #bbaeff);
+  --tint: light-dark(#f1eeff, #2a2542);
+  --leaf: light-dark(#116744, #76daa9);
+  --plus: light-dark(#e8f8ef, #12291f);
+  --error: light-dark(#ac353f, #ffa1a8);
+  --minus: light-dark(#fff1f1, #321d23);
+  --mono: "Fragment Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 * { box-sizing: border-box }
 body {
   margin: 0;
   background: var(--paper);
-  color: var(--ink);
-  font: 16px/1.5 system-ui, sans-serif;
+  color: var(--text);
+  font: 14px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  letter-spacing: -.008em;
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
-main, .bar { width: min(100% - 32px, 92%, 1000px); margin: auto }
-header { background: var(--surface); border-bottom: 1px solid var(--rule) }
-.bar { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px 24px; padding: 14px 0 }
-.brand { display: flex; align-items: center; gap: 7px; font: bold 26px Fraunces, Georgia, serif; letter-spacing: -.03em }
-.brand svg { width: 40px; height: 40px }
-.revision { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 18px; font-size: 14px; color: var(--note) }
-.revision span { color: var(--ink); font-weight: 600 }
-.revision a { text-decoration: none }
-fieldset { display: none; margin: 0; padding: 2px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper) }
+main, .bar { width: min(100% - 32px, 92%, 1120px); margin: auto }
+h1, h2, h3, p, dl, dd, ol, ul { margin: 0 }
+h1, h2, h3, strong, dt { color: var(--ink); font-weight: 600 }
+h1 { font-size: clamp(24px, 3vw, 30px); line-height: 1.22; letter-spacing: -.035em }
+h2, h3 { font-size: 18px; line-height: 1.42; letter-spacing: -.02em }
+code, .gutter, .pair b { font: 12.5px/1.6 var(--mono); letter-spacing: 0 }
+h2 code, h3 code, p code, dd code { font-size: .9em; background: var(--surface); padding: 1px 4px; border-radius: 4px }
+a, summary { cursor: pointer; color: var(--violet); text-underline-offset: 3px }
+a:hover, summary:hover { color: var(--ink); text-decoration: underline }
+:focus-visible, label:has(:focus-visible) { outline: 2px solid var(--violet); outline-offset: 2px }
+::selection { color: var(--paper); background: var(--violet) }
+.icon, label svg { width: 16px; height: 16px; vertical-align: -.2em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round }
+
+header { border-bottom: 1px solid var(--rule) }
+.bar, .brand, .repo, .lead, .record, .sources, footer { display: flex; align-items: center }
+.bar { gap: 16px; min-height: 64px; padding: 10px 0 }
+.brand { color: var(--ink); gap: 6px; font: bold 24px Fraunces, Georgia, serif; letter-spacing: -.04em }
+.brand svg { width: 34px; height: 34px }
+.repo { gap: 6px; font-weight: 550; color: var(--ink) }
+.repo::before { content: '/'; color: var(--border); font: 20px/1 system-ui; margin-right: 10px }
+.repo svg { color: var(--note) }
+.revision, .revision a { margin-left: auto; font-size: 12px; color: var(--note); text-decoration: none }
+.revision .icon { margin-right: 7px }
+.revision code { color: var(--text); font-size: 12px; padding: 3px 5px; background: var(--surface); border-radius: 4px }
+.revision a:hover code { color: var(--violet); background: var(--tint) }
+.lead { justify-content: space-between; gap: 12px; padding: 30px 0 24px }
+fieldset { display: none; flex: none; gap: 2px; margin: 0; padding: 2px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface) }
+label { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 32px; height: 30px; color: var(--note); border: 1px solid transparent; border-radius: 6px }
+label input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; opacity: 0 }
+label:hover { color: var(--ink) }
+label:has(:checked) { background: var(--paper); color: var(--violet); border-color: var(--border) }
+.layout label { font-size: 13px; font-weight: 550; padding: 0 10px }
 @supports (color: light-dark(black, white)) and selector(:has(input:checked)) {
   @media screen {
-    fieldset { display: flex }
+    header fieldset { display: flex }
     :root:has([value="light"]:checked) { color-scheme: light }
     :root:has([value="dark"]:checked) { color-scheme: dark }
   }
-}
-label { position: relative; display: grid; place-items: center; width: 36px; height: 34px; color: var(--note); border: 1px solid transparent; border-radius: 5px }
-label svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
-label input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; opacity: 0 }
-label:hover { color: var(--ink); background: var(--surface) }
-label:has(:checked) { background: var(--tint); color: var(--violet); border-color: currentColor }
-.lead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 32px; padding: clamp(24px, 4vw, 42px) 0 }
-h1 { margin: 0; font: 400 clamp(32px, 4.5vw, 48px)/1.08 Fraunces, Georgia, serif; letter-spacing: -.03em }
-h2, h3 { margin: 0; font: bold 23px/1.28 Fraunces, Georgia, serif; text-wrap: pretty; max-width: 56ch }
-nav { display: grid; font-size: 14px }
-nav a { padding: 3px 14px; border-left: 2px solid var(--rule); text-decoration: none }
-nav a:hover, nav a:focus-visible { border-color: currentColor }
-p, dl, dd, details { margin: 8px 0 0 }
-p, small, footer, .record div { color: var(--note) }
-code { font: .93em/1.45 "Fragment Mono", ui-monospace, monospace }
-h2 code, h3 code { font-size: .82em }
-.entry code, .fields code { background: var(--surface); padding: .08em .25em; border-radius: 3px }
-article {
-  border-top: 1px solid var(--rule);
-  display: grid;
-  grid-template-columns: minmax(180px, 23%) 1fr;
-  grid-template-areas: "record entry" "record sources" "record fields";
-  gap: 0 clamp(20px, 3vw, 40px);
-  padding: 26px 0 32px;
-  scroll-margin: 12px;
-}
-.record { grid-area: record; font-size: 15px }
-.record div { margin-top: 6px; font-size: 14px }
-.entry { grid-area: entry }
-.sources { grid-area: sources; display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 13px; margin-top: 12px }
-.sources > * { padding: 4px 8px; border-radius: 4px; background: var(--tint); text-decoration: none }
-.sources code { font-size: 1em }
-.fields { grid-area: fields }
-strong { color: var(--violet) }
-.ready { color: var(--leaf) }
-dt { margin-top: 18px; font-weight: 650 }
-dt small { margin-left: .4em; font-weight: 500 }
-dd { font-size: 15px }
-.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr)); gap: 1px; border: 1px solid var(--rule); border-radius: 6px; overflow: clip; background: var(--rule) }
-.pair > div { background: var(--before); padding: 14px 16px }
-.pair .new { background: var(--after) }
-b { display: block; color: var(--note); margin-bottom: 6px; font: 600 13px/1.5 "Fragment Mono", ui-monospace, monospace }
-.new b { color: var(--leaf) }
-ul { padding-left: 1.15em; margin: 0 }
-li + li { margin-top: 10px }
-aside, section, footer { padding: 20px 0; border-top: 1px solid var(--rule) }
-aside h2 { color: var(--error); margin-bottom: 10px }
-aside ul { margin-top: 14px }
-footer { font-size: 14px }
-footer p { max-width: 72ch }
-a, summary { cursor: pointer; color: var(--violet); text-underline-offset: .2em }
-summary { font-size: 14px; width: fit-content; padding: 4px 0 }
-a:hover, summary:hover { color: var(--ink); text-decoration: underline; text-decoration-thickness: 2px }
-:focus-visible, label:has(:focus-visible), :target { outline: 2px solid var(--violet); outline-offset: 4px }
-::selection { color: var(--paper); background: var(--violet) }
-@media (forced-colors: active) {
-  label { border: none }
-  label:has(:checked) {
-    forced-color-adjust: none;
-    background: Highlight;
-    color: HighlightText;
-    outline-color: CanvasText;
+  @media screen and (min-width: 760px) {
+    main:has(.pair > div + div) .layout { display: flex }
   }
 }
-@media (max-width: 720px) {
-  .bar { grid-template-columns: 1fr auto; gap: 8px }
-  .revision { grid-row: 2; grid-column: 1 / -1; font-size: 13px }
-  nav { display: flex; flex-wrap: wrap; gap: 4px }
-  nav a { padding: 3px 10px }
-  article { display: block; padding: 18px 0 24px }
-  .record { margin-bottom: 10px }
-  h2, h3 { font-size: 21px }
+
+.workspace { display: flex; align-items: flex-start; gap: 32px; border-top: 1px solid var(--rule) }
+.changes { flex: 1; min-width: 0 }
+nav { width: 24%; position: sticky; top: 0; max-height: 100vh; overflow-y: auto; padding: 18px 16px 16px 0; border-right: 1px solid var(--rule) }
+nav div + div { margin-top: 16px }
+nav a { display: flex; gap: 9px; align-items: flex-start; line-height: 1.45; color: var(--text); text-decoration: none; padding: 7px 8px; font-size: 13px; border-radius: 5px }
+nav a:first-child { font-size: 12px; font-weight: 600; color: var(--note) }
+nav a:hover, nav a:focus-visible { background: var(--tint); color: var(--violet) }
+nav a:focus-visible { outline-offset: -2px }
+nav span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+nav .hint { display: block; color: var(--note); font-size: 11px }
+nav i { margin-top: 3px }
+article, [role="group"] { scroll-margin: 12px }
+article:target, [role="group"]:target { outline: 2px solid var(--violet); outline-offset: 6px; border-radius: 5px }
+article, section, aside { padding: 24px 0 }
+article + article, [role="group"] + [role="group"], section + section { border-top: 1px solid var(--rule) }
+.content, .record { min-width: 0 }
+.record { gap: 6px 16px; flex-wrap: wrap; font-size: 13px; color: var(--note); margin-bottom: 8px }
+strong { display: inline-flex; align-items: center; gap: 7px; font-weight: 550 }
+.status { display: inline-block; flex: none; width: 13px; height: 13px; border-radius: 50%; border: 1.6px solid currentColor; color: var(--note) }
+.ready { color: var(--leaf); box-shadow: inset 0 0 0 2px var(--paper); background: currentColor }
+.done { border: 0; background: var(--violet); position: relative }
+.done::after { content: ''; position: absolute; top: 3px; left: 3px; width: 6px; height: 3px; border: solid var(--paper); border-width: 0 0 1.6px 1.6px; transform: rotate(-45deg) }
+.blocked, .removed { color: var(--error); display: inline-grid; place-items: center }
+.blocked::after, .removed::after { content: ''; width: 7px; height: 1.5px; background: currentColor }
+.blocked::after { transform: rotate(-45deg) }
+ol { list-style: none; padding: 0 }
+.trail small { display: block; margin-bottom: 8px; color: var(--note); font-size: 12px; font-weight: 600 }
+ol li + li { margin-top: 5px }
+ol svg { margin-right: 6px; color: var(--note) }
+.sources { flex-wrap: wrap; gap: 5px 10px; font-size: 12px; color: var(--note) }
+.sources > .icon { margin-right: -5px }
+.sources code { font-size: 12px }
+.sources a, section > a { text-decoration: none; font-weight: 500; display: inline-block }
+.sources a:hover, section > a:hover { text-decoration: underline }
+a .icon { width: 13px; height: 13px; margin-left: 2px }
+.task .sources { margin-top: 8px }
+p { color: var(--note); margin-top: 6px }
+.roadmap .content { border: 1px solid var(--border); border-radius: 8px; overflow: clip }
+.roadmap .sources { padding: 10px 14px; background: var(--surface); border-bottom: 1px solid var(--rule) }
+.roadmap .sources > code { color: var(--ink); font-weight: 550; margin-right: auto }
+.roadmap .entry { display: flex; align-items: baseline; gap: 12px; padding: 16px }
+.roadmap h2, .roadmap h3 { font-size: 15px; font-weight: 500; letter-spacing: -.008em; line-height: 1.6 }
+.roadmap [data-sign="+"] { background: var(--plus) }
+.roadmap [data-sign="−"] { background: var(--minus) }
+.gutter { display: flex; gap: 15px; color: var(--note); white-space: nowrap; flex: none }
+.gutter b { color: var(--text) }
+.roadmap .content > p, .roadmap dl { padding: 0 16px 14px }
+.roadmap dt .icon { margin-right: 5px }
+.roadmap dt:has(.icon) { color: var(--note); font-weight: 500 }
+.roadmap dt:has(.icon) + dd ul { list-style: none; padding: 0; font: 13px/1.6 var(--mono) }
+@media (min-width: 900px) {
+  .changes:only-child > div > article { display: grid; grid-template-columns: minmax(0, 1fr) 25%; gap: 40px }
+  .changes:only-child > div > article .record { grid-column: 2; grid-row: 1; display: grid; align-content: start; gap: 14px; border-left: 1px solid var(--rule); padding: 2px 0 10px 24px; align-self: start }
+  .changes:only-child .trail { padding-top: 14px; border-top: 1px solid var(--rule) }
+  .changes:only-child ol li { display: flex; align-items: baseline }
+  .changes:only-child ol li:last-child { color: var(--ink); font-weight: 500 }
+  .changes:only-child ol li:nth-child(n+3) { padding-left: 18px }
+  nav + .changes .trail { width: 100% }
+  nav + .changes .trail small { display: none }
+  nav + .changes ol li { display: inline }
+}
+dt { margin: 16px 0 6px; font-size: 13px }
+dt small { margin-left: 6px; color: var(--note); font: 12px var(--mono) }
+dd { font-size: 14px }
+ul { padding-left: 1.25em }
+li + li { margin-top: 6px }
+details { margin-top: 10px }
+summary { font-size: 13px; font-weight: 500; padding: 4px 0; width: fit-content }
+dd > details { margin: 0; padding: 2px 12px; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px }
+dd > details[open] { padding-bottom: 10px }
+dd > details summary { color: var(--note) }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 1px; border: 1px solid var(--rule); border-radius: 6px; overflow: clip; background: var(--rule) }
+.pair > div { background: var(--minus); padding: 10px 14px }
+.pair .new { background: var(--plus) }
+.pair b { display: block; color: var(--error); margin-bottom: 4px; font-weight: 600 }
+.new b { color: var(--leaf) }
+/* The two dependency lists are snapshots. A blocker can occur on both sides. */
+dd.pair ul:has(li:only-child) { list-style: none; padding: 0 }
+div.pair ul { padding-left: 22px }
+div.pair li::marker { content: '−  '; color: var(--error); font-family: var(--mono) }
+div.pair .new li::marker { content: '+  '; color: var(--leaf) }
+main:has([value="unified"]:checked) .pair { grid-template-columns: 1fr }
+.pair:has(+ details), details:has(+ .pair) { margin-bottom: 4px }
+aside h2 { color: var(--error) }
+aside ul { margin-top: 12px }
+footer { align-items: baseline; gap: 8px 24px; flex-wrap: wrap; justify-content: space-between; padding: 16px 0; border-top: 1px solid var(--rule); color: var(--note); font-size: 13px }
+footer details { margin: 0 }
+footer details[open] { width: 100% }
+footer p { max-width: 76ch }
+@media (max-width: 899px) {
+  .workspace { display: block }
+  nav { position: static; width: auto; display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 6px 0; border: 0; border-bottom: 1px solid var(--rule) }
+  nav div + div { margin: 0 }
+  nav a:first-child { color: var(--violet) }
+  nav a:not(:first-child), nav div:first-child, nav:not(:has(div + div)), .trail small { display: none }
+  ol li { display: inline }
+  ol li + li::before { content: ' / ' }
+  ol .icon { display: none }
+}
+@media (max-width: 759px) {
+  .bar { flex-wrap: wrap; gap: 8px 12px; padding: 12px 0 }
+  .repo { order: 3; width: 100%; font-size: 13px }
+  .repo::before { display: none }
+  header fieldset { margin-left: auto }
+  .revision { width: 100%; order: 4 }
+  .revision .icon { display: none }
+  article, section, aside { padding: 18px 0 }
+  .lead { padding: 20px 0 }
+  .pair { grid-template-columns: 1fr }
+  .roadmap .entry { padding: 12px; gap: 9px }
+  .gutter { gap: 8px }
+  .task .sources > code { width: calc(100% - 24px) }
+  .task .sources > code + a { margin-left: 21px }
+  .record { gap: 5px 12px }
+  .record .trail { width: 100% }
+}
+@media (forced-colors: active) {
+  label { border: none }
+  label:has(:checked) { forced-color-adjust: none; background: Highlight; color: HighlightText; outline-color: CanvasText }
 }
 @media print {
   :root { color-scheme: light }
   body { background: white; font-size: 11pt }
   main, .bar { width: 100% }
+  .workspace { display: block }
+  nav { display: none }
+  article { break-inside: avoid }
   .pair > div { border: 1px solid var(--rule) }
-  article { display: block; break-inside: avoid }
   details::details-content { content-visibility: visible }
   a, summary { color: inherit }
 }

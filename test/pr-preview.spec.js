@@ -15,7 +15,7 @@ import { render } from '../scripts/pr-preview/render.js';
 
 const refs = { repo: 'example/plan', base: 'a'.repeat(40), head: 'b'.repeat(40) };
 
-test('the offline preview offers named theme choices and follows the system without scripts', () => {
+test('the offline preview defaults to the system theme and split comparisons without scripts', () => {
   const html = render({ problems: [], roadmap: [], tasks: [] }, refs);
   /** @type {[string, string, boolean][]} */
   const choices = [];
@@ -23,11 +23,38 @@ test('the offline preview offers named theme choices and follows the system with
     assert.notEqual(tagName, 'script');
     if (tagName === 'input') {
       assert.equal(properties['type'], 'radio');
-      assert.equal(properties['name'], 'theme');
-      choices.push([String(properties['ariaLabel']), String(properties['value']), Boolean(properties['checked'])]);
+      if (properties['name'] === 'theme') assert.ok(properties['ariaLabel']);
+      choices.push([String(properties['name']), String(properties['value']), Boolean(properties['checked'])]);
     }
   });
-  assert.deepEqual(choices, [['System', 'system', true], ['Light', 'light', false], ['Dark', 'dark', false]]);
+  assert.deepEqual(choices, [
+    ['theme', 'system', true], ['theme', 'light', false], ['theme', 'dark', false],
+    ['layout', 'split', true], ['layout', 'unified', false],
+  ]);
+});
+
+test('the index links each change to its own evidence even when titles repeat', async t => {
+  const base = plan(t, { 'ROADMAP.md': '# Plan' });
+  const head = plan(t, { 'ROADMAP.md': '# Plan / Tools\n- [ ] Same\n- [ ] Same' });
+  const html = render(await compare(base, head), refs);
+  assert.match(html, /<li>Plan \/ Tools<\/li>/);
+  assert.match(html, /ROADMAP\.md#L2/);
+  assert.match(html, /ROADMAP\.md#L3/);
+  assert.match(html, /ROADMAP\.md:2<\/code> Same/);
+  assert.match(html, /ROADMAP\.md:3<\/code> Same/);
+  const ids = new Set();
+  /** @type {string[]} */
+  const links = [];
+  visit(fromHtml(html), 'element', ({ properties }) => {
+    const { href, id } = properties;
+    if (typeof href === 'string' && href.startsWith('#')) links.push(href.slice(1));
+    if (id) {
+      assert.ok(!ids.has(id));
+      ids.add(id);
+    }
+  });
+  assert.equal(links.length, 3);
+  assert.deepEqual(new Set(links), ids);
 });
 
 /**

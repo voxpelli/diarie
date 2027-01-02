@@ -57,6 +57,10 @@ The report follows your system theme. Use the sun or moon in the header
 to switch this view to light or dark. The monitor restores the system
 setting. Printing always uses a light background.
 
+On wider screens, use the change index to jump between items. Choose
+**Split** to compare values side by side or **Unified** to read them in
+sequence. Narrow screens stack the two versions automatically.
+
 The report compares the merge base with the exact head commit. Both reads
 use the same built-in readers with project configuration disabled. A task
 can become ready when another task changes. Follow a blocking task’s ID to

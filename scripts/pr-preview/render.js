@@ -21,6 +21,30 @@ const appearance = `<fieldset aria-label="Color theme">
     <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></svg></label>
 </fieldset>`;
 
+const layout = `<fieldset class="layout" aria-label="Comparison layout">
+  <label><input type="radio" name="layout" value="split" checked>
+    <svg aria-hidden="true" viewBox="0 0 20 20"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="M10 3v14"/></svg>Split</label>
+  <label><input type="radio" name="layout" value="unified">
+    <svg aria-hidden="true" viewBox="0 0 20 20"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="M2 10h16"/></svg>Unified</label>
+</fieldset>`;
+
+const icons = {
+  file: 'M12 2H5v16h11V6l-4-4Zm0 0v5h4M8 11h5m-5 3h4',
+  repo: 'M4 16V4a2 2 0 0 1 2-2h10v13H6a1.5 1.5 0 0 0 0 3h1m8-3v3h1M7 5v6',
+  compare: 'M5 6v8a2 2 0 1 0 0 4 2 2 0 0 0 0-4M2 8l3-3 3 3m7 6V6a2 2 0 1 0 0-4 2 2 0 0 0 0 4m-3 6 3 3 3-3',
+  link: 'M7 13l6-6m-5 1-4 4a3 3 0 0 0 4 4l3-3m1-1 4-4a3 3 0 0 0-4-4L9 7',
+  external: 'M6 14 15 5M6 5h9v9',
+  branch: 'M4 3v7a3 3 0 0 0 3 3h9m-4-4 4 4-4 4',
+};
+
+/**
+ * @param {keyof typeof icons} name
+ * @returns {string}
+ */
+function icon (name) {
+  return `<svg aria-hidden="true" class="icon" viewBox="0 0 20 20"><path d="${icons[name]}"/></svg>`;
+}
+
 /**
  * @param {string} value
  * @returns {string}
@@ -41,13 +65,31 @@ function prose (value) {
  * @param {Entry['at']} location
  * @param {string} label
  * @param {string} url
+ * @param {boolean} [shared] The path already appears beside both revision links.
  * @returns {string}
  */
-function source ({ file, line }, label, url) {
+function source ({ file, line }, label, url, shared = false) {
   if (!file) return '';
-  const citation = `${label} · <code>${text(file)}${line ? `:${line}` : ''}</code>`;
+  const place = `${text(file)}${line ? `:${line}` : ''}`;
+  const citation = shared ? label : `${label} · <code>${place}</code>`;
   const path = file.split('/').map(segment => encodeURIComponent(segment)).join('/');
-  return url ? `<a href="${url}/${path}${line ? `#L${line}` : ''}">${citation}</a>` : `<span>${citation}</span>`;
+  return url ? `<a aria-label="${label} · ${place}" href="${url}/${path}${line ? `#L${line}` : ''}">${citation}${icon('external')}</a>` : `<span>${citation}</span>`;
+}
+
+/**
+ * @param {Change} change
+ * @param {Revisions} refs
+ * @returns {string}
+ */
+function sources ({ after, before }, { base, head, repo }) {
+  const at = after?.at ?? before?.at;
+  if (!at?.file) return '';
+  const shared = !before || !after || (before.at.file === after.at.file && before.at.line === after.at.line);
+  const file = shared ? `<code>${text(at.file)}${at.line ? `:${at.line}` : ''}</code>` : '';
+  const url = repo && `https://github.com/${repo}/blob/`;
+  const from = before ? source(before.at, 'Before', url && url + base, shared) : '';
+  const to = after ? source(after.at, 'After', url && url + head, shared) : '';
+  return `<div class="sources">${icon('file')}${file}${from}${to}</div>`;
 }
 
 /**
@@ -152,7 +194,7 @@ function differences (before, after, tasks) {
 function contents (item, task) {
   const fields = Object.entries(item.fields)
     .filter(([, value]) => value !== undefined && value !== false && !(isStringArray(value) && !value.length))
-    .map(([key, value]) => `<dt>${label(key)}</dt><dd>${show(value, undefined, key === 'description' || key === 'acceptance_criteria')}</dd>`);
+    .map(([key, value]) => `<dt>${key === 'links' ? icon('link') : ''}${label(key)}</dt><dd>${show(value, undefined, key === 'description' || key === 'acceptance_criteria')}</dd>`);
   if (!fields.length) return '';
   const list = `<dl>${fields.join('')}</dl>`;
   return task ? `<details><summary>Task details</summary>${list}</details>` : list;
@@ -160,17 +202,28 @@ function contents (item, task) {
 
 /**
  * @param {Change} change
- * @param {Revisions} refs
- * @param {TaskIndex} [tasks]
  * @returns {string}
  */
-function row ({ after, before }, { base, head, repo }, tasks) {
+function indicator ({ after, before }) {
+  const state = (after ?? before)?.state;
+  if (!after && !before?.unlinked) return 'removed';
+  if (state === 'ready') return 'ready';
+  if (state === 'blocked' || state === 'needs attention') return 'blocked';
+  if (state === 'completed' || state === 'checked') return 'done';
+  return 'open';
+}
+
+/**
+ * @param {Change} change
+ * @param {Revisions} refs
+ * @param {TaskIndex} [tasks]
+ * @param {string} [anchor]
+ * @returns {string}
+ */
+function row (change, refs, tasks, anchor) {
+  const { after, before } = change;
   const item = after ?? before;
   if (!item) return '';
-  const anchor = tasks?.get(item.context)?.anchor;
-  const from = repo && `https://github.com/${repo}/blob/${base}`;
-  const to = repo && `https://github.com/${repo}/blob/${head}`;
-  const links = (before ? source(before.at, 'Before', from) : '') + (after ? source(after.at, 'After', to) : '');
   let state = text(item.state);
   if (before && after) {
     state = before.state === after.state ? `Still ${state}` : `${text(before.state)} → ${state}`;
@@ -179,21 +232,26 @@ function row ({ after, before }, { base, head, repo }, tasks) {
   }
   const { status } = item.fields;
   const recorded = tasks && before && after && status === before.fields['status'] && status !== item.state
-    ? `<div>Recorded status · ${show(status)}</div>`
+    ? `<span>Recorded status · ${show(status)}</span>`
     : '';
   const context = tasks ? `<code>${text(item.context)}</code>` : text(item.context);
+  const trail = item.headings?.map((heading, i) => `<li>${i ? icon('branch') : ''}${text(heading)}</li>`).join('');
   const previous = before && before.title !== item.title ? `<p>Previous title · ${prose(before.title)}</p>` : '';
   const details = before && after ? differences(before, after, tasks) : contents(item, Boolean(tasks));
   const warning = !after && !item.unlinked
     ? `<p>${tasks ? 'This ID is absent at the head.' : 'The item may have moved or been rewritten.'} Removal does not establish completion.</p>`
     : '';
   const heading = item.unlinked ? 'h3' : 'h2';
-  return `<article${anchor ? ` id="${anchor}"` : ''}>
-    <div class="record"><strong${after?.state === 'ready' ? ' class="ready"' : ''}>${state}</strong>
-    ${context ? `<div>${context}</div>` : ''}${recorded}</div>
-    <div class="entry"><${heading}>${prose(item.title)}</${heading}>${previous}${warning}</div>
-    <div class="sources">${links}</div>
-    <div class="fields">${details}</div></article>`;
+  const sign = item.unlinked || (before && after) ? '' : (after ? '+' : '−');
+  const gutter = !tasks && sign ? `<span class="gutter" aria-hidden="true">${item.at.line ?? ''} <b>${sign}</b></span>` : '';
+  const file = sources(change, refs);
+  return `<article class="${tasks ? 'task' : 'roadmap'}"${anchor ? ` id="${anchor}"` : ''}>
+    <div class="record"><strong><i class="status ${indicator(change)}" aria-hidden="true"></i>${state}</strong>
+      ${context ? `<span>${context}</span>` : ''}${recorded}
+      ${trail ? `<div class="trail"><small>Roadmap section</small><ol>${trail}</ol></div>` : ''}</div>
+    <div class="content">${tasks ? '' : file}
+      <div class="entry" data-sign="${sign}">${gutter}<${heading}>${prose(item.title)}</${heading}></div>
+      ${previous}${warning}${tasks ? file : ''}${details}</div></article>`;
 }
 
 /**
@@ -233,8 +291,28 @@ function review ({ problems, roadmap, tasks }, refs) {
     if (before.state === after.state) return after.state === 'blocked' ? 'still blocked' : 'other';
     return after.state;
   });
-  /** @type {{ title:string, body:string }[]} */
+  /** @type {{ title:string, body:string, links:string }[]} */
   const parts = [];
+  /**
+   * @param {string} title
+   * @param {Change[]} items
+   * @param {TaskIndex} [lookup]
+   */
+  function group (title, items, lookup) {
+    /** @type {string[]} */
+    const links = [];
+    const titles = Map.groupBy(items, item => (item.after ?? item.before)?.title);
+    const body = items.map((item, i) => {
+      const entry = item.after ?? item.before;
+      if (!entry) return '';
+      const anchor = lookup?.get(entry.context)?.anchor ?? `item-${i + 1}`;
+      const location = lookup ? entry.context : `${entry.at.file}${entry.at.line ? `:${entry.at.line}` : ''}`;
+      const hint = titles.get(entry.title)?.length === 1 ? '' : `<code class="hint">${text(location)}</code> `;
+      links.push(`<a href="#${anchor}"><i class="status ${indicator(item)}" aria-hidden="true"></i><span>${hint}${prose(entry.title)}</span></a>`);
+      return row(item, refs, lookup, anchor);
+    }).join('');
+    parts.push({ body, title, links: links.join('') });
+  }
   const transitions = /** @type {const} */ ([
     ['needs attention', 'now requiring attention'], ['blocked', 'became blocked'],
     ['ready', 'became ready'], ['completed', 'marked completed'], ['still blocked', 'still blocked'],
@@ -243,7 +321,7 @@ function review ({ problems, roadmap, tasks }, refs) {
     const items = groups.get(state);
     if (!items) continue;
     groups.delete(state);
-    parts.push({ title: `${total(items.length, 'task')} ${phrase}`, body: items.map(item => row(item, refs, index)).join('') });
+    group(`${total(items.length, 'task')} ${phrase}`, items, index);
   }
   const ordinary = roadmap.filter(change => !(change.before ?? change.after)?.unlinked);
   for (const { items, lookup, name } of [
@@ -253,21 +331,19 @@ function review ({ problems, roadmap, tasks }, refs) {
     if (!items.length) continue;
     const first = items[0];
     const action = first?.before ? (first.after ? 'revised' : 'removed from plan') : 'added';
-    parts.push({
-      title: `${total(items.length, name)} ${items.length === 1 ? action : 'changed'}`,
-      body: items.map(item => row(item, refs, lookup)).join(''),
-    });
+    group(`${total(items.length, name)} ${items.length === 1 ? action : 'changed'}`, items, lookup);
   }
   const scope = roadmap.filter(change => (change.before ?? change.after)?.unlinked);
   const paths = Map.groupBy(scope, ({ after, before }) => (after ?? before)?.at.file);
   if (paths.size) {
-    const coverage = [...paths.values()].map(group => coverageChange(group, refs)).join('');
-    parts.push({ title: `${total(paths.size, 'linked path')} changed`, body: coverage });
+    const coverage = [...paths.values()].map(entries => coverageChange(entries, refs)).join('');
+    parts.push({ title: `${total(paths.size, 'linked path')} changed`, body: coverage, links: '' });
   }
-  const links = parts.slice(1).map(({ title }, i) => `<a href="#group-${i + 2}">${title}</a>`);
+  const multiple = parts.length > 1 || tasks.length + ordinary.length > 1;
+  const links = parts.map(({ links, title }, i) => `<div><a href="#group-${i + 1}">${title}</a>${links}</div>`);
   return {
     title: parts[0]?.title ?? 'Plan changes',
-    nav: links.length ? `<nav aria-label="Other changes">${links.join('')}</nav>` : '',
+    nav: multiple ? `<nav aria-label="Changes">${links.join('')}</nav>` : '',
     body: parts.map(({ body, title }, i) => `<div id="group-${i + 1}" role="group" aria-label="${title}">${body}</div>`).join(''),
   };
 }
@@ -299,16 +375,18 @@ export function render (report, refs) {
   if (repo && !/^[\w.-]+\/[\w.-]+$/.test(repo)) throw new Error('Invalid repository');
   if (![base, head].every(sha => /^[a-f\d]{40}$/.test(sha))) throw new Error('Expected full commit IDs');
   const { body, nav = '', title } = review(report, refs);
-  const range = `Merge base <code>${base.slice(0, 9)}</code> → Head <code>${head.slice(0, 9)}</code>`;
+  const range = `${icon('compare')}Merge base <code>${base.slice(0, 9)}</code> → Head <code>${head.slice(0, 9)}</code>`;
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
 <title>${title} · ${text(repo)} ${head.slice(0, 9)} · diarie</title><style>${css}</style></head>
 <body><header><div class="bar"><div class="brand">${mark}diarie</div>
-<div class="revision">${repo ? `<span>${text(repo)}</span><a href="https://github.com/${repo}/compare/${base}...${head}">${range}</a>` : range}</div>
+${repo ? `<div class="repo">${icon('repo')}${text(repo)}</div>` : ''}
+<div class="revision">${repo ? `<a href="https://github.com/${repo}/compare/${base}...${head}">${range}</a>` : range}</div>
 ${appearance}</div></header>
-<main><div class="lead"><h1>${title}</h1>${nav}</div>${body}
+<main><div class="lead"><h1>${title}</h1>${layout}</div>
+<div class="workspace">${nav}<div class="changes">${body}</div></div>
 <footer>Built-in Diarium and linked roadmaps only. Project extensions are off.
 <details><summary>How to read this comparison</summary>
 <p>Tasks match by qualified ID. Search the task file for the part after the slash.

@@ -7,7 +7,7 @@ import { computeReady, loadProject } from '../../lib/index.js';
 
 /** @import { Project } from '../../lib/project.js' */
 /** @typedef {{ file:string, line?:number|undefined }} Location */
-/** @typedef {{ title:string, state:string, at:Location, context:string, fields:Record<string,unknown>, unlinked?:Location }} Entry */
+/** @typedef {{ title:string, state:string, at:Location, context:string, headings?:readonly string[], fields:Record<string,unknown>, unlinked?:Location }} Entry */
 /** @typedef {{ before?:Entry, after?:Entry }} Change */
 /** @typedef {{problems:string[], tasks:Change[], roadmap:Change[]}} Report */
 
@@ -105,7 +105,8 @@ function roadmap (project, other) {
     add({
       title,
       at: source,
-      context: headings.join(' / '),
+      context: '',
+      headings,
       state: checked ? 'checked' : 'open',
       fields: { annotation, links, issue_refs: issueRefs, strikethrough: Boolean(hasStrikethrough) },
     }, headings);
