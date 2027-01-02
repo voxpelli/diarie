@@ -32,7 +32,7 @@ the thing you cannot leave.
 
 ## Install
 
-Use Node.js `^22.22.2 || ^24.15.0 || >=26.0.0`. Markdown and the extension
+Use Node.js `^24.15.0 || >=26.0.0`. Markdown and the extension
 contract require Diarie 0.3 or later.
 
 ```bash
@@ -471,13 +471,54 @@ it cannot go stale, and you cannot forget to unset it when the blocker lands.
 | `diarie ready`     | List the work that is ready to start · `[--filter <status> \| --blocked] [--strict] [--json]`   |
 | `diarie reconcile` | Show where tasks disagree with other evidence, and what to edit · `[--all] [--strict] [--json]` |
 | `diarie how`       | Explain what is read, by which extensions, and what they cover · `[--coverage] [--json]`        |
+| `diarie diff`      | Compare two project directories · `<base> [head]`                                               |
 | `diarie stats`     | Totals and checklist counts · `[--sections \| --stale] [--days <n>] [--json]`                   |
 | `diarie validate`  | Check selected sources, graph integrity and project rules · `[--json]`                          |
 | `diarie migrate`   | One-way import of a [beads](https://github.com/gastownhall/beads) export                        |
 
-All read commands take [files and extensions](#choose-sources).
+Read commands other than `diff` take [files and extensions](#choose-sources).
 Use `--root <dir>` to [choose the project root](#choosing-the-project-root)
 explicitly. `init` and `migrate` never search upward.
+
+### Compare plans
+
+Give `diarie diff` a directory containing an earlier copy of the project.
+It compares that copy with the current directory, including uncommitted
+changes on disk. Pass a second directory to compare two other copies.
+
+```sh
+diarie diff ../base
+diarie diff ../base --summary
+diarie diff ../base --details
+diarie diff ../base --markdown > changes.md
+diarie diff ../base --html > changes.html
+diarie diff ../base ../head --json
+```
+
+Start with `--summary` for counts by outcome or `--details` for changed
+fields and sources. The standalone HTML report lets you expand individual
+changes. Markdown uses native headings and lists so you can read the
+report as plain text or navigate by heading in an editor.
+
+Both directories use the same built-in Diarium and linked roadmap readers
+with project configuration disabled. If either read is incomplete, `diff`
+explains why it withheld the comparison and exits with status 1.
+
+For agents, `--json` returns `version: 1` and `sources`. On success,
+`summary` counts tasks by outcome, roadmap edits and linked paths.
+Each entry in `tasks` has an `id`, an `outcome` and the available `before`
+and `after` records. For example, to find what became ready and why, run
+
+```sh
+diarie diff ../base --json | jq '.tasks[] | select(.outcome == "becameReady") | {id, causes}'
+```
+
+`causes` identifies dependencies or child tasks that explain a change in
+readiness. An empty list gives no credit for completion. `helpedUnblock`
+lists the newly ready tasks that a completion helped unblock. Edits to
+checklist items appear in `roadmap`. Items entering or leaving the comparison
+through a link appear separately in `linkedPaths`. On a failed read, check
+`code` and `problems`. The response omits counts and changes.
 
 ## Exit codes
 

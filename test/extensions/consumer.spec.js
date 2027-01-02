@@ -51,6 +51,39 @@ function run (cwd, args, status = 0, overrides = {}) {
   return result.stdout;
 }
 
+test('the installed CLI compares directories and renders standalone reports', t => {
+  const base = fixture(t);
+  const head = fixture(t);
+  writeFileSync(join(base, 'ROADMAP.md'), '- [ ] Ship change\n');
+  writeFileSync(join(head, 'ROADMAP.md'), '- [x] Ship change\n');
+  /**
+   * @param {string[]} flags
+   * @returns {string}
+   */
+  function diff (...flags) {
+    const result = spawnSync(process.execPath, [cli, 'diff', base, ...flags], { cwd: head, encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout;
+  }
+  const html = diff('--html');
+  assert.ok(html.includes('<h1>1 roadmap item revised</h1>'));
+  assert.equal(html.match(/data:font\/woff2;base64,/g)?.length, 2);
+  assert.ok(!html.includes('<script'));
+  assert.ok(!html.includes('/blob/'));
+  assert.match(diff('--markdown'), /^# 1 roadmap item revised\n.*## Ship change.*open → checked/s);
+  assert.match(diff('--details'), /After · ROADMAP.md:1/);
+  assert.match(diff(), /Ship change · open → checked/);
+  assert.doesNotMatch(diff('--summary'), /Ship change/);
+  assert.match(run(head, ['diff', base, head]), /"state": "checked"/);
+  assert.match(run(head, ['diff', base, '--html'], 1), /"EUSAGE"/);
+  assert.match(run(head, ['diff', base, base]), /"roadmap": \[\]/);
+  const unavailable = run(head, ['diff', base, fixture(t)], 1);
+  assert.match(unavailable, /"ENOSTORE"/);
+  assert.doesNotMatch(unavailable, /"summary"|"tasks"|"roadmap"/);
+  writeFileSync(join(head, 'ROADMAP.md'), Buffer.from([0xC3]));
+  assert.match(run(head, ['diff', base], 1), /"EREAD"/);
+});
+
 for (const state of /** @type {const} */ (['complete', 'partial', 'unreadable'])) {
   test(`source coverage across the library, guidance and CLI when ${state}`, async t => {
     const root = fixture(t);

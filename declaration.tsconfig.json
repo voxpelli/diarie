@@ -12,7 +12,7 @@
 
   "compilerOptions": {
     // The MCP SDK transport declarations reference the Fetch HeadersInit type.
-    "lib": ["ES2023", "DOM"],
+    "lib": ["ES2024", "DOM"],
     "rootDir": "./lib",
     "outDir": "./dist-types",
     "noEmit": false,

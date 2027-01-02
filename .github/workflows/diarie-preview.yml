@@ -1,0 +1,97 @@
+name: Diarie preview
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  # A skipped title or description edit must not cancel an in-flight report.
+  group: diarie-preview-${{ github.event.action == 'edited' && !github.event.changes.base && github.run_id || github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    if: github.event.action != 'edited' || github.event.changes.base != null
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --ignore-scripts --no-fund --no-audit
+      - name: Compare both plans with the same reader
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          before=$(git merge-base "$BASE" "$HEAD")
+          git worktree add --detach "$RUNNER_TEMP/before" "$before"
+          node scripts/pr-preview.js "$RUNNER_TEMP/before" . "$before" "$HEAD" \
+            "$RUNNER_TEMP/diarie.md" "$RUNNER_TEMP/diarie.json" > "$RUNNER_TEMP/diarie.html"
+      - uses: actions/upload-artifact@v4
+        id: report
+        with:
+          name: diarie-preview
+          path: |
+            ${{ runner.temp }}/diarie.html
+            ${{ runner.temp }}/diarie.md
+            ${{ runner.temp }}/diarie.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Link the full report
+        env:
+          DOWNLOAD: ${{ steps.report.outputs.artifact-url }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          printf '[Download the Diarie report for `%.9s`](%s) (HTML, Markdown and JSON, ZIP, 14 days)\n' "$HEAD" "$DOWNLOAD" >> "$GITHUB_STEP_SUMMARY"
+
+  # No checkout or execution of PR code in the job with write access.
+  publish:
+    needs: compare
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: diarie-preview
+      - name: Attach the report to this revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          path="repos/$GITHUB_REPOSITORY/pulls/$PR"
+          current=$(gh api "$path" --jq '.head.sha + " " + .base.ref')
+          if [[ "$current" != "$HEAD $BASE_REF" ]]; then
+            echo "The head or target branch changed. Skipping this report."
+            exit 0
+          fi
+          # Let the preview API enforce its size limit. Only recover from size errors.
+          publish_report() {
+            gh api --method PUT "$path/artifacts/Diarie" --silent \
+              -f type=embedded_html -f commit_oid="$HEAD" -F "body=@$1"
+          }
+          if error=$(publish_report diarie.html 2>&1); then
+            exit 0
+          fi
+          if [[ "$error" == *"(HTTP 413)"* ]] ||
+             { [[ "$error" == *"(HTTP 422)"* ]] && grep -Eiq 'too[ _](large|long)|exceeds.*(size|bytes|limit)' <<< "$error"; }; then
+            echo "::warning::The report is too large to embed. Download it from the workflow summary."
+            # A retarget can leave an earlier report associated with the same head.
+            run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            printf '<p>The Diarie report is too large to embed. Download it from the <a href="%s">workflow summary</a>.</p>\n' "$run" > notice.html
+            publish_report notice.html
+          else
+            printf '%s\n' "$error" >&2
+            exit 1
+          fi
