@@ -1,0 +1,13 @@
+id: no-partial-terminal-strip
+language: javascript
+message: >-
+  Use `plainText()` from `lib/utils/plain-text.js`. `stripVTControlCharacters()` leaves a carriage
+  return, and turns one escape sequence hidden inside another into one that works.
+severity: error
+files:
+  - 'lib/**'
+  - 'cli.js'
+ignores:
+  - 'lib/utils/plain-text.js'
+rule:
+  pattern: stripVTControlCharacters($$$ARGS)

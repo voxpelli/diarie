@@ -1,0 +1,13 @@
+id: no-unlisted-plain-lines
+language: javascript
+message: >-
+  `plainLines()` keeps line breaks, so a title in it could add a line. Use `plainText()` for each value.
+severity: error
+files:
+  - 'lib/**'
+  - 'cli.js'
+ignores:
+  - 'cli.js'
+  - 'lib/extensions/diarium/migrate/bootstrap.js'
+rule:
+  pattern: plainLines($$$ARGS)

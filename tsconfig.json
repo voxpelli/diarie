@@ -1,5 +1,5 @@
 {
-  "extends": "@voxpelli/tsconfig/node20.json",
+  "extends": "@voxpelli/tsconfig/node22.json",
   "files": [
     "cli.js"
   ],
@@ -10,6 +10,23 @@
     "scripts/**/*"
   ],
   "compilerOptions": {
+    "paths": {
+      "diarie": [
+        "./lib/index.js"
+      ],
+      "diarie/schema": [
+        "./lib/schema.js"
+      ],
+      "diarie/extensions/testing": [
+        "./lib/extensions-testing.js"
+      ],
+      "diarie/extensions": [
+        "./lib/extensions-contract-types.d.ts"
+      ]
+    },
+    "strict": true,
+    "noImplicitAny": true,
+    "noImplicitThis": true,
     "types": [
       "node"
     ]

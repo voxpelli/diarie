@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>What counts in a roadmap? — diarie</title>
+<meta name="description" content="How Diarie reads Markdown checkboxes, interprets other marks and follows links between roadmaps. An interactive example connects each result to its source line.">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#171126">
+<meta property="og:type" content="website">
+<meta property="og:title" content="What counts in a roadmap? — diarie">
+<meta property="og:description" content="How Diarie reads Markdown checkboxes, interprets other marks and follows links between roadmaps. An interactive example connects each result to its source line.">
+<meta property="og:url" content="https://diarie.dev/roadmaps.html">
+<meta property="og:image" content="https://diarie.dev/og.png">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiByb2xlPSJpbWciPgogIDx0aXRsZT5kaWFyaWU8L3RpdGxlPgogIDxkZXNjPkZhdmljb24gY3V0IG9mIHRoZSBkaWFyaWUgbWFyazogdGhlIHN0ZXBwZWQgaGFsbyBhbmQgdGhlIHR3byBub2RkaW5nIGJlbGxzLCBzaW1wbGlmaWVkIGZvciAxNiBwaXhlbHMuPC9kZXNjPgogIDwhLS0gZGlhcmllIGZhdmljb24gY3V0IC0gdjAuMS4xCiAgICAgICBTaW1wbGlmaWVkIGZyb20gZGlhcmllLW1hcmsuc3ZnIGZvciAxNi0zMiBweDogbGVhdmVzIGFuZCBicmFjdHMKICAgICAgIGRyb3BwZWQsIHN0cm9rZXMgdGhpY2tlbmVkLCBiZWxscyBlbmxhcmdlZC4gVXNlIHRoZSBmdWxsIG1hcmsgYXQKICAgICAgIDI0IHB4IGFuZCBhYm92ZTsgdXNlIHRoaXMgY3V0IGZvciBmYXZpY29ucyBhbmQgcGl4ZWwtc21hbGwgY2hyb21lLiAtLT4KICA8c3R5bGU+c3Zney0tbDE6IzIyMTk0MDstLWwyOiMyRTIyNTc7LS1sMzojM0MyRDZFOy0tbDQ6IzRCM0E4NzstLXA6I0VGRTZEMn08L3N0eWxlPgogIDxjaXJjbGUgY3g9IjEyOCIgY3k9IjEyMiIgcj0iMTEyIiBmaWxsPSJ2YXIoLS1sMSkiLz4KICA8Y2lyY2xlIGN4PSIxMjgiIGN5PSIxMjIiIHI9Ijg2IiAgZmlsbD0idmFyKC0tbDIpIi8+CiAgPGNpcmNsZSBjeD0iMTI4IiBjeT0iMTIyIiByPSI2MiIgIGZpbGw9InZhcigtLWwzKSIvPgogIDxjaXJjbGUgY3g9IjEyOCIgY3k9IjEyMiIgcj0iNDIiICBmaWxsPSJ2YXIoLS1sNCkiLz4KICA8ZyBmaWxsPSJub25lIiBzdHJva2U9InZhcigtLXApIiBzdHJva2UtbGluZWNhcD0icm91bmQiPgogICAgPHBhdGggZD0iTTEyOCwyMTAgQzEyNiwxODggMTI5LDE2NiAxMjYsMTQ0IiBzdHJva2Utd2lkdGg9IjExIi8+CiAgICA8cGF0aCBkPSJNMTI2LDE0NCBDMTExLDEyNiA5OSwxMTQgOTQsMTAwIiAgc3Ryb2tlLXdpZHRoPSIxMCIvPgogICAgPHBhdGggZD0iTTEyNiwxNDQgQzEzOSwxMjIgMTU0LDEwNiAxNjQsODgiIHN0cm9rZS13aWR0aD0iMTAiLz4KICA8L2c+CiAgPGcgZmlsbD0idmFyKC0tcCkiPgogICAgPHBhdGggdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOTQsMTAwKSByb3RhdGUoLTE4KSBzY2FsZSgxLjUpIiBkPSJNMCwwIEMtNywxLjUgLTkuNSw4IC05LDE1IEwtMTEuNSwyMyBMLTUuNSwyMCBMMCwyNS41IEw1LjUsMjAgTDExLjUsMjMgTDksMTUgQzkuNSw4IDcsMS41IDAsMCBaIi8+CiAgICA8cGF0aCB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxNjQsODgpIHJvdGF0ZSgyMCkgc2NhbGUoMS40MikiIGQ9Ik0wLDAgQy03LDEuNSAtOS41LDggLTksMTUgTC0xMS41LDIzIEwtNS41LDIwIEwwLDI1LjUgTDUuNSwyMCBMMTEuNSwyMyBMOSwxNSBDOS41LDggNywxLjUgMCwwIFoiLz4KICA8L2c+Cjwvc3ZnPg==">
+<link rel="stylesheet" href="foundations.css">
+<link rel="stylesheet" href="docs.css">
+<script defer src="scroll-code.js"></script>
+<script defer src="roadmap-reader.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="index.html" aria-label="diarie — home">
+      <svg viewBox="0 0 256 256" aria-hidden="true"><circle cx="128" cy="120" r="106" fill="#221940"/><circle cx="128" cy="120" r="82" fill="#2E2257"/><circle cx="128" cy="120" r="60" fill="#3C2D6E"/><circle cx="128" cy="120" r="41" fill="#4B3A87"/><g fill="none" stroke="#EFE6D2" stroke-linecap="round">
+  <path d="M128,208 C125,190 129,168 126,150" stroke-width="7"/>
+  <path d="M126,150 C112,133 101,121 98,108" stroke-width="6"/>
+  <path d="M126,150 C138,130 153,110 163,92" stroke-width="6"/>
+</g>
+<g fill="#EFE6D2">
+  <path transform="translate(98,108) rotate(-18)" d="M0,0 C-7,1.5 -9.5,8 -9,15 L-11.5,23 L-5.5,20 L0,25.5 L5.5,20 L11.5,23 L9,15 C9.5,8 7,1.5 0,0 Z"/>
+  <path transform="translate(163,92) rotate(20) scale(0.94)" d="M0,0 C-7,1.5 -9.5,8 -9,15 L-11.5,23 L-5.5,20 L0,25.5 L5.5,20 L11.5,23 L9,15 C9.5,8 7,1.5 0,0 Z"/>
+  <ellipse cx="120" cy="148" rx="5" ry="2.6" transform="rotate(-52 120 148)"/>
+  <ellipse cx="132" cy="146" rx="5" ry="2.6" transform="rotate(48 132 146)"/>
+  <ellipse cx="114" cy="176" rx="12" ry="7"  transform="rotate(-38 114 176)"/>
+  <ellipse cx="140" cy="176" rx="12" ry="7"  transform="rotate(38 140 176)"/>
+  <ellipse cx="106" cy="197" rx="20" ry="11" transform="rotate(-34 106 197)"/>
+  <ellipse cx="150" cy="197" rx="20" ry="11" transform="rotate(34 150 197)"/>
+</g></svg>
+      diarie
+    </a>
+    <nav aria-label="Site">
+      <a href="roadmaps.html" aria-current="page">roadmaps</a>
+      <a href="extensions.html">extensions</a>
+      <a href="https://tangled.org/voxpelli.com/diarie">tangled</a>
+      <a href="https://www.npmjs.com/package/diarie">npm</a>
+    </nav>
+  </div>
+</header>
+<main id="main" class="wrap plans">
+  <div class="opening">
+    <div>
+      <h1>What <em>counts</em> in a roadmap?</h1>
+      <p class="measure" id="intro">Diarie turns Markdown checkboxes into a checklist. The example shows which lines Diarie counts and which it lists separately.</p>
+    </div>
+    <svg class="sprig" viewBox="0 0 270 186" aria-hidden="true">
+      <defs>
+        <g id="flower">
+          <path d="M0 0C-14 3-10 19-17 26Q-11 24-7 29Q-3 25 1 31Q6 24 11 28L17 25C10 17 13 3 0 0" fill="#EFE6D2"/>
+          <path d="M-11 25Q-4 18-3 4Q-4 18-3 27M3 4Q6 18 5 26Q12 21 3 4" fill="#D8988F"/>
+          <path d="M-7 28l-2 5m10-3v6m6-10 3 6" stroke="#E8A13C" stroke-width="1.7" stroke-linecap="round"/>
+          <path d="M-10 1l8-3 4-5 2 6 6 3-6 1-4 5-2-5z" fill="#9CBF87"/>
+        </g>
+        <g id="leaf">
+          <path d="M0 0Q5-20 23-19L31-18 29-15 35-12 33-9 37-6 35-2 38 0 33 4 34 8 28 9 27 12Q8 16 0 0" fill="#9CBF87"/>
+          <path d="M0 0Q15-4 32-2M7-2 17-14M15-3 26-14M9-2 19 8M18-3 28 5" stroke="#2E5A1F" fill="none" stroke-width="1.2"/>
+        </g>
+      </defs>
+      <circle cx="142" cy="93" r="87" fill="#221940"/>
+      <circle cx="142" cy="93" r="69" fill="#2E2257"/>
+      <circle cx="142" cy="93" r="51" fill="#3C2D6E"/>
+      <circle cx="142" cy="93" r="34" fill="#4B3A87"/>
+      <g fill="none" stroke="#B7ABDD" stroke-width="1" opacity=".65">
+        <path stroke-dasharray="2 5" d="M29 142H240M46 69H247M79 22v141M201 8v154"/>
+        <path d="M24 142h10m-5-5v10M242 69h10m-5-5v10M196 14h10m-5-5v10"/>
+      </g>
+      <path d="M59 163Q96 140 144 150Q196 161 228 142M140 150Q147 109 141 88C131 20 85 23 79 68M141 88C142 37 189 12 201 50" fill="none" stroke="#9CBF87" stroke-width="2.7" stroke-linecap="round"/>
+      <use href="#leaf" transform="translate(88 151) rotate(-133) scale(.8)"/>
+      <use href="#leaf" transform="translate(142 135) rotate(-151) scale(1.13)"/>
+      <use href="#leaf" transform="translate(142 135) rotate(-40)"/>
+      <use href="#leaf" transform="translate(142 103) rotate(-144) scale(.5)"/>
+      <use href="#leaf" transform="translate(142 103) rotate(-43) scale(.56)"/>
+      <use href="#leaf" transform="translate(190 153) rotate(-49) scale(.75)"/>
+      <use href="#flower" transform="translate(79 68) rotate(17)"/>
+      <use href="#flower" transform="translate(201 50) rotate(-21) scale(1.08)"/>
+    </svg>
+  </div>
+
+  <div class="examples" id="examples" hidden>
+    <label for="example">Example</label>
+    <select id="example"><option>Trail maps</option></select>
+    <span>Try the release cases. Would you tag this build?</span>
+  </div>
+  <div class="reader" id="reader">
+    <div class="draft">
+      <div class="bar">
+        <label for="plan"><svg viewBox="0 0 16 18" width="15" height="17" fill="none" stroke="currentColor" aria-hidden="true"><path d="M2 1h7l5 5v11H2zM9 1v5h5M5 10h6m-6 3h4"/></svg>Markdown</label>
+        <button type="button" id="clear" hidden>Clear</button>
+        <button type="button" id="restore" hidden>Reset example</button>
+      </div>
+      <div class="paper">
+        <div id="numbers" aria-hidden="true">1
+2
+3
+4
+5
+6
+7</div>
+        <textarea id="plan" readonly autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" wrap="off" rows="8" aria-describedby="privacy" placeholder="Your Markdown roadmap…">## Trail maps
+- [x] Map the lake loop
+- [ ] Save maps offline
+- [~] Mark water stops
+
+## Access
+- Check the north gate</textarea>
+      </div>
+    </div>
+    <div class="reading" aria-label="Diarie’s reading" role="region">
+      <div class="bar"><strong>Checklist</strong><span id="counts" role="status">1 open · 1 checked</span></div>
+      <div class="results" id="results">
+        <div class="entry checked"><span>2</span><span>Map the lake loop<small>Trail maps</small></span><span>Checked</span></div>
+        <div class="entry open"><span>3</span><span>Save maps offline<small>Trail maps</small></span><span>Open</span></div>
+        <p>Outside the count</p>
+        <div class="entry marked"><span>4</span><span>Mark water stops</span><span>[~] in progress</span></div>
+        <div class="entry"><span>7</span><span>Check the north gate</span><span>Plain list</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="under">
+    <p id="privacy"><svg aria-hidden="true" width="13" height="15" viewBox="0 0 13 15" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1" y="6" width="11" height="8" rx="1.3"/><path d="M3 6V4a3.5 3.5 0 017 0v2M6.5 9v2"/></svg>One file, in your browser. No uploads or link fetching.</p>
+    <a href="#files">Project files and links ↓</a>
+  </div>
+
+  <div class="reading-guide">
+    <nav aria-label="On this page">
+      <a href="#checkboxes">Checkboxes</a>
+      <a href="#tilde">Other marks</a>
+      <a href="#headings">Headings</a>
+      <a href="#files">Files and links</a>
+      <a href="#notes">Field notes</a>
+    </nav>
+    <article>
+      <section id="checkboxes">
+        <h2>Which lines count?</h2>
+        <p>Diarie counts list items that start with a checkbox. In the <a href="#reader">example</a>, “Check the north gate” on line 7 is a plain bullet. Adding <code>[ ]</code> after the dash makes it an open item.</p>
+        <dl class="key">
+          <div><dt><code>- [ ]</code></dt><dd><strong>Open.</strong> <code>diarie ready</code> lists the item as a candidate. Diarie doesn’t infer ownership or dependencies from the checkbox.</dd></div>
+          <div><dt><code>- [x]</code> <code>- [X]</code></dt><dd><strong>Checked.</strong> <code>diarie stats</code> counts the item as checked. Nested items can still be open.</dd></div>
+          <div><dt><code>| [ ] |</code></dt><dd><strong>Table cell.</strong> A box in a table stays outside the checklist.<sup><a href="#note-table" id="ref-table">5</a></sup></dd></div>
+        </dl>
+        <p>Checkboxes in numbered lists count too. Diarie labels items from quotes and footnotes as <code>[quoted]</code> and <code>[footnote]</code>. It skips checkboxes inside code blocks.</p>
+        <p class="aside"><a href="https://github.github.com/gfm/#task-list-items-extension-">GitHub Flavored Markdown</a> defines two checkbox states, checked and unchecked. Ordinary spaces inside an empty box and before its title give the most consistent results across tools.</p>
+      </section>
+
+      <section id="tilde">
+        <h2>What does <code>[~]</code> mean?</h2>
+        <p>By default, Diarie interprets <code>[~]</code> as <strong>in progress</strong>.<sup><a href="#note-active" id="ref-active">3</a></sup> <a href="https://docs.gitlab.com/user/markdown/#task-lists">GitLab</a> uses it to mark an item as <strong>not applicable</strong>. <a href="https://tangled.org/tangled.org/core/blob/ecd3fb6347204ac0877ee3e128e63a0600aad2d6/web/src/lib/markup/markdown.ts#L85-L107">Tangled’s renderer</a> leaves <code>[~]</code> as text.</p>
+        <p>The <a href="#reader">browser example</a> lists <code>[~]</code> items under “Outside the count”. A project can define its own labels in <code>diarie.config.json</code>. The configuration below uses GitLab’s meaning for <code>[~]</code> and labels <code>[-]</code> as “deferred”.<sup><a href="#note-deferred" id="ref-deferred">4</a></sup> Custom labels change how Diarie describes these marks without changing the counts.</p>
+        <figure>
+          <figcaption id="legend">diarie.config.json</figcaption>
+          <pre tabindex="0" role="region" aria-labelledby="legend"><code>{
+  "extensions": [
+    ["roadmap", {
+      "markerLabels": {
+        "[~]": <span class="g">"inapplicable"</span>,
+        "[-]": <span class="g">"deferred"</span>
+      }
+    }]
+  ]
+}</code></pre>
+        </figure>
+        <p><a href="#files"><code>diarie how</code></a> shows which labels apply and where the marks occur. The browser example uses Diarie’s defaults.</p>
+      </section>
+
+      <section id="headings">
+        <h2>How does Diarie group items?</h2>
+        <p>Diarie groups items by file and full heading path. Two sections can have the same subheading and still appear as separate groups, such as <strong>Trail maps / Next</strong> and <strong>Access / Next</strong>.</p>
+        <p>Heading names don’t affect which items appear in <code>diarie ready</code>. An unchecked box under “Later” appears alongside unchecked boxes under “Next”.<sup><a href="#note-next" id="ref-next">1</a></sup></p>
+        <p><code>diarie stats --sections</code> counts each checkbox once, under its most specific heading in that file. Each row points to the group’s first open item, or its first item if all are checked.</p>
+      </section>
+
+      <section id="files">
+        <h2>Which files does Diarie read?</h2>
+        <p>The browser example reads one file. In a project, <code>diarie how</code> lists the files Diarie read, <code>diarie ready</code> shows open items and <code>diarie stats --sections</code> counts items by heading. The <code>--only roadmap</code> flag limits each command to the Markdown reader.</p>
+        <figure>
+          <figcaption id="commands">Markdown commands</figcaption>
+          <pre tabindex="0" role="region" aria-labelledby="commands"><code><span class="g">diarie how</span> --only roadmap
+<span class="g">diarie ready</span> --only roadmap
+<span class="g">diarie stats</span> --only roadmap --sections</code></pre>
+        </figure>
+        <h3>One plan spread across files</h3>
+        <p>By default, Diarie starts with <code>ROADMAP.md</code> at the project root. It follows relative links to other <code>ROADMAP.md</code> files inside the project and visits each file once. For example, <code>[Maps](maps/ROADMAP.md)</code> includes the map team’s plan. A path in backticks is just a mention.</p>
+        <p>If a linked roadmap lies outside the project or can’t be read, Diarie reports partial coverage. In that case, “0 open” only covers the files Diarie could read.</p>
+        <h3>A different filename</h3>
+        <p>Diarie can also read checklists in files such as <code>README.md</code>, <code>TODO.md</code> or <code>PLANS.md</code>.<sup><a href="#note-files" id="ref-files">2</a></sup> When a file is named explicitly, Diarie counts list checkboxes throughout the file, even outside a section called “Roadmap”.</p>
+        <figure>
+          <figcaption id="files-cli">Two starting files</figcaption>
+          <pre tabindex="0" role="region" aria-labelledby="files-cli"><code><span class="g">diarie ready</span> TODO.md docs/plan.md</code></pre>
+        </figure>
+        <p>Naming files on the command line replaces the project’s roadmap settings for that run, including custom labels. In <code>diarie.config.json</code>, <code>files</code> can sit alongside <code>markerLabels</code> so both settings apply. The file list replaces the default starting file.</p>
+        <details>
+          <summary>Configuration for just these two files</summary>
+          <figure>
+            <figcaption id="scope">diarie.config.json</figcaption>
+            <pre tabindex="0" role="region" aria-labelledby="scope"><code>{
+  "extensions": [
+    ["roadmap", {
+      "files": ["TODO.md", "docs/plan.md"],
+      "followLinks": false
+    }]
+  ]
+}</code></pre>
+          </figure>
+          <p>With <code>followLinks</code> set to <code>false</code>, Diarie reads only the named files. Without this setting it also follows roadmap links. Every file in the list must exist inside the project.</p>
+        </details>
+        <p class="aside"><a href="https://github.com/MrLesk/Backlog.md">Backlog.md</a> keeps task records in separate files. Diarie can read Markdown checklists in those files. It doesn’t import the board or interpret task metadata.</p>
+      </section>
+
+      <section id="notes">
+        <h2>Field notes</h2>
+        <p>These links point to the revisions we read. Each project counts once per observation.</p>
+        <h3>Three projects</h3>
+        <ol>
+          <li id="note-next">Different uses of “Next” in <a href="https://github.com/stisla/stisla/blob/1b2d21233eb04fd4da745abefd510ab012f49f5f/ROADMAP.md#L17-L25">Stisla</a>, <a href="https://github.com/labstack/echo/blob/207d69645f7c30977d507021d4cf68d604fdaca1/ROADMAP.md#L21-L43">Echo</a> and <a href="https://github.com/benoitc/gunicorn/blob/5ced50eedef45f46fa77702f6a6c5e3272bb9278/docs/content/roadmap.md#L33-L40">Gunicorn</a>. <a href="#ref-next" aria-label="Back to headings">↩︎</a></li>
+          <li id="note-files">Plans in <a href="https://github.com/2noise/ChatTTS/blob/77b89ee281cd479f5b1a787ada330dc975ca1f2a/README.md#L29-L53">ChatTTS</a>, <a href="https://github.com/groue/GRDB.swift/blob/ba709ef3c4976c5bde0eea7e997d6a7e31ac1c8d/TODO.md">GRDB.swift</a> and <a href="https://github.com/jd-opensource/taro-ui/blob/d0653307e44015ebf6de382f0a31dab4c9756e15/PLANS.md#L40-L46">Taro UI</a>. <a href="#ref-files" aria-label="Back to filenames">↩︎</a></li>
+          <li id="note-active"><a href="https://github.com/stisla/stisla/blob/1b2d21233eb04fd4da745abefd510ab012f49f5f/ROADMAP.md#L25">Stisla</a>, <a href="https://github.com/pass-with-high-score/universal-installer/blob/edd23982c236580f9ab471d5f3ad0e530970e20c/docs/TV_ROADMAP.md#L8">Universal Installer</a> and <a href="https://github.com/endel/quic-zig/blob/a8db82a8133d909f55101995f1198c150edbbb9d/TODO.md#L9">quic-zig</a> all define <code>[~]</code> as “in progress”. <a href="#ref-active" aria-label="Back to work in progress">↩︎</a></li>
+        </ol>
+        <h3>Two projects</h3>
+        <ol start="4">
+          <li id="note-deferred"><a href="https://github.com/microsoft/AgentPlatformAdvisor/blob/04355d8d5a77816c78c85b2c3e4656b9568060dd/TODO.md#L6">Agent Platform Advisor</a> and <a href="https://github.com/rayclaw/rayclaw/blob/a08e49a1e39f43e032ad9b4f658aa9453031a7bb/docs/rayclaw-evolution-tasks.md#L10-L14">RayClaw</a> both use <code>[-]</code> for deferred or dropped work. <a href="#ref-deferred" aria-label="Back to custom labels">↩︎</a></li>
+        </ol>
+        <h3>Individual examples</h3>
+        <ol start="5">
+          <li id="note-table">Table cells in <a href="https://github.com/beehive-lab/TornadoVM/blob/2eee6c2620479e7c1218cb1cc590042539a5ec25/tornado-native-libs/tornado-cudnn/ROADMAP.md#L7-L139">TornadoVM</a>. <a href="#ref-table" aria-label="Back to table cells">↩︎</a></li>
+        </ol>
+      </section>
+    </article>
+  </div>
+</main>
+<footer><div class="wrap"><a href="#main">Back to the reader ↑</a> · <a href="extensions.html">Extensions</a> · <a href="index.html">Diarie home</a></div></footer>
+</body>
+</html>

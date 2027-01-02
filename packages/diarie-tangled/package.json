@@ -1,0 +1,42 @@
+{
+  "name": "diarie-tangled",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Experimental read-only Tangled issues source for Diarie.",
+  "author": "Pelle Wessman <pelle@kodfabrik.se> (https://kodfabrik.se/)",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/voxpelli/diarie.git",
+    "directory": "packages/diarie-tangled"
+  },
+  "exports": {
+    ".": {
+      "types": "./index-types.d.ts",
+      "default": "./index.js"
+    }
+  },
+  "files": [
+    "index.js",
+    "index-types.d.ts",
+    "README.md"
+  ],
+  "scripts": {
+    "check": "tsc --noEmit -p tsconfig.json",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "zod": "^4.4.3"
+  },
+  "peerDependencies": {
+    "diarie": ">=0.3.0"
+  },
+  "devDependencies": {
+    "diarie": "file:../..",
+    "typescript": "^6.0.3"
+  }
+}

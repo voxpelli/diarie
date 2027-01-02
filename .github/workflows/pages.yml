@@ -15,6 +15,13 @@ on:
     paths:
       - 'brand/**'
       - 'scripts/check-brand-assets.js'
+      # The browser example bundles the Markdown reader.
+      - 'lib/extensions/roadmap/*.js'
+      - 'examples/archive-check/*.js'
+      - 'lib/utils/markdown.js'
+      # Rendered into the documentation pages.
+      - 'lib/extensions/CONTRACT.md'
+      - 'lib/extensions/hello-world/README.md'
       - 'package.json'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
@@ -45,8 +52,8 @@ jobs:
       # release-please workflows install the same way), so `npm ci` — which REQUIRES a
       # package-lock.json — cannot be used here.
       - run: npm install --no-fund --no-audit
-      - run: npm run brand:build
-      - run: npm run brand:check
+      - run: npm run brand
+      - run: npm run brand-check
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

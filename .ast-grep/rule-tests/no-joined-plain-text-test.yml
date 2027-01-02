@@ -1,0 +1,6 @@
+id: no-joined-plain-text
+valid:
+  - plainText(title) + '\n'
+invalid:
+  - plainText(lines.join('\n'))
+  - 'plainText(`${title}\n`)'

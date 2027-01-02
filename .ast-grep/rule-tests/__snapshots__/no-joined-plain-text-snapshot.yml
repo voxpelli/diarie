@@ -1,0 +1,14 @@
+id: no-joined-plain-text
+snapshots:
+  "plainText(`${title}\\n`)":
+    labels:
+    - source: plainText(`${title}\n`)
+      style: primary
+      start: 0
+      end: 23
+  plainText(lines.join('\n')):
+    labels:
+    - source: plainText(lines.join('\n'))
+      style: primary
+      start: 0
+      end: 27

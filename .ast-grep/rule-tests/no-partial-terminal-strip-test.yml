@@ -1,0 +1,5 @@
+id: no-partial-terminal-strip
+valid:
+  - plainText(title)
+invalid:
+  - stripVTControlCharacters(title)

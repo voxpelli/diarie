@@ -5,17 +5,24 @@
  *
  * A BUILD step: it stamps the deploy output `brand-dist/index.html`, NOT the
  * pristine source `brand/index.html` (whose stamp is the designer's bespoke
- * artifact). Run after `brand:copy` has populated brand-dist/. Part of
- * `brand:build`; never part of the local gate. Usage:
- *   npm run brand:build                                  # copy + stamp + favicons
- *   STAMP_DATE=2026-08-01 STAMP_VERSION=1.0.0 npm run brand:stamp   # stamp only
+ * artifact). Run after `brand:1-copy` has populated brand-dist/. Part of
+ * `npm run brand`; never part of the local gate. Usage:
+ *   npm run brand                                                    # every step, in order
+ *   STAMP_DATE=2026-08-01 STAMP_VERSION=1.0.0 npm run brand:2-stamp  # stamp only
  *
  * Fragment Mono is monospace, so plain glyph outlining + letter-spacing is
  * shaping-complete — no HarfBuzz needed on this side of the pipeline.
  */
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+
+import { isKeyWithType, isObject } from '@voxpelli/typed-utils';
 import opentype from 'opentype.js';
+import { messageWithCauses } from 'pony-cause';
+
+/**
+ * @import { Font } from 'opentype.js'
+ */
 
 // ---- stamp geometry: keep in sync with the values in HANDOFF.md ----------
 const SIZE = 12;        // px
@@ -60,12 +67,12 @@ export function spliceStamp (html, svg) {
 /**
  * Outline the two stamp lines and assemble the rotated SVG.
  *
- * @param {import('opentype.js').Font} font - a parsed Fragment Mono
+ * @param {Font} font - a parsed Fragment Mono
  * @param {string} date - ISO date for the INKOM line
  * @param {string} version - package version for the dnr line
  * @returns {string} the stamp SVG markup
  */
-function buildStampSvg (font, date, version) {
+export function buildStampSvg (font, date, version) {
   const shape = (/** @type {string} */ text) => ({
     d: font
       .getPath(text, 0, 0, SIZE, { kerning: true, letterSpacing: TRACK })
@@ -91,9 +98,15 @@ function buildStampSvg (font, date, version) {
 
 async function main () {
   const date = process.env['STAMP_DATE'] ?? new Date().toISOString().slice(0, 10);
-  const version =
-    process.env['STAMP_VERSION'] ??
-    JSON.parse(await readFile(PACKAGE_URL, 'utf8')).version;
+  let version = process.env['STAMP_VERSION'];
+  if (version === undefined) {
+    /** @type {unknown} */
+    const pkg = JSON.parse(await readFile(PACKAGE_URL, 'utf8'));
+    if (!isObject(pkg) || !isKeyWithType(pkg, 'version', 'string')) {
+      throw new TypeError('package.json must contain a string version');
+    }
+    version = pkg.version;
+  }
 
   // Slice to a correctly-bounded ArrayBuffer: a Node Buffer's `.buffer` can be
   // a shared pool larger than the file, so pass only this file's bytes.
@@ -107,11 +120,12 @@ async function main () {
   for (const url of TARGET_URLS) {
     const file = fileURLToPath(url);
     const html = await readFile(url, 'utf8');
+    /** @type {string} */
     let stamped;
     try {
       stamped = spliceStamp(html, svg);
     } catch (err) {
-      throw new Error(`${file}: ${/** @type {Error} */ (err).message}`, { cause: err });
+      throw new Error(`Cannot update stamp in ${file}`, { cause: err });
     }
     await writeFile(url, stamped);
     console.log(`${file}: stamped INKOM ${date} · dnr ${version}`);
@@ -121,5 +135,10 @@ async function main () {
 // Run only when executed directly — importing the module (e.g. from a test)
 // must not read fonts or write HTML.
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  await main();
+  try {
+    await main();
+  } catch (err) {
+    console.error(err instanceof Error ? messageWithCauses(err) : String(err));
+    process.exitCode = 1;
+  }
 }

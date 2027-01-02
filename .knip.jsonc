@@ -1,20 +1,40 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
 
-  // No explicit `entry`: knip auto-detects every entry point from package.json —
-  // lib/index.js + lib/schema.js via `exports`, cli.js via `bin`, and the three
-  // brand/*.js via the `brand:*` scripts that invoke them. `cli.js` is likewise
-  // omitted from `project` (the bin entry already covers it). knip flagged all of
-  // these as redundant patterns; this is that cleanup.
-  "project": ["lib/**/*.js", "brand/*.js"],
+  "workspaces": {
+    // The built-in modules are imported at runtime by plugin-importer. HTML loads scroll-code.js.
+    ".": {
+      "entry": ["lib/extensions/*/index.js", "brand/scroll-code.js"],
+      "project": ["lib/**/*.js", "brand/*.js"]
+    },
+    "packages/*": {}
+  },
 
-  // `@voxpelli/generate-favicon` is CLI-only (no exports) and is invoked as a bare binary via
-  // execFileSync in brand/generate-favicons.js, so knip cannot trace it structurally and would
-  // otherwise report it as an unused devDependency. Ignored deliberately, with WHY.
-  "ignoreDependencies": ["@voxpelli/generate-favicon"],
+  // Four deps knip cannot trace, each for a DIFFERENT reason — and the reasons decide whether the
+  // entry is permanent or has a removal trigger. An ignore with no stated expiry is how a
+  // suppression outlives the thing it suppressed.
+  //
+  // - `@voxpelli/generate-favicon` — CLI-only (no exports), invoked as a bare binary via
+  //   execFileSync in brand/generate-favicons.js. Not structurally traceable. PERMANENT.
+  // - `@voxpelli/ast-grep-rules` — referenced as a FILESYSTEM PATH in sgconfig.yml's `ruleDirs`
+  //   (`node_modules/@voxpelli/ast-grep-rules/rules`). knip has no ast-grep plugin, so nothing
+  //   parses that file. Permanent unless knip gains one.
+  // - `diarie-git`, `-github`, `-liggare`, `-tangled` — workspace packages, imported by the tests
+  //   through the workspace link. Listing them, even under devDependencies, makes a cycle with their peer on `diarie`, and
+  //   release-please then refuses to release either package. PERMANENT while both live here.
+  "ignoreDependencies": [
+    "@voxpelli/generate-favicon",
+    "@voxpelli/ast-grep-rules",
+    "diarie-git",
+    "diarie-github",
+    "diarie-liggare",
+    "diarie-tangled"
+  ],
 
-  // `@planned` marks an export that is deliberately kept without a caller. It must SAY WHY in the
-  // JSDoc — a silenced knip warning that implies somebody still needs the export is worse than no
-  // warning at all. See `projectRecords` in lib/migrate/bd-map.js.
+  // `@planned` marks an export that is deliberately kept without a caller. It must SAY WHY in
+  // the JSDoc — a silenced knip warning that implies somebody still needs the export is worse
+  // than no warning at all. Kept for any future such export: the mechanism's only example so
+  // far (`projectRecords` in lib/migrate/bd-map.js) gained a test-suite consumer and no longer
+  // needs the tag.
   "tags": ["-planned"]
 }

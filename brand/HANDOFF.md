@@ -1,21 +1,21 @@
 # Handoff Spec: diarie.dev + brand-book.html
 
-*Implementation contract for the two built pages. Token values:
+_Implementation contract for the two built pages. Token values:
 [`tokens.css`](./tokens.css) / [`DESIGN.md`](./DESIGN.md). Rationale:
 [`BRAND.md`](../BRAND.md). Both pages are static HTML files reading three
 self-hosted woff2:s from the adjacent `fonts/` directory. The deployed site is
 served as static files — no framework, nothing to run at serve time; a small
-`brand:build` step (`update-stamp.js` + `generate-favicons.js`) regenerates the
+`npm run brand` step (`update-stamp.js` + `generate-favicons.js`) regenerates the
 INKOM stamp and favicons into `brand-dist/` before deploy (see Deployment). The
 reference implementation is the spec's executable form, and this document is what
-must survive any rewrite.*
+must survive any rewrite._
 
 ## Overview
 
 `index.html` is diarie.dev: dark ground (the light table), one screen of
 hero followed by nine sections, two motion beats, zero external requests.
 `brand-book.html` is the paper inversion of the same system. Everything
-below applies to index.html unless marked *(book)*.
+below applies to index.html unless marked _(book)_.
 
 ## Layout
 
@@ -59,7 +59,7 @@ literal values in components except the environmental ring tints
 | `.mark` hero SVG       | halo ×4 + `.flower` group                   | `transform-box: fill-box` required for per-circle scaling                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `.env`                 | 3 giant arcs, center above the viewport     | `aria-hidden`, `z-index:-1`; full-bleed within `.hero` — every visible cut lands on a natural screen edge, never a column edge                                                                                                                                                                                                                                                                                                                                                                    |
 | `.install`             | hero + closer instances                     | JS binds every `.install`; button = only solid-fosfor element                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `.term`                | role="img" + aria-label                     | Summarize the content in the label (WCAG H86); never leave it off                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `.term`                | figure + figcaption                         | Name the preformatted text with its caption. Keep the text selectable and scroll the preformatted block itself.                                                                                                                                                                                                                                                                                                                                                                                   |
 | `.sheet`               | tape ::before/::after, `.granskad`          | Tilt −0.8°; granskad is an outlined-SVG flex member of the label row, centered against the catalog lines; ring shadow `0 0 0 6px lysning-2`                                                                                                                                                                                                                                                                                                                                                       |
 | `.stamp` (refusals)    | `--r` rotation, `--d` delay                 | Six items; dashed stämpel                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `.dnr` in `.dnr-scene` | INKOM date stamp, **outlined SVG**          | Rotation is baked into the geometry — immune to per-glyph pixel snapping (Bugzilla 492214). Colors route via `--st-line`/`--st-text`. Two complete rings behind, sized to fit — the no-clipped-arcs rule applies here too. Below 840px the scene centers on its own wrapped row (`margin: auto`) instead of hugging the left edge. Date and version are regenerated into `brand-dist/` by `update-stamp.js` at build time                                                                         |
@@ -78,7 +78,7 @@ literal values in components except the environmental ring tints
 | Copy button                    | default → click  | Clipboard write; label swaps to "copied" for 1600ms — text change only, no motion; the button carries a `min-width` sized for the wider label so the swap can never shift layout or trigger a wrap |
 | Copy button                    | clipboard denied | Fallback: select the command text via Range so manual copy works                                                                                                                                   |
 | Install command                | any              | Never animates, never pulses — hard rule                                                                                                                                                           |
-| Type-specimen sliders *(book)* | input            | Update `font-variation-settings` live; native range = keyboard operable                                                                                                                            |
+| Type-specimen sliders _(book)_ | input            | Update `font-variation-settings` live; native range = keyboard operable                                                                                                                            |
 
 ## Animation / motion
 
@@ -97,7 +97,7 @@ static — full information parity, not a degraded page.
 | tagline / sub       | load                           | fade + 10px rise                                                                                                                                                                                                          | 700/650ms | 880/1000ms        | same             |
 | `.stamps .stamp` ×6 | ≥40% in viewport, once/session | press-through (`stampla`: 1.16 → 0.985 → 1)                                                                                                                                                                               | 700ms     | 0–400ms stagger   | same             |
 
-Follow-through is achieved by varying *durations* across the stagger, never
+Follow-through is achieved by varying _durations_ across the stagger, never
 by a second easing — one curve is brand law. The LCP element (`h1`) may
 never be animated through opacity.
 
@@ -122,47 +122,50 @@ exact sRGB values the hex labels claim.
 
 ## Edge cases
 
-- **No JS**: head script never runs → no `.anim` class → fully static
+* **No JS**: head script never runs → no `.anim` class → fully static
   page; copy buttons present but inert (command remains selectable).
-- **Reduced motion**: durations zeroed via token override + `.anim` never
+* **Reduced motion**: durations zeroed via token override + `.anim` never
   set; identical content.
-- **Blocked storage/private mode**: try/catch around all storage; stamps
+* **Blocked storage/private mode**: try/catch around all storage; stamps
   degrade to always-visible.
-- **Long strings / translations**: no fixed heights; `.term` and `.sheet
+* **Long strings / translations**: no fixed heights; `.term` and `.sheet
   pre` scroll horizontally (`overflow-x:auto`) rather than wrap code.
-- **Slow connection**: HTML ≈50 KiB; the three fonts are preloaded and
+* **Slow connection**: HTML ≈50 KiB; the three fonts are preloaded and
   `font-display: swap` keeps text visible on Georgia/system mono until
   they land, then cache across visits. Revival trigger unchanged:
   cold-mobile LCP > 2.5s.
-- **Link previews**: `og.png` (1200×630) must be deployed at
+* **Link previews**: `og.png` (1200×630) must be deployed at
   `https://diarie.dev/og.png` (with `apple-touch-icon.png` beside it).
-- **WebKit min-content propagation**: iOS Safari lets a `pre` inside a
+* **WebKit min-content propagation**: iOS Safari lets a `pre` inside a
   grid/flex item propagate its widest line through `min-width: auto` even
   when the `pre` scrolls — one long YAML line can widen the whole page.
   Every grid child that can hold code carries `min-width: 0`, and `html`
   carries `overflow-x: clip` as the belt. Field-found on iPhone 17 Pro;
   spec-correct engines never showed it.
-- **Empty/loading/error states**: none exist; the page has no data
+* **Empty/loading/error states**: none exist; the page has no data
   dependencies by design.
 
 ## Accessibility notes
 
-- Landmarks: `header` (nav labelled "Site") → `main` → `footer`; one `h1`;
-  section `h2`s in document order — focus order follows source order, no
-  tabindex anywhere.
-- Decorative visuals (`.env`, leaf rules, tape, `granskad`) are
-  `aria-hidden`; meaningful visuals (`.mark`, terminals, `.dnr`) carry
-  `role="img"` + descriptive `aria-label`.
-- Contrast: every text/background pairing published in BRAND.md with WCAG
+* Landmarks: `header` (nav labelled "Site") → `main` → `footer`; one `h1`;
+  section `h2`s in document order. Focus order follows source order.
+* Decorative visuals (`.env`, leaf rules, tape, `granskad`) are
+  `aria-hidden`. The mark and date stamp have an image role and a label.
+* Keep terminal text readable. Use a `figure` with a `figcaption` and give the
+  `pre` a region role and `aria-labelledby` pointing to the caption. Only
+  the `pre` scrolls. Its `tabindex="0"` works without scripting.
+  `scroll-code.js` removes the tab stop when the content fits. Use the dark
+  ink focus ring on paper and fosfor on dark surfaces.
+* Contrast: every text/background pairing published in BRAND.md with WCAG
   and APCA values; follow APCA on disagreement. No body-size `stampel` on
   arkiv; no body-size `hektograf` anywhere on dark.
-- `color-scheme: dark` (meta + CSS) so UA controls and scrollbars match.
-- Copy buttons have `aria-label="Copy install command"`; the "copied"
+* `color-scheme: dark` (meta + CSS) so UA controls and scrollbars match.
+* Copy buttons have `aria-label="Copy install command"`; the "copied"
   swap is text content, announced by nature of the button label change.
 
 ## Deployment
 
-diarie.dev is built from `brand/` by `npm run brand:build`, which writes the
+diarie.dev is built from `brand/` by `npm run brand`, which writes the
 deployable set into the gitignored `brand-dist/`: `index.html` with a freshly
 generated INKOM stamp (build date + package version), the generated
 `apple-touch-icon.png`, `og.png`, the `fonts/` directory (three woff2:s, plus
@@ -171,11 +174,32 @@ software), and `CNAME` + `.nojekyll`. Source `brand/` stays pristine — its
 committed stamp is the designer's bespoke artifact, never overwritten by the build.
 
 CI deploys `brand-dist/` to GitHub Pages via `.github/workflows/pages.yml`
-(build → `brand:check` → `upload-pages-artifact` → `deploy-pages`). `brand:check`
+(build → `brand-check` → `upload-pages-artifact` → `deploy-pages`). `brand-check`
 asserts every referenced local asset exists and is non-empty, so a missing
 icon or font fails the build instead of 404-ing on the live site. One-time setup:
 enable Pages (Settings → Pages → Source: GitHub Actions) and confirm the
 diarie.dev custom domain (the `CNAME` in the artifact keeps it pinned).
 
-`brand-book.html` is NOT deployed — it works from `file://` by design (keep
-`fonts/` beside it), a local design reference only.
+`extensions.html` holds the extension docs. It is written by hand, except for the contract and
+"Write one", which `render-docs.js` fills in from the Markdown in `lib/extensions/`. Edit those
+there. Both documentation pages share `docs.css`.
+
+The roadmap page answers “Which lines of my plan count?” Its example
+and results work as a static pair. The build bundles the actual Markdown
+parser for the editable version. Keep the reader local to one file. Never
+fetch links, render pasted HTML, store a draft or send it to a server.
+The CLI checks the rest of the project. `npm run serve` builds and serves
+`brand-dist/` with form syncing disabled. Rebuild with `npm run brand`
+after editing the sources.
+
+Keep the differences between tool rules and project conventions explicit.
+Link tools to their documentation. Give project names in the field notes
+with pinned revisions. Group observations by the number of independent
+repositories and keep individual examples last. The guide tests check
+source counts, the static example, CLI selection and configuration.
+
+List new pages with Markdown excerpts in `doc-pages.js` and add any new Markdown
+inputs to the Pages workflow.
+
+`brand-book.html` is deployed too, but unlisted: it has `noindex`, and nothing on
+diarie.dev links to it. It also works from `file://` (keep `fonts/` beside it).

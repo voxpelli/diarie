@@ -1,7 +1,7 @@
 {
   "name": "diarie",
-  "version": "0.2.2",
-  "description": "A flat-YAML task tracker that is just files. No daemon, no database, no git hooks.",
+  "version": "0.3.0",
+  "description": "Read Markdown roadmaps and YAML task graphs from plain files. No Diarie-owned daemon or database, and no git hooks.",
   "author": "Pelle Wessman <pelle@kodfabrik.se> (https://kodfabrik.se/)",
   "homepage": "https://diarie.dev",
   "repository": {
@@ -23,101 +23,127 @@
   ],
   "license": "MIT",
   "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
   "engines": {
-    "node": "^22.13.0 || >=24.0.0"
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   },
   "bin": {
     "diarie": "cli.js"
   },
   "exports": {
     ".": {
-      "types": "./lib/index.d.ts",
+      "types": "./dist-types/index.d.ts",
       "default": "./lib/index.js"
     },
+    "./extensions": {
+      "types": "./dist-types/extensions-contract-types.d.ts",
+      "default": "./lib/extensions-contract.js"
+    },
+    "./extensions/testing": {
+      "types": "./dist-types/extensions-testing.d.ts",
+      "default": "./lib/extensions-testing.js"
+    },
     "./schema": {
-      "types": "./lib/schema.d.ts",
+      "types": "./dist-types/schema.d.ts",
       "default": "./lib/schema.js"
     }
   },
   "files": [
     "cli.js",
     "lib/**/*.js",
-    "lib/**/*.d.ts",
-    "lib/**/*.d.ts.map"
+    "lib/extensions/*.md",
+    "lib/extensions/*/README.md",
+    "lib/extensions/*/ROADMAP.md",
+    "packages/diarie-*/README.md",
+    "packages/diarie-*/ROADMAP.md",
+    "dist-types/**/*.d.ts",
+    "dist-types/**/*.d.ts.map"
   ],
   "scripts": {
-    "brand:build": "run-s brand:copy brand:stamp brand:favicon",
-    "brand:check": "node scripts/check-brand-assets.js",
-    "brand:copy": "node brand/dist-copy.js",
-    "brand:favicon": "node brand/generate-favicons.js",
-    "brand:stamp": "node brand/update-stamp.js",
-    "build": "npm run clean && tsc -p declaration.tsconfig.json",
+    "brand": "run-s brand:*",
+    "brand:1-copy": "node brand/dist-copy.js",
+    "brand:2-stamp": "node brand/update-stamp.js",
+    "brand:3-favicon": "node brand/generate-favicons.js",
+    "brand:4-size": "node brand/stamp-size.js",
+    "brand:5-docs": "node brand/render-docs.js",
+    "brand:6-reader": "esbuild brand/roadmap-reader.js --bundle --platform=browser --target=es2022 --minify --outfile=brand-dist/roadmap-reader.js",
+    "brand-check": "node scripts/check-brand-assets.js",
+    "build": "run-s build:*",
+    "build:0": "run-s clean",
+    "build:1-declaration": "tsc -p declaration.tsconfig.json",
+    "build:2-contract": "node --input-type=module -e \"import {copyFileSync} from 'node:fs'; copyFileSync('lib/extensions-contract-types.d.ts', 'dist-types/extensions-contract-types.d.ts')\"",
     "check": "run-p check:*",
-    "check:ast-grep": "ast-grep scan",
+    "check:ast-grep": "ast-grep scan --globs '!.design-sync/**' --globs '!.impeccable/**'",
     "check:ast-grep-test": "ast-grep test",
     "check:installed-check": "installed-check",
     "check:knip": "knip",
     "check:lint": "eslint",
     "check:md": "remark . --quiet --frail --ignore-path .gitignore",
-    "check:tasks": "node cli.js validate",
+    "check:tasks": "node cli.js validate --only diarium && node cli.js validate --only roadmap",
     "check:tsc": "tsc",
-    "check:type-coverage": "type-coverage --detail --strict --at-least 98 --ignore-files 'test/*'",
-    "clean": "find lib -type f \\( -name '*.d.ts' -o -name '*.d.ts.map' \\) ! -name '*-types.d.ts' -delete",
+    "check:type-coverage": "type-coverage --detail --strict --at-least 99 --ignore-files 'test/**/*'",
+    "check:workspaces": "npm run check --workspaces --if-present",
+    "clean": "node --input-type=module -e \"import {rmSync} from 'node:fs'; rmSync('dist-types', { recursive: true, force: true })\"",
+    "dev": "npm run serve",
+    "fix": "run-s fix:*",
+    "fix:ast-grep": "run-s \"check:ast-grep -- --update-all\"",
+    "fix:lint": "eslint --fix",
     "fix:md": "remark . -o --quiet --ignore-path .gitignore",
-    "prepack": "npm run build",
-    "serve": "domstack-sync --server brand --watch --port ${PORT:-3334}",
+    "prepack": "run-s build",
+    "serve": "npm run brand && domstack-sync --server brand-dist --watch --no-ghost-mode --port ${PORT:-3334}",
     "test": "run-s check test:*",
     "test:node": "node --test",
+    "test:workspaces": "npm run test --workspaces --if-present",
     "test-ci": "run-s test:*"
   },
   "dependencies": {
     "@voxpelli/typed-utils": "^5.0.0",
     "js-yaml": "^4.1.0",
-    "peowly": "^1.3.3",
-    "peowly-commands": "^1.1.0",
-    "pony-cause": "^2.1.11"
-  },
-  "devDependencies": {
-    "@ast-grep/cli": "^0.44.1",
-    "@domstack/sync": "^0.0.5",
-    "@types/js-yaml": "^4.0.9",
-    "@types/node": "^22.20.1",
-    "@types/opentype.js": "^1.3.10",
-    "@voxpelli/eslint-config": "^25.1.0",
-    "@voxpelli/generate-favicon": "^1.1.1",
-    "@voxpelli/tsconfig": "^16.2.1",
-    "eslint": "^9.39.4",
-    "installed-check": "^10.0.1",
-    "knip": "^5.88.1",
-    "npm-run-all2": "^7.0.2",
-    "opentype.js": "^2.0.0",
-    "remark-cli": "^12.0.0",
+    "mdast-util-to-string": "^4.0.0",
+    "peowly": "^2.0.1",
+    "peowly-commands": "^2.0.0",
+    "plugin-importer": "^0.2.0",
+    "pony-cause": "^2.1.11",
     "remark-frontmatter": "^5.0.0",
     "remark-gfm": "^4.0.1",
-    "remark-lint-unordered-list-marker-style": "^4.0.1",
-    "remark-preset-lint-consistent": "^6.0.0",
-    "remark-preset-lint-recommended": "^7.0.0",
-    "remark-validate-links": "^13.1.0",
-    "type-coverage": "^2.29.7",
-    "typescript": "~5.9.3"
+    "remark-parse": "^11.0.0",
+    "unified": "^11.0.5",
+    "unist-util-visit": "^5.0.0",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@ast-grep/cli": "^0.51.4",
+    "@domstack/sync": "^0.0.5",
+    "@types/hast": "^3.0.5",
+    "@types/js-yaml": "^4.0.9",
+    "@types/mdast": "^4.0.4",
+    "@types/node": "^22.20.1",
+    "@types/opentype.js": "^1.3.10",
+    "@voxpelli/ast-grep-rules": "^0.2.0",
+    "@voxpelli/eslint-config": "^25.1.0",
+    "@voxpelli/generate-favicon": "^1.1.1",
+    "@voxpelli/remark-preset": "^0.1.1",
+    "@voxpelli/tsconfig": "^16.2.1",
+    "esbuild": "^0.28.2",
+    "eslint": "^9.39.4",
+    "fast-check": "^5.0.1",
+    "hast-util-from-html": "^2.0.3",
+    "installed-check": "^11.0.0",
+    "knip": "^6.29.0",
+    "npm-run-all2": "^9.0.3",
+    "opentype.js": "^2.0.0",
+    "rehype-highlight": "^7.0.2",
+    "rehype-stringify": "^10.0.1",
+    "remark-cli": "^12.0.0",
+    "remark-rehype": "^11.1.2",
+    "type-coverage": "^2.30.1",
+    "typescript": "^6.0.3"
   },
   "remarkConfig": {
-    "settings": {
-      "bullet": "-",
-      "emphasis": "*",
-      "strong": "*",
-      "rule": "-",
-      "fence": "`",
-      "fences": true,
-      "listItemIndent": "one"
-    },
     "plugins": [
-      "remark-frontmatter",
-      "remark-gfm",
-      "remark-preset-lint-consistent",
-      "remark-preset-lint-recommended",
-      "remark-validate-links",
-      "remark-lint-unordered-list-marker-style"
+      "@voxpelli/remark-preset"
     ]
   }
 }
