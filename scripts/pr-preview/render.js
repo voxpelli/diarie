@@ -6,10 +6,33 @@ import { plainText } from '../../lib/utils/plain-text.js';
 
 /** @import { Change, Entry, Report } from './compare.js' */
 /** @typedef {{ repo:string, base:string, head:string }} Revisions */
-/** @typedef {Map<string, { anchor:string, change:Change }>} TaskIndex */
+/** @typedef {{ anchor:string, change:Change, reason:string, unblocked:Set<string> }} IndexedTask */
+/** @typedef {Map<string, IndexedTask>} TaskIndex */
 
-const css = readFileSync(new URL('style.css', import.meta.url), 'utf8');
-const mark = readFileSync(new URL('../../brand/diarie-mark.svg', import.meta.url), 'utf8').replace('role="img"', 'aria-hidden="true"');
+const brand = new URL('../../brand/', import.meta.url);
+// The standalone SVG defines its own palette. Inline, it inherits the shared tokens.
+const lockup = readFileSync(new URL('diarie-lockup.svg', brand), 'utf8').replace(/<style>.*?<\/style>/s, '');
+const css = [
+  readFileSync(new URL('tokens.css', brand), 'utf8'),
+  font('Fraunces', 'Fraunces-VF', '100 900'),
+  font('Fragment Mono', 'FragmentMono-Regular', '400'),
+  readFileSync(new URL('style.css', import.meta.url), 'utf8'),
+].join('\n');
+
+/**
+ * Keep each offline font together with its license in the downloaded report.
+ *
+ * @param {string} family
+ * @param {string} file
+ * @param {string} weight
+ * @returns {string}
+ */
+function font (family, file, weight) {
+  const license = readFileSync(new URL(`fonts/${family.replaceAll(' ', '')}-OFL.txt`, brand), 'utf8');
+  const bytes = readFileSync(new URL(`fonts/${file}.woff2`, brand), 'base64');
+  return `/* ${license} */
+@font-face { font-family: "${family}"; font-weight: ${weight}; font-display: swap; src: url(data:font/woff2;base64,${bytes}) format("woff2") }`;
+}
 
 // Native radio controls work in the sandbox without script or storage access.
 const appearance = `<fieldset aria-label="Color theme">
@@ -167,15 +190,17 @@ function listDiff (before, after, format) {
  * @param {Entry} before
  * @param {Entry} after
  * @param {TaskIndex} tasks
- * @returns {string}
+ * @returns {{ description:string, completed:Set<string> } | undefined}
  */
 function readinessReason (before, after, tasks) {
   const ready = before.state === 'blocked' && after.state === 'ready';
-  if (!ready && !(before.state === 'ready' && after.state === 'blocked')) return '';
+  if (!ready && !(before.state === 'ready' && after.state === 'blocked')) return;
   const { attention, blockers, children } = (ready ? before : after).fields;
-  if (attention || !isStringArray(blockers) || !isStringArray(children)) return '';
+  if (attention || !isStringArray(blockers) || !isStringArray(children)) return;
   const { deps } = after.fields;
   const retainedDeps = new Set(isStringArray(deps) ? deps : []);
+  /** @type {Set<string>} */
+  const completed = new Set();
   /** @type {string[]} */
   const reasons = [];
   for (const [kind, ids] of /** @type {const} */ ([['dependency', blockers], ['child task', children]])) {
@@ -184,21 +209,47 @@ function readinessReason (before, after, tasks) {
       const link = task ? `<a href="#${task.anchor}">${text(id)}</a>` : text(id);
       if (ready) {
         const current = task?.change.after;
-        if (current?.fields['status'] !== 'completed') return '';
+        if (!task?.change.before || task.change.before.state === 'completed' || current?.fields['status'] !== 'completed') return;
         const retained = kind === 'dependency'
           ? retainedDeps.has(id)
           : current.fields['parent'] === after.context;
-        if (!retained) return '';
+        if (!retained) return;
+        completed.add(id);
         reasons.push(`${kind === 'dependency' ? 'Dependency' : 'Child task'} ${link} was completed.`);
       } else {
         reasons.push(`Waiting on ${kind} ${link}.`);
       }
     }
   }
-  if (!reasons.length) return '';
+  if (!reasons.length) return;
   const title = ready ? 'Why it’s ready' : 'Why it’s blocked';
-  return `<dt class="reason ${ready ? 'clear' : 'waiting'}">${icon(ready ? 'unlocked' : 'locked')}${title}</dt>
+  const description = `<dt class="reason ${ready ? 'clear' : 'waiting'}">${icon(ready ? 'unlocked' : 'locked')}${title}</dt>
     <dd>${reasons.join('<br>')}</dd>`;
+  return { description, completed };
+}
+
+/**
+ * Link in both directions only after the entire transition is explained.
+ *
+ * @param {Change[]} tasks
+ * @returns {TaskIndex}
+ */
+function indexTasks (tasks) {
+  /** @type {TaskIndex} */
+  const index = new Map();
+  for (const [i, change] of tasks.entries()) {
+    const task = change.after ?? change.before;
+    if (task) index.set(task.context, { anchor: `task-${i + 1}`, change, reason: '', unblocked: new Set() });
+  }
+  for (const task of index.values()) {
+    const { after, before } = task.change;
+    if (!before || !after) continue;
+    const reason = readinessReason(before, after, index);
+    if (!reason) continue;
+    task.reason = reason.description;
+    for (const id of reason.completed) index.get(id)?.unblocked.add(after.context);
+  }
+  return index;
 }
 
 /**
@@ -209,13 +260,17 @@ function readinessReason (before, after, tasks) {
  */
 function differences (before, after, tasks) {
   const keys = new Set([...Object.keys(before.fields), ...Object.keys(after.fields)]);
-  const reason = tasks && readinessReason(before, after, tasks);
+  const task = tasks?.get(after.context);
   /** @type {string[]} */
   const fields = [];
-  if (reason) {
-    fields.push(reason);
+  if (task?.reason) {
+    fields.push(task.reason);
     keys.delete('blockers');
     keys.delete('children');
+  }
+  if (task?.unblocked.size) {
+    fields.push(`<dt class="reason clear">${icon('unlocked')}Helped unblock ${total(task.unblocked.size, 'task')}</dt>
+      <dd>${show([...task.unblocked], tasks)}</dd>`);
   }
   for (const key of keys) {
     const left = before.fields[key];
@@ -257,7 +312,8 @@ function indicator ({ after, before }) {
   const state = (after ?? before)?.state;
   if (!after && !before?.unlinked) return 'removed';
   if (state === 'ready') return 'ready';
-  if (state === 'blocked' || state === 'needs attention') return 'blocked';
+  if (state === 'blocked') return 'blocked';
+  if (state === 'needs attention') return 'attention';
   if (state === 'completed' || state === 'checked') return 'done';
   return 'open';
 }
@@ -326,12 +382,7 @@ function review ({ problems, roadmap, tasks }, refs) {
     };
   }
   if (!tasks.length && !roadmap.length) return { title: 'No plan changes detected', body: '' };
-  /** @type {TaskIndex} */
-  const index = new Map();
-  for (const [i, change] of tasks.entries()) {
-    const task = change.after ?? change.before;
-    if (task) index.set(task.context, { anchor: `task-${i + 1}`, change });
-  }
+  const index = indexTasks(tasks);
 
   // Put regressions ahead of newly available work. An addition or a
   // disappearance alone cannot establish a transition.
@@ -388,12 +439,24 @@ function review ({ problems, roadmap, tasks }, refs) {
     const coverage = [...paths.values()].map(entries => coverageChange(entries, refs)).join('');
     parts.push({ title: `${total(paths.size, 'linked path')} changed`, body: coverage, links: '' });
   }
-  const multiple = parts.length > 1 || tasks.length + ordinary.length > 1;
-  const links = parts.map(({ links, title }, i) => `<div><a href="#group-${i + 1}">${title}</a>${links}</div>`);
+  const entries = tasks.length + ordinary.length;
+  const multiple = parts.length > 1 || entries > 1;
+  // Keep the outcome links within a screen even when one group has dozens of entries.
+  const compact = entries > 8;
+  const links = parts.map(({ links, title }, i) => `<div><a href="#group-${i + 1}">${title}</a>${compact ? '' : links}</div>`);
+  const browse = compact
+    ? `<details><summary>Browse by title</summary>${parts.map(part => part.links).join('')}</details>`
+    : '';
+  const counts = [
+    tasks.length && total(tasks.length, 'task'),
+    ordinary.length && total(ordinary.length, 'roadmap item'),
+    paths.size && total(paths.size, 'linked path'),
+  ].filter(Boolean);
+  const overview = compact && parts.length > 1;
   return {
-    title: parts[0]?.title ?? 'Plan changes',
-    nav: multiple ? `<nav aria-label="Changes">${links.join('')}</nav>` : '',
-    body: parts.map(({ body, title }, i) => `<div id="group-${i + 1}" role="group" aria-label="${title}">${body}</div>`).join(''),
+    title: overview ? counts.join(' · ') : parts[0]?.title ?? 'Plan changes',
+    nav: multiple ? `<nav aria-label="Changes">${links.join('')}${browse}</nav>` : '',
+    body: parts.map(({ body, title }, i) => `<div id="group-${i + 1}" role="group" aria-label="${title}">${overview ? `<p class="chapter">${title}</p>` : ''}${body}</div>`).join(''),
   };
 }
 
@@ -428,9 +491,9 @@ export function render (report, refs) {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:">
 <title>${title} · ${text(repo)} ${head.slice(0, 9)} · diarie</title><style>${css}</style></head>
-<body><header><div class="bar"><div class="brand">${mark}diarie</div>
+<body><header><div class="bar"><div class="brand">${lockup}</div>
 ${repo ? `<div class="repo">${icon('repo')}${text(repo)}</div>` : ''}
 <div class="revision">${repo ? `<a href="https://github.com/${repo}/compare/${base}...${head}">${range}</a>` : range}</div>
 ${appearance}</div></header>

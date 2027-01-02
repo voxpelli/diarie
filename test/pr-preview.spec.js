@@ -17,6 +17,9 @@ const refs = { repo: 'example/plan', base: 'a'.repeat(40), head: 'b'.repeat(40) 
 
 test('the offline preview defaults to the system theme and split comparisons without scripts', () => {
   const html = render({ problems: [], roadmap: [], tasks: [] }, refs);
+  assert.match(html, /font-src data:/);
+  assert.equal(html.match(/data:font\/woff2;base64,/g)?.length, 2);
+  assert.doesNotMatch(html, /@import|url\(["']?https?:/);
   /** @type {[string, string, boolean][]} */
   const choices = [];
   visit(fromHtml(html), 'element', ({ properties, tagName }) => {
@@ -31,6 +34,24 @@ test('the offline preview defaults to the system theme and split comparisons wit
     ['theme', 'system', true], ['theme', 'light', false], ['theme', 'dark', false],
     ['layout', 'split', true], ['layout', 'unified', false],
   ]);
+});
+
+test('a large comparison keeps every outcome visible before the individual title index', async t => {
+  const file = '.diarium/tasks/tasks-demo.yml';
+  const base = plan(t, { 'ROADMAP.md': '# Plan' });
+  const head = plan(t, {
+    'ROADMAP.md': '# Plan\n' + '- [ ] Repeat\n'.repeat(9),
+    [file]: 'tasks: [{ id: A, type: task, title: Review, status: pending }]',
+  });
+  const html = render(await compare(base, head), refs);
+  assert.match(html, /<h1>1 task · 9 roadmap items<\/h1>/);
+  const nav = html.slice(html.indexOf('<nav '), html.indexOf('</nav>'));
+  const [outcomes, titles] = nav.split('<details>');
+  assert.match(outcomes ?? '', /1 task added.*9 roadmap items changed/);
+  assert.doesNotMatch(outcomes ?? '', /Repeat/);
+  assert.equal(titles?.match(/Repeat/g)?.length, 9);
+  assert.match(titles ?? '', /href="#item-9"/);
+  assert.equal(html.match(/<article /g)?.length, 10);
 });
 
 test('the index links each change to its own evidence even when titles repeat', async t => {
@@ -91,6 +112,7 @@ test('a prerequisite can change readiness without edits to the dependent task', 
   assert.match(html, /<h1>1 task became ready<\/h1>/);
   assert.match(html, /Why it’s ready/);
   assert.match(html, /Dependency <a href="#task-1">demo\/A<\/a> was completed\./);
+  assert.match(html, /Helped unblock 1 task<\/dt>\s*<dd><ul><li><a href="#task-2">demo\/B<\/a>/);
   assert.doesNotMatch(html, /Dependencies blocking this task/);
   assert.match(html, /id="task-1"/);
   assert.match(html, /1 task marked completed/);
@@ -107,6 +129,7 @@ test('a child completing does not invent a change to an empty prerequisite list'
   const report = await compare(plan(t, { [file]: original }), plan(t, { [file]: original.replace('pending, parent', 'completed, parent') }));
   const html = render(report, refs);
   assert.match(html, /Child task <a href="#task-2">demo\/B<\/a> was completed\./);
+  assert.match(html, /Helped unblock 1 task/);
   assert.doesNotMatch(html, /Dependencies blocking this task/);
 });
 
@@ -123,8 +146,26 @@ test('a removed dependency is never given credit for making the task ready', asy
     const html = render(report, refs);
     assert.match(html, /blocked → ready/);
     assert.match(html, /Dependencies blocking this task/);
-    assert.doesNotMatch(html, /Why it’s ready/);
+    assert.doesNotMatch(html, /Why it’s ready|Helped unblock/);
   }
+});
+
+test('credit only goes to fully explained transitions, even with one shared completion', async t => {
+  const file = '.diarium/tasks/tasks-demo.yml';
+  const original = `tasks:
+  - { id: A, type: task, title: Review, status: pending }
+  - { id: B, type: task, title: Ship, status: pending, deps: [A] }
+  - { id: C, type: task, title: Publish, status: pending, deps: [A, D] }
+  - { id: D, type: task, title: Verify, status: pending }
+  - { id: E, type: task, title: Announce, status: pending, deps: [A] }
+`;
+  const updated = original.replace('pending', 'completed').replace('[A, D]', '[A]');
+  const html = render(await compare(plan(t, { [file]: original }), plan(t, { [file]: updated })), refs);
+  assert.match(html, /3 tasks became ready/);
+  const impact = html.split('Helped unblock 2 tasks')[1]?.split('</dd>')[0] ?? '';
+  assert.match(impact, /demo\/B/);
+  assert.match(impact, /demo\/E/);
+  assert.doesNotMatch(impact, /demo\/C/);
 });
 
 test('a regression leads the report even when another task becomes ready', async t => {
