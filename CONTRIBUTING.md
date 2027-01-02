@@ -63,9 +63,7 @@ You can keep several items open. Larger reports start with groups folded
 and separate roadmap changes by file. **Jump to a change** lists titles
 and opens the selected change even inside a folded group.
 
-On wider screens, choose **Split** to compare values side by side or
-**Unified** to read them in sequence. Narrow screens stack the two
-versions automatically.
+Wider screens compare values side by side. Narrow screens stack them.
 
 When a task becomes ready, the report names completed dependencies and
 child tasks if they still belong to the task and explain the transition.

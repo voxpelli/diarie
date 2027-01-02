@@ -15,7 +15,7 @@ import { render } from '../scripts/pr-preview/render.js';
 
 const refs = { repo: 'example/plan', base: 'a'.repeat(40), head: 'b'.repeat(40) };
 
-test('the offline preview defaults to the system theme and split comparisons without scripts', () => {
+test('the offline preview defaults to the system theme with no layout or script controls', () => {
   const html = render({ problems: [], roadmap: [], tasks: [] }, refs);
   assert.match(html, /font-src data:/);
   assert.equal(html.match(/data:font\/woff2;base64,/g)?.length, 2);
@@ -32,7 +32,6 @@ test('the offline preview defaults to the system theme and split comparisons wit
   });
   assert.deepEqual(choices, [
     ['theme', 'system', true], ['theme', 'light', false], ['theme', 'dark', false],
-    ['layout', 'split', true], ['layout', 'unified', false],
   ]);
 });
 

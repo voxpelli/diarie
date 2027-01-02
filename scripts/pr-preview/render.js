@@ -44,13 +44,6 @@ const appearance = `<fieldset aria-label="Color theme">
     <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></svg></label>
 </fieldset>`;
 
-const layout = `<fieldset class="layout" aria-label="Comparison layout">
-  <label><input type="radio" name="layout" value="split" checked>
-    <svg aria-hidden="true" viewBox="0 0 20 20"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="M10 3v14"/></svg>Split</label>
-  <label><input type="radio" name="layout" value="unified">
-    <svg aria-hidden="true" viewBox="0 0 20 20"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="M2 10h16"/></svg>Unified</label>
-</fieldset>`;
-
 const icons = {
   chevron: 'm7 4 6 6-6 6',
   completed: 'M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0M6 10l3 3 5-6',
@@ -536,7 +529,7 @@ export function render (report, refs) {
 ${repo ? `<div class="repo">${icon('repo')}${text(repo)}</div>` : ''}
 <div class="revision">${repo ? `<a href="https://github.com/${repo}/compare/${base}...${head}">${range}</a>` : range}</div>
 ${appearance}</div></header>
-<main><div class="lead"><h1>${title}</h1>${layout}${nav}</div>
+<main><div class="lead"><h1>${title}</h1>${nav}</div>
 <div class="changes">${body}</div>
 <footer>Built-in Diarium and linked roadmaps only. Project extensions are off.
 <details><summary>How to read this comparison</summary>
