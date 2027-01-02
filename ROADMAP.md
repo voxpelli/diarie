@@ -66,6 +66,10 @@ and preserved every one of the 1,486 open boxes.
 
 ### Can a reader tell what changed the answer?
 
+* [ ] Try the [pull request preview](./CONTRIBUTING.md#preview-plan-changes)
+  with a reviewer. Can they tell which task became ready when a dependency
+  closed and which checkbox disappeared because a plan was unlinked?
+  Compare their answer with the file diff alone.
 * [ ] Report each missing roadmap once in [plain text](./lib/commands/how.js).
   Run `node cli.js how --coverage --root examples/release/package`. Keep the
   partial coverage status, the reason and the link at `ROADMAP.md:8` visible.

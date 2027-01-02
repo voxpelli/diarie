@@ -45,6 +45,31 @@ FC_SEED=123 FC_PATH='0:1:2' node --test test/properties/fact-key.spec.js
 `FC_RUNS` may raise or lower the bounded run count for local investigation.
 Keep the shared replay parser in `test/properties/helpers/fast-check.js`.
 
+## Preview plan changes
+
+Open **Artifacts → Diarie** on a GitHub pull request. If the tab is missing,
+enable [Pull Request Artifacts](https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/adding-artifacts-to-a-pull-request)
+in your account’s feature preview. The **Diarie preview** workflow also saves
+`diarie.html` as a download. Forks and Dependabot use the download only.
+
+The report compares the merge base with the exact head commit. Both reads
+use the same built-in readers with project configuration disabled. A task
+can become ready when another task changes. Checklist lines have no stable
+IDs, so a move or rewrite can appear as a removal and an addition. A missing
+linked roadmap or invalid input can prevent a reliable comparison.
+
+To reproduce the report locally, start from a clean PR checkout after
+`npm install`. Change `origin/main` if the PR targets another branch.
+
+```sh
+before=$(git merge-base origin/main HEAD)
+preview=$(mktemp -d)
+git worktree add --detach "$preview/base" "$before"
+node scripts/pr-preview.js "$preview/base" . "$before" "$(git rev-parse HEAD)" > "$preview/diarie.html"
+git worktree remove "$preview/base"
+echo "$preview/diarie.html"
+```
+
 ## Try the packages before release
 
 To test the checked-out versions together, pack both from the repository root

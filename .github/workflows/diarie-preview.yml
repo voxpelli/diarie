@@ -1,0 +1,65 @@
+name: Diarie preview
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: diarie-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --ignore-scripts --no-fund --no-audit
+      - name: Compare both plans with the same reader
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          before=$(git merge-base "$BASE" "$HEAD")
+          git worktree add --detach "$RUNNER_TEMP/before" "$before"
+          node scripts/pr-preview.js "$RUNNER_TEMP/before" . "$before" "$HEAD" > "$RUNNER_TEMP/diarie.html"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: diarie-preview
+          path: ${{ runner.temp }}/diarie.html
+          if-no-files-found: error
+          retention-days: 14
+
+  # No checkout or execution of PR code in the job with write access.
+  publish:
+    needs: compare
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: diarie-preview
+      - name: Attach the report to this revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          path="repos/$GITHUB_REPOSITORY/pulls/$PR"
+          current=$(gh api "$path" --jq .head.sha)
+          if [[ "$current" != "$HEAD" ]]; then
+            echo "A newer revision has superseded this report."
+            exit 0
+          fi
+          gh api --method PUT "$path/artifacts/Diarie" --silent \
+            -f type=embedded_html -f commit_oid="$HEAD" -F body=@diarie.html
