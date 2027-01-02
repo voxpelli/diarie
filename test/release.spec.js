@@ -17,7 +17,7 @@ import { z } from 'zod';
 /** @import { TestContext } from 'node:test' */
 
 const steps = z.array(z.object({ uses: z.string().optional(), run: z.string().optional() }));
-const { env, jobs: { pack, publish }, on } = z.object({
+const { jobs: { pack, publish, release_please: bot }, on } = z.object({
   on: z.object({
     workflow_dispatch: z.object({
       inputs: z.object({
@@ -25,19 +25,42 @@ const { env, jobs: { pack, publish }, on } = z.object({
       }),
     }),
   }),
-  env: z.object({ PUBLISH_PACKAGE: z.string() }),
   jobs: z.object({
+    release_please: z.object({
+      'with': z.object({ 'config-file': z.string(), 'manifest-file': z.string() }),
+    }),
     pack: z.object({ steps, 'if': z.string() }),
     publish: z.object({ steps }),
   }),
 }).parse(yaml.load(readFileSync(new URL('../.github/workflows/release-please.yml', import.meta.url), 'utf8')));
 
-test('only an explicit dispatch can select the adapter', () => {
+/**
+ * @param {string} path
+ * @returns {Record<string, unknown>}
+ */
+function readJson (path) {
+  return z.record(z.string(), z.unknown()).parse(JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')));
+}
+
+test('Release Please tracks only the root while the Liggare workspace is private', () => {
+  const config = readJson(bot.with['config-file']);
+  const manifest = readJson(bot.with['manifest-file']);
+  assert.deepEqual(Object.keys(manifest), ['.']);
+  const packages = z.record(z.string(), z.object({ 'exclude-paths': z.array(z.string()) })).parse(config['packages']);
+  assert.deepEqual(Object.keys(packages), ['.']);
+  assert.ok(packages['.']?.['exclude-paths'].includes('packages/diarie-liggare'));
+  // The grouped branch has no component for Release Please to match to a single package.
+  assert.notEqual(config['separate-pull-requests'], false);
+  assert.equal(readJson('packages/diarie-liggare/package.json')['private'], true);
+});
+
+test('manual retries can only select diarie', () => {
   const choice = on.workflow_dispatch.inputs['force-release'];
   assert.equal(choice.default, 'none');
-  assert.deepEqual(choice.options, ['none', 'diarie', 'diarie-liggare']);
-  assert.ok(env.PUBLISH_PACKAGE.includes("inputs.force-release == 'diarie-liggare' && 'diarie-liggare' || 'diarie'"));
+  assert.deepEqual(choice.options, ['none', 'diarie']);
   assert.ok(pack.if.includes("needs.release_please.outputs.releaseCreated == 'true'"));
+  assert.ok(pack.if.includes("inputs.force-release == 'diarie'"));
+  assert.ok(!pack.if.includes('diarie-liggare'));
 });
 
 test('the job that may publish runs nothing else', () => {
@@ -48,7 +71,7 @@ test('the job that may publish runs nothing else', () => {
 
 /**
  * @param {TestContext} t
- * @returns {{ dir: string, tarballs: string, run: (script: string | undefined, name: string, cwd: string, version?: string, current?: string) => RunResult }}
+ * @returns {{ dir: string, tarballs: string, run: (script: string | undefined, cwd: string, version?: string, packedName?: string) => RunResult }}
  */
 function releaseFixture (t) {
   const dir = mkdtempSync(join(tmpdir(), 'diarie-release-'));
@@ -61,14 +84,13 @@ function releaseFixture (t) {
     echo "$@" >> "$LOG"
     case "$1" in
       pack)
-        case "$2" in --workspace=diarie-liggare) name=diarie-liggare;; *) name=diarie;; esac
+        name="$PACKED_NAME"
         mkdir -p package
         printf '{"name":"%s","version":"1.0.0"}' "$name" > package/package.json
         tar -czf "tarballs/$name-1.0.0.tgz" package ;;
       view)
-        case "$2" in diarie-liggare) answer="$CURRENT";; *) answer="$VERSION";; esac
-        if [ "$answer" = has ]; then echo '"1.0.0"'
-        else printf '{"error":{"code": "%s"}}' "$answer"; exit 1; fi ;;
+        if [ "$VERSION" = has ]; then echo '"1.0.0"'
+        else printf '{"error":{"code": "%s"}}' "$VERSION"; exit 1; fi ;;
       publish) exit 0 ;;
       *) exit 1 ;;
     esac
@@ -77,20 +99,19 @@ function releaseFixture (t) {
 
   /**
    * @param {string | undefined} script
-   * @param {string} name
    * @param {string} cwd
    * @param {string} [version]
-   * @param {string} [current]
+   * @param {string} [packedName]
    * @returns {RunResult}
    */
-  function run (script, name, cwd, version = 'E404', current = 'has') {
+  function run (script, cwd, version = 'E404', packedName = 'diarie') {
     assert.ok(script);
     rmSync(log, { force: true });
     const result = spawnSync('bash', ['--noprofile', '--norc', '-eo', 'pipefail', '-c', script], {
       cwd,
       encoding: 'utf8',
       env: {
-        ...process.env, CURRENT: current, LOG: log, PATH: `${bin}${delimiter}${process.env['PATH']}`, PUBLISH_PACKAGE: name, VERSION: version,
+        ...process.env, LOG: log, PATH: `${bin}${delimiter}${process.env['PATH']}`, PACKED_NAME: packedName, VERSION: version,
       },
     });
     const calls = existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n') : [];
@@ -103,46 +124,36 @@ function releaseFixture (t) {
 const packScript = pack.steps.find(({ run }) => run?.includes('npm pack'))?.run;
 const publishScript = publish.steps.at(-1)?.run;
 
-for (const name of ['diarie', 'diarie-liggare']) {
-  test(`pack, query and publish only ${name}`, t => {
-    const { dir, run, tarballs } = releaseFixture(t);
-    const packed = run(packScript, name, dir);
-    assert.equal(packed.status, 0, packed.stderr);
-    const adapter = name === 'diarie-liggare';
-    assert.deepEqual(packed.calls, [`pack ${adapter ? '--workspace=diarie-liggare ' : ''}--pack-destination tarballs`]);
+test('pack, query and publish only diarie', t => {
+  const { dir, run, tarballs } = releaseFixture(t);
+  const packed = run(packScript, dir);
+  assert.equal(packed.status, 0, packed.stderr);
+  assert.deepEqual(packed.calls, ['pack --pack-destination tarballs']);
 
-    const query = `view ${name}@1.0.0 version --json`;
-    const bootstrap = 'view diarie-liggare version --json';
-    const command = `publish ./${name}-1.0.0.tgz --provenance --access public`;
-    const missing = run(publishScript, name, tarballs);
-    assert.equal(missing.status, 0, missing.stderr);
-    assert.deepEqual(missing.calls, adapter ? [query, bootstrap, command] : [query, command]);
+  const query = 'view diarie@1.0.0 version --json';
+  const command = 'publish ./diarie-1.0.0.tgz --provenance --access public';
+  const missing = run(publishScript, tarballs);
+  assert.equal(missing.status, 0, missing.stderr);
+  assert.deepEqual(missing.calls, [query, command]);
 
-    const existing = run(publishScript, name, tarballs, 'has');
-    assert.equal(existing.status, 0, existing.stderr);
-    assert.deepEqual(existing.calls, [query]);
+  const existing = run(publishScript, tarballs, 'has');
+  assert.equal(existing.status, 0, existing.stderr);
+  assert.deepEqual(existing.calls, [query]);
 
-    const offline = run(publishScript, name, tarballs, 'ECONNREFUSED');
-    assert.equal(offline.status, 1);
-    assert.deepEqual(offline.calls, [query]);
-
-    if (adapter) {
-      const first = run(publishScript, name, tarballs, 'E404', 'E404');
-      assert.equal(first.status, 1);
-      assert.deepEqual(first.calls, [query, bootstrap]);
-    }
-  });
-}
+  const offline = run(publishScript, tarballs, 'ECONNREFUSED');
+  assert.equal(offline.status, 1);
+  assert.deepEqual(offline.calls, [query]);
+});
 
 test('mismatched and extra tarballs stop before any registry access', t => {
   const { dir, run, tarballs } = releaseFixture(t);
-  assert.equal(run(packScript, 'diarie-liggare', dir).status, 0);
-  const wrong = run(publishScript, 'diarie', tarballs);
+  assert.equal(run(packScript, dir, undefined, 'diarie-liggare').status, 0);
+  const wrong = run(publishScript, tarballs);
   assert.equal(wrong.status, 1);
   assert.deepEqual(wrong.calls, []);
 
   writeFileSync(join(tarballs, 'diarie-1.0.0.tgz'), '');
-  const extra = run(publishScript, 'diarie-liggare', tarballs);
+  const extra = run(publishScript, tarballs);
   assert.equal(extra.status, 1);
   assert.deepEqual(extra.calls, []);
 });

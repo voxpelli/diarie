@@ -1,11 +1,9 @@
 # Diarie Liggare extension
 
-Show the FIXMEs and TODOs in your code alongside Diarie readiness results. Install this package next to
-`diarie`:
-
-```sh
-npm install --save-dev diarie diarie-liggare
-```
+Show the FIXMEs and TODOs in your code alongside Diarie readiness results.
+This extension is unpublished. Follow the
+[local package preview](https://github.com/voxpelli/diarie/blob/main/CONTRIBUTING.md#try-the-packages-before-release)
+to install it alongside `diarie` from a checkout.
 
 Then install
 [`liggare-mcp`](https://github.com/voxpelli/liggare-mcp) on PATH and populate a
