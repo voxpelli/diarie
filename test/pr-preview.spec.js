@@ -6,12 +6,14 @@ import {
   mkdirSync, mkdtempSync, rmSync, writeFileSync,
 } from 'node:fs';
 import { fromHtml } from 'hast-util-from-html';
+import { toString } from 'mdast-util-to-string';
 import { visit } from 'unist-util-visit';
 
 import { compare } from '../lib/diff/compare.js';
 import { render } from '../lib/diff/html.js';
 import { comparisonData } from '../lib/diff/report.js';
 import { renderText } from '../lib/diff/text.js';
+import { parseMarkdown } from '../lib/utils/markdown.js';
 
 /** @import { TestContext } from 'node:test' */
 
@@ -44,8 +46,14 @@ test('a large comparison starts at the outcome level and has a separate title in
     'ROADMAP.md': '# Plan\n' + '- [ ] Repeat\n'.repeat(9),
     [file]: 'tasks: [{ id: A, type: task, title: Review, status: pending }]',
   });
-  const html = render(await compare(base, head), refs);
+  const report = await compare(base, head);
+  const html = render(report, refs);
   assert.match(html, /<h1>1 task · 9 roadmap items<\/h1>/);
+  const tree = parseMarkdown(renderText(report, { markdown: true, refs }));
+  visit(tree, 'html', node => assert.fail(`Unexpected raw HTML: ${node.value}`));
+  const headings = tree.children.filter(node => node.type === 'heading');
+  assert.deepEqual(headings.map(node => node.depth), [1, 2, 3, 2, ...Array.from({ length: 9 }, () => 3)]);
+  assert.equal(headings.filter(node => toString(node) === 'Repeat').length, 9);
   const nav = html.slice(html.indexOf('<nav '), html.indexOf('</nav>'));
   assert.match(nav, /<details><summary>Jump to a change<\/summary>/);
   assert.equal(nav.match(/Repeat/g)?.length, 9);
@@ -147,7 +155,7 @@ test('a prerequisite can change readiness without edits to the dependent task', 
   assert.match(html, /blocked → ready.*dir="auto">Review<\/span>/s);
   assert.ok(html.includes(`/blob/${refs.head}/${file}`));
   const markdown = renderText(report, { markdown: true, refs });
-  assert.match(markdown, /## 1 task became ready\n\n<details><summary><strong>Ship<\/strong> · blocked → ready/);
+  assert.match(markdown, /## 1 task became ready\n\n### Ship\n\n`demo\/B` · blocked → ready/);
   assert.match(markdown, /Dependency `demo\/A` was completed/);
   assert.ok(markdown.includes(`/blob/${refs.base}/${file}`));
   assert.ok(markdown.includes(`/blob/${refs.head}/${file}`));
@@ -287,8 +295,8 @@ test('a broken link or unreadable task store cannot masquerade as removed work',
   }
 });
 
-test('Markdown disclosures and terminal lines keep project strings as text', () => {
-  const roadmap = ['</summary><script>', 'Check\n- fake task'].map(title => ({
+test('Markdown headings and terminal lines keep project strings as text', () => {
+  const roadmap = ['</summary><script>', 'Check\n- fake task', 'Release #'].map(title => ({
     after: {
       title,
       context: '',
@@ -299,9 +307,10 @@ test('Markdown disclosures and terminal lines keep project strings as text', () 
   }));
   const report = { tasks: [], problems: [], roadmap };
   const markdown = renderText(report, { markdown: true });
-  assert.equal(markdown.match(/<\/summary>/g)?.length, 2);
-  assert.ok(markdown.includes('&lt;script&gt;'));
-  assert.ok(!markdown.includes('[click]('));
+  const tree = parseMarkdown(markdown);
+  visit(tree, ['html', 'link'], node => assert.fail(`Unexpected ${node.type} in project text`));
+  const headings = tree.children.filter(node => node.type === 'heading' && node.depth === 2);
+  assert.deepEqual(headings.map(node => toString(node)), ['</summary><script>', 'Check - fake task', 'Release #']);
   for (const text of [markdown, renderText(report, { details: true })]) {
     assert.ok(!text.includes('\u001B[31mred'));
     assert.ok(!text.includes('\n- fake task'));
@@ -382,7 +391,10 @@ test('linking and unlinking an existing roadmap differs from editing its content
   assert.deepEqual(lost.roadmap.map(change => change.before?.unlinked), [source, source]);
   assert.deepEqual(gained.roadmap.map(change => change.after?.unlinked), [source, source]);
   assert.deepEqual(removed.roadmap.map(change => change.before?.unlinked), [undefined, undefined]);
-  assert.match(renderText(lost, { markdown: true }), /No longer linked.*2 items left the comparison\. This does not establish deletion or completion\./s);
+  const markdown = renderText(lost, { markdown: true });
+  assert.match(markdown, /## No longer linked · `sub\/child\/ROADMAP.md`.*2 items left the comparison\. This does not establish deletion or completion\./s);
+  assert.match(markdown, /^### Check$/m);
+  assert.match(markdown, /^### Ship$/m);
   assert.match(renderText(gained, { summary: true }), /1 newly linked/);
   const data = comparisonData(lost, refs);
   assert.ok('summary' in data);

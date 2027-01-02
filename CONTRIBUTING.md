@@ -54,7 +54,10 @@ in your account’s feature preview. The **Diarie preview** workflow also saves
 The run summary links to it.
 Use the download for forks, Dependabot or reports too large to embed.
 
-The report follows your system theme. Use the sun or moon in the header
+The Markdown report uses headings and lists throughout. You can scan the
+source directly or use your editor’s outline to jump to a change.
+
+The HTML report follows your system theme. Use the sun or moon in the header
 to switch this view to light or dark. The monitor restores the system
 setting. Printing always uses a light background.
 

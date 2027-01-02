@@ -496,8 +496,9 @@ diarie diff ../base ../head --json
 ```
 
 Start with `--summary` for counts by outcome or `--details` for changed
-fields and sources. The standalone HTML and GitHub Markdown reports let
-you expand individual changes.
+fields and sources. The standalone HTML report lets you expand individual
+changes. Markdown uses native headings and lists so you can read the
+report as plain text or navigate by heading in an editor.
 
 Both directories use the same built-in Diarium and linked roadmap readers
 with project configuration disabled. If either read is incomplete, `diff`
