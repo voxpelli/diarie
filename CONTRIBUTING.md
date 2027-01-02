@@ -82,21 +82,14 @@ directory holds the tarballs and the installed project. Nothing is published.
 
 ## Publish a package
 
-[Release Please](.github/workflows/release-please.yml) tracks both versions.
-A new root release on `main` publishes only `diarie` to npm. An extension
-release can have a GitHub tag before it is on npm.
+[Release Please](.github/workflows/release-please.yml) releases only `diarie`.
+A new release on `main` publishes it to npm. To retry, run **Release Please**
+on `main` in GitHub Actions with `force-release` set to `diarie`. This skips
+the bot and uses the version on `main`. An existing npm version is left alone.
+The default choice, `none`, runs normal release automation.
 
-For the first `diarie-liggare` release, wait until Liggare is available and
-a published `diarie` satisfies the extension's peer dependency. Publish the
-tested extension tarball by hand, then configure its npm trusted publisher
-for `voxpelli/diarie`, workflow `release-please.yml`, environment `npm`.
-
-For subsequent extension releases or a retry, run **Release Please** on
-`main` in GitHub Actions. The `force-release` choice selects one package.
-
-* `none` runs normal Release Please automation.
-* `diarie` publishes the root package only.
-* `diarie-liggare` publishes the extension only.
-
-Selecting a package uses its current version on `main` and skips the release
-bot. An existing version on npm is left alone.
+Keep `diarie-liggare` private until Liggare is available and a published
+`diarie` satisfies the extension's peer dependency. The
+[local preview](#try-the-packages-before-release) works without a GitHub
+release or an npm publication. Track the first release in Diarium task
+`diarie-lpb`.

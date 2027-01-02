@@ -8,20 +8,16 @@ on:
   workflow_dispatch:
     inputs:
       force-release:
-        description: 'Publish one package from main (none follows normal Release Please automation)'
+        description: 'Publish diarie from main (none follows normal Release Please automation)'
         required: true
         type: choice
         default: none
         options:
           - none
           - diarie
-          - diarie-liggare
 
 permissions:
   contents: read
-
-env:
-  PUBLISH_PACKAGE: ${{ inputs.force-release == 'diarie-liggare' && 'diarie-liggare' || 'diarie' }}
 
 jobs:
   release_please:
@@ -37,11 +33,10 @@ jobs:
   pack:
     name: Pack
     needs: release_please
-    # The bot reports root releases only. An explicit package skips the bot.
     if: >-
       !cancelled() && github.ref == 'refs/heads/main' &&
       ((needs.release_please.result == 'success' && needs.release_please.outputs.releaseCreated == 'true') ||
-       inputs.force-release == 'diarie' || inputs.force-release == 'diarie-liggare')
+       inputs.force-release == 'diarie')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -55,11 +50,7 @@ jobs:
       # Not --ignore-scripts here: packing builds the type declarations.
       - run: |
           mkdir tarballs
-          case "$PUBLISH_PACKAGE" in
-            diarie) npm pack --pack-destination tarballs ;;
-            diarie-liggare) npm pack --workspace=diarie-liggare --pack-destination tarballs ;;
-            *) exit 1 ;;
-          esac
+          npm pack --pack-destination tarballs
       - uses: actions/upload-artifact@v4
         with:
           name: tarballs
@@ -84,29 +75,22 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: tarballs
-      - name: Publish the selected package if its version is missing
+      - name: Publish diarie if its version is missing
         shell: bash
         run: |
           set -- ./*.tgz
           if [[ $# != 1 || ! -f "$1" ]]; then
-            echo "Expected exactly one tarball for $PUBLISH_PACKAGE" >&2
+            echo "Expected exactly one tarball for diarie" >&2
             exit 1
           fi
           spec="$(tar -xzOf "$1" package/package.json | node -p 'const p = JSON.parse(require("fs").readFileSync(0)); `${p.name}@${p.version}`')"
-          if [[ "$spec" != "$PUBLISH_PACKAGE@"* ]]; then
-            echo "Expected $PUBLISH_PACKAGE, got $spec" >&2
+          if [[ "$spec" != "diarie@"* ]]; then
+            echo "Expected diarie, got $spec" >&2
             exit 1
           fi
           if found="$(npm view "$spec" version --json 2>/dev/null)" && [ -n "$found" ]; then
             echo "$spec is already published"
           elif [[ "$found" == *'"code": "E404"'* ]]; then
-            # Trusted publishing requires an existing package. Its first release is manual.
-            if [[ "$PUBLISH_PACKAGE" == diarie-liggare ]]; then
-              if ! current="$(npm view diarie-liggare version --json)" || [[ -z "$current" ]]; then
-                echo "Cannot confirm an existing diarie-liggare release. Its first publish is manual." >&2
-                exit 1
-              fi
-            fi
             npm publish "$1" --provenance --access public
           else
             echo "Cannot ask npm about $spec: $found" >&2

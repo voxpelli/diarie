@@ -2,12 +2,6 @@
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/v16.12.0/schemas/config.json",
   "release-type": "node",
   "include-component-in-tag": false,
-  "plugins": [
-    {
-      "type": "node-workspace",
-      "updatePeerDependencies": true
-    }
-  ],
   "bump-minor-pre-major": true,
   "changelog-sections": [
     { "type": "feat", "section": "🌟 Features", "hidden": false },
@@ -23,10 +17,8 @@
     { "type": "ci", "section": "🤖 Automation", "hidden": true }
   ],
   "packages": {
-    ".": {},
-    "packages/diarie-liggare": {
-      "component": "diarie-liggare",
-      "include-component-in-tag": true
+    ".": {
+      "exclude-paths": ["packages/diarie-liggare"]
     }
   }
 }

@@ -2225,7 +2225,7 @@ tasks:
       to the `fix:*` script set.
     updated: '2026-08-12'
   - id: diarie-lpb
-    title: Publish `diarie-liggare` to npm by hand once, then set up its trusted publisher
+    title: Enable the first GitHub and npm release of `diarie-liggare`
     status: pending
     type: task
     priority: high
@@ -2233,7 +2233,9 @@ tasks:
       - chore
     acceptance_criteria:
       - "npm can only attach a trusted publisher to a package that exists, and `npm view diarie-liggare` was a 404 on 2026-12-29. The release workflow cannot make the first publish"
-      - "Once Liggare and a compatible diarie are available, publish the tested extension tarball and configure its trusted publisher for release-please.yml and the npm environment"
-      - "Verify the README installation commands and remove the preview notice after publication"
-      - "For the next extension version, verify that selecting diarie-liggare in force-release publishes only the extension with provenance"
-    updated: '2026-12-30'
+      - "Wait for Liggare and a published diarie satisfying the extension peer dependency before removing private from the workspace package."
+      - "Restore the extension in the Release Please config and manifest, remove its root exclusion and verify the first component tag and changelog against actual release history."
+      - "Publish the tested extension tarball by hand once, then configure its npm trusted publisher for voxpelli/diarie, workflow release-please.yml, environment npm."
+      - "Verify the README installation commands and remove the preview notice after publication."
+      - "Restore the explicit extension dispatch and its tests. Verify it publishes only the extension with provenance and automatic publication still selects only diarie."
+    updated: '2027-01-02'
