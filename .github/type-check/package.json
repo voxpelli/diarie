@@ -1,0 +1,6 @@
+{
+  "name": "diarie-type-check",
+  "private": true,
+  "description": "Install each CI compiler separately from the TypeScript API used by Diarie’s package tests.",
+  "type": "module"
+}

@@ -19,5 +19,9 @@ jobs:
   type-check:
     uses: voxpelli/ghatemplates/.github/workflows/type-check.yml@main
     with:
+      # Install the matrix CLI separately. The package tests import the
+      # compiler API from our devDependency, which TypeScript 7 replaced.
+      ts-working-directory: .github/type-check
+      ts-projects: ../..
       ts-versions: ${{ github.event.schedule && 'next' || '5.9,next' }}
-      ts-libs: 'es2024;esnext'
+      ts-libs: 'es2024,dom,dom.iterable;esnext,dom,dom.iterable'
