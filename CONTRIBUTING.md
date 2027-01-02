@@ -61,6 +61,10 @@ On wider screens, use the change index to jump between items. Choose
 **Split** to compare values side by side or **Unified** to read them in
 sequence. Narrow screens stack the two versions automatically.
 
+When a task becomes ready, the report names completed dependencies and
+child tasks if they still belong to the task and explain the transition.
+If a relationship disappeared, compare the two lists instead.
+
 The report compares the merge base with the exact head commit. Both reads
 use the same built-in readers with project configuration disabled. A task
 can become ready when another task changes. Follow a blocking task’s ID to

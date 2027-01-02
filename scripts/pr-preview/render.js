@@ -35,6 +35,8 @@ const icons = {
   link: 'M7 13l6-6m-5 1-4 4a3 3 0 0 0 4 4l3-3m1-1 4-4a3 3 0 0 0-4-4L9 7',
   external: 'M6 14 15 5M6 5h9v9',
   branch: 'M4 3v7a3 3 0 0 0 3 3h9m-4-4 4 4-4 4',
+  unlocked: 'M6 9V6a4 4 0 0 1 7.9-1M5 9h10a1.5 1.5 0 0 1 1.5 1.5v6A1.5 1.5 0 0 1 15 18H5a1.5 1.5 0 0 1-1.5-1.5v-6A1.5 1.5 0 0 1 5 9Zm5 3.5v2',
+  locked: 'M6 9V6a4 4 0 0 1 8 0v3M5 9h10a1.5 1.5 0 0 1 1.5 1.5v6A1.5 1.5 0 0 1 15 18H5a1.5 1.5 0 0 1-1.5-1.5v-6A1.5 1.5 0 0 1 5 9Zm5 3.5v2',
 };
 
 /**
@@ -115,7 +117,7 @@ function show (value, related, format = false) {
 }
 
 const labels = new Map([
-  ['blockers', 'Blocking prerequisites'], ['children', 'Blocking children'],
+  ['blockers', 'Dependencies blocking this task'], ['children', 'Child tasks blocking this task'],
   ['status', 'Recorded status'], ['deps', 'Dependencies'], ['attention', 'Needs attention'],
   ['issue_refs', 'Issue references'],
 ]);
@@ -159,6 +161,47 @@ function listDiff (before, after, format) {
 }
 
 /**
+ * Explain a readiness transition only when we can account for every blocker.
+ * A removed relationship or missing task is not evidence of completion.
+ *
+ * @param {Entry} before
+ * @param {Entry} after
+ * @param {TaskIndex} tasks
+ * @returns {string}
+ */
+function readinessReason (before, after, tasks) {
+  const ready = before.state === 'blocked' && after.state === 'ready';
+  if (!ready && !(before.state === 'ready' && after.state === 'blocked')) return '';
+  const { attention, blockers, children } = (ready ? before : after).fields;
+  if (attention || !isStringArray(blockers) || !isStringArray(children)) return '';
+  const { deps } = after.fields;
+  const retainedDeps = new Set(isStringArray(deps) ? deps : []);
+  /** @type {string[]} */
+  const reasons = [];
+  for (const [kind, ids] of /** @type {const} */ ([['dependency', blockers], ['child task', children]])) {
+    for (const id of ids) {
+      const task = tasks.get(id);
+      const link = task ? `<a href="#${task.anchor}">${text(id)}</a>` : text(id);
+      if (ready) {
+        const current = task?.change.after;
+        if (current?.fields['status'] !== 'completed') return '';
+        const retained = kind === 'dependency'
+          ? retainedDeps.has(id)
+          : current.fields['parent'] === after.context;
+        if (!retained) return '';
+        reasons.push(`${kind === 'dependency' ? 'Dependency' : 'Child task'} ${link} was completed.`);
+      } else {
+        reasons.push(`Waiting on ${kind} ${link}.`);
+      }
+    }
+  }
+  if (!reasons.length) return '';
+  const title = ready ? 'Why it’s ready' : 'Why it’s blocked';
+  return `<dt class="reason ${ready ? 'clear' : 'waiting'}">${icon(ready ? 'unlocked' : 'locked')}${title}</dt>
+    <dd>${reasons.join('<br>')}</dd>`;
+}
+
+/**
  * @param {Entry} before
  * @param {Entry} after
  * @param {TaskIndex} [tasks]
@@ -166,8 +209,14 @@ function listDiff (before, after, format) {
  */
 function differences (before, after, tasks) {
   const keys = new Set([...Object.keys(before.fields), ...Object.keys(after.fields)]);
+  const reason = tasks && readinessReason(before, after, tasks);
   /** @type {string[]} */
   const fields = [];
+  if (reason) {
+    fields.push(reason);
+    keys.delete('blockers');
+    keys.delete('children');
+  }
   for (const key of keys) {
     const left = before.fields[key];
     const right = after.fields[key];

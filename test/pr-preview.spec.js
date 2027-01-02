@@ -89,7 +89,9 @@ test('a prerequisite can change readiness without edits to the dependent task', 
   assert.ok(html.includes('blocked → ready'));
   assert.ok(html.includes('Recorded status · pending'));
   assert.match(html, /<h1>1 task became ready<\/h1>/);
-  assert.match(html, /<a href="#task-1">demo\/A<\/a> \(now completed\)/);
+  assert.match(html, /Why it’s ready/);
+  assert.match(html, /Dependency <a href="#task-1">demo\/A<\/a> was completed\./);
+  assert.doesNotMatch(html, /Dependencies blocking this task/);
   assert.match(html, /id="task-1"/);
   assert.match(html, /1 task marked completed/);
   assert.ok(html.indexOf('blocked → ready') < html.indexOf('<h2>Review</h2>'));
@@ -104,8 +106,25 @@ test('a child completing does not invent a change to an empty prerequisite list'
 `;
   const report = await compare(plan(t, { [file]: original }), plan(t, { [file]: original.replace('pending, parent', 'completed, parent') }));
   const html = render(report, refs);
-  assert.match(html, /Blocking children/);
-  assert.doesNotMatch(html, /Blocking prerequisites/);
+  assert.match(html, /Child task <a href="#task-2">demo\/B<\/a> was completed\./);
+  assert.doesNotMatch(html, /Dependencies blocking this task/);
+});
+
+test('a removed dependency is never given credit for making the task ready', async t => {
+  const file = '.diarium/tasks/tasks-demo.yml';
+  const original = `tasks:
+  - { id: A, type: task, title: Review, status: pending }
+  - { id: B, type: task, title: Ship, status: pending, deps: [A] }
+`;
+  const base = plan(t, { [file]: original });
+  const detached = original.replace(', deps: [A]', '');
+  for (const updated of [detached, detached.replace('pending', 'completed')]) {
+    const report = await compare(base, plan(t, { [file]: updated }));
+    const html = render(report, refs);
+    assert.match(html, /blocked → ready/);
+    assert.match(html, /Dependencies blocking this task/);
+    assert.doesNotMatch(html, /Why it’s ready/);
+  }
 });
 
 test('a regression leads the report even when another task becomes ready', async t => {
@@ -117,6 +136,8 @@ test('a regression leads the report even when another task becomes ready', async
   const updated = original.replace('pending, deps: [A]', 'pending').replace('pending', 'pending, deps: [B]');
   const html = render(await compare(plan(t, { [file]: original }), plan(t, { [file]: updated })), refs);
   assert.match(html, /<h1>1 task became blocked<\/h1>/);
+  assert.match(html, /Why it’s blocked/);
+  assert.match(html, /Waiting on dependency <a href="#task-2">demo\/B<\/a>\./);
   assert.match(html, /href="#group-2">1 task became ready/);
 });
 
