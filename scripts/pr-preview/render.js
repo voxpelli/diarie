@@ -52,6 +52,10 @@ const layout = `<fieldset class="layout" aria-label="Comparison layout">
 </fieldset>`;
 
 const icons = {
+  chevron: 'm7 4 6 6-6 6',
+  completed: 'M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0M6 10l3 3 5-6',
+  attention: 'M10 2 1 18h18L10 2Zm0 6v3m0 3v.2',
+  tasks: 'M3 5l1 1 2-3m3 2h8M3 10l1 1 2-3m3 2h8M3 15l1 1 2-3m3 2h8',
   file: 'M12 2H5v16h11V6l-4-4Zm0 0v5h4M8 11h5m-5 3h4',
   repo: 'M4 16V4a2 2 0 0 1 2-2h10v13H6a1.5 1.5 0 0 0 0 3h1m8-3v3h1M7 5v6',
   compare: 'M5 6v8a2 2 0 1 0 0 4 2 2 0 0 0 0-4M2 8l3-3 3 3m7 6V6a2 2 0 1 0 0-4 2 2 0 0 0 0 4m-3 6 3 3 3-3',
@@ -67,7 +71,7 @@ const icons = {
  * @returns {string}
  */
 function icon (name) {
-  return `<svg aria-hidden="true" class="icon" viewBox="0 0 20 20"><path d="${icons[name]}"/></svg>`;
+  return `<svg aria-hidden="true" class="icon icon-${name}" viewBox="0 0 20 20"><path d="${icons[name]}"/></svg>`;
 }
 
 /**
@@ -292,16 +296,14 @@ function differences (before, after, tasks) {
 
 /**
  * @param {Entry} item
- * @param {boolean} task
  * @returns {string}
  */
-function contents (item, task) {
+function contents (item) {
   const fields = Object.entries(item.fields)
     .filter(([, value]) => value !== undefined && value !== false && !(isStringArray(value) && !value.length))
     .map(([key, value]) => `<dt>${key === 'links' ? icon('link') : ''}${label(key)}</dt><dd>${show(value, undefined, key === 'description' || key === 'acceptance_criteria')}</dd>`);
   if (!fields.length) return '';
-  const list = `<dl>${fields.join('')}</dl>`;
-  return task ? `<details><summary>Task details</summary>${list}</details>` : list;
+  return `<dl>${fields.join('')}</dl>`;
 }
 
 /**
@@ -322,10 +324,10 @@ function indicator ({ after, before }) {
  * @param {Change} change
  * @param {Revisions} refs
  * @param {TaskIndex} [tasks]
- * @param {string} [anchor]
+ * @param {{anchor:string, heading:'h2'|'h3'}} [fold] For a row in a multi-change report.
  * @returns {string}
  */
-function row (change, refs, tasks, anchor) {
+function row (change, refs, tasks, fold) {
   const { after, before } = change;
   const item = after ?? before;
   if (!item) return '';
@@ -342,20 +344,36 @@ function row (change, refs, tasks, anchor) {
   const context = tasks ? `<code>${text(item.context)}</code>` : text(item.context);
   const trail = item.headings?.map((heading, i) => `<li>${i ? icon('branch') : ''}${text(heading)}</li>`).join('');
   const previous = before && before.title !== item.title ? `<p>Previous title · ${prose(before.title)}</p>` : '';
-  const details = before && after ? differences(before, after, tasks) : contents(item, Boolean(tasks));
+  const details = before && after ? differences(before, after, tasks) : contents(item);
   const warning = !after && !item.unlinked
     ? `<p>${tasks ? 'This ID is absent at the head.' : 'The item may have moved or been rewritten.'} Removal does not establish completion.</p>`
     : '';
+  const file = sources(change, refs);
+  const statusLabel = `<strong><i class="status ${indicator(change)}" aria-hidden="true"></i>${state}</strong>`;
+  const path = trail ? `<div class="trail"><small>Roadmap section</small><ol>${trail}</ol></div>` : '';
+  const type = tasks ? 'task' : 'roadmap';
+  if (fold) {
+    const { anchor, heading } = fold;
+    const location = tasks ? context : `<code>${text(item.at.file)}${item.at.line ? `:${item.at.line}` : ''}</code>`;
+    const count = tasks?.get(item.context)?.unblocked.size;
+    const impact = count ? `<span class="impact">${icon('unlocked')}Helped unblock ${total(count, 'task')}</span>` : '';
+    // A fragment inside the disclosure makes the browser reveal both folds,
+    // including when the link comes from a different task's readiness reason.
+    return `<article class="${type}"><details class="change">
+      <summary><${heading}>${icon('chevron')}<span id="${anchor}-title" dir="auto">${prose(item.title)}</span>${statusLabel}<small>${location}${impact}</small></${heading}></summary>
+      <div class="evidence" id="${anchor}" role="group" aria-labelledby="${anchor}-title" tabindex="-1">${recorded ? `<div class="record">${recorded}</div>` : ''}
+        ${!tasks && context ? `<p>${context}</p>` : ''}${path}${previous}${warning}${file}${details}</div>
+    </details></article>`;
+  }
   const heading = item.unlinked ? 'h3' : 'h2';
   const sign = item.unlinked || (before && after) ? '' : (after ? '+' : '−');
   const gutter = !tasks && sign ? `<span class="gutter" aria-hidden="true">${item.at.line ?? ''} <b>${sign}</b></span>` : '';
-  const file = sources(change, refs);
-  return `<article class="${tasks ? 'task' : 'roadmap'}"${anchor ? ` id="${anchor}"` : ''}>
-    <div class="record"><strong><i class="status ${indicator(change)}" aria-hidden="true"></i>${state}</strong>
+  return `<article class="${type}">
+    <div class="record">${statusLabel}
       ${context ? `<span>${context}</span>` : ''}${recorded}
-      ${trail ? `<div class="trail"><small>Roadmap section</small><ol>${trail}</ol></div>` : ''}</div>
+      ${path}</div>
     <div class="content">${tasks ? '' : file}
-      <div class="entry" data-sign="${sign}">${gutter}<${heading}>${prose(item.title)}</${heading}></div>
+      <div class="entry" data-sign="${sign}">${gutter}<${heading} dir="auto">${prose(item.title)}</${heading}></div>
       ${previous}${warning}${tasks ? file : ''}${details}</div></article>`;
 }
 
@@ -391,86 +409,107 @@ function review ({ problems, roadmap, tasks }, refs) {
     if (before.state === after.state) return after.state === 'blocked' ? 'still blocked' : 'other';
     return after.state;
   });
-  /** @type {{ title:string, body:string, links:string }[]} */
+  const ordinary = roadmap.filter(change => !(change.before ?? change.after)?.unlinked);
+  const scope = roadmap.filter(change => (change.before ?? change.after)?.unlinked);
+  const paths = Map.groupBy(scope, ({ after, before }) => (after ?? before)?.at.file);
+  const entries = tasks.length + ordinary.length + paths.size;
+  const compact = entries > 8;
+  let roadmapNumber = 0;
+  /** @type {{ title:string, symbol:keyof typeof icons, body:string, links:string, note:string }[]} */
   const parts = [];
   /**
    * @param {string} title
+   * @param {keyof typeof icons} symbol
    * @param {Change[]} items
    * @param {TaskIndex} [lookup]
    */
-  function group (title, items, lookup) {
+  function group (title, symbol, items, lookup) {
     /** @type {string[]} */
     const links = [];
     const titles = Map.groupBy(items, item => (item.after ?? item.before)?.title);
-    const body = items.map((item, i) => {
+    const body = items.map(item => {
       const entry = item.after ?? item.before;
       if (!entry) return '';
-      const anchor = lookup?.get(entry.context)?.anchor ?? `item-${i + 1}`;
+      if (entries === 1) return row(item, refs, lookup);
+      const anchor = lookup?.get(entry.context)?.anchor ?? `item-${++roadmapNumber}`;
       const location = lookup ? entry.context : `${entry.at.file}${entry.at.line ? `:${entry.at.line}` : ''}`;
       const hint = titles.get(entry.title)?.length === 1 ? '' : `<code class="hint">${text(location)}</code> `;
-      links.push(`<a href="#${anchor}"><i class="status ${indicator(item)}" aria-hidden="true"></i><span>${hint}${prose(entry.title)}</span></a>`);
-      return row(item, refs, lookup, anchor);
+      links.push(`<a href="#${anchor}"><i class="status ${indicator(item)}" aria-hidden="true"></i><span>${hint}<bdi>${prose(entry.title)}</bdi></span></a>`);
+      return row(item, refs, lookup, { anchor, heading: entries === items.length ? 'h2' : 'h3' });
     }).join('');
-    parts.push({ body, title, links: links.join('') });
+    const actions = Map.groupBy(items, ({ after, before }) => before ? (after ? 'revised' : 'removed') : 'added');
+    const note = symbol === 'file' || (items.length > 1 && symbol === 'tasks')
+      ? [...actions].map(([action, changes]) => `${changes.length} ${action}`).join(' · ')
+      : '';
+    parts.push({ body, title, symbol, links: links.join(''), note });
   }
   const transitions = /** @type {const} */ ([
-    ['needs attention', 'now requiring attention'], ['blocked', 'became blocked'],
-    ['ready', 'became ready'], ['completed', 'marked completed'], ['still blocked', 'still blocked'],
+    ['needs attention', 'now requiring attention', 'attention'], ['blocked', 'became blocked', 'locked'],
+    ['ready', 'became ready', 'unlocked'], ['completed', 'marked completed', 'completed'], ['still blocked', 'still blocked', 'locked'],
   ]);
-  for (const [state, phrase] of transitions) {
+  for (const [state, phrase, symbol] of transitions) {
     const items = groups.get(state);
     if (!items) continue;
     groups.delete(state);
-    group(`${total(items.length, 'task')} ${phrase}`, items, index);
+    group(`${total(items.length, 'task')} ${phrase}`, symbol, items, index);
   }
-  const ordinary = roadmap.filter(change => !(change.before ?? change.after)?.unlinked);
+  // File names are project input. Only use escaped paths in the headings and index.
+  const files = Map.groupBy(ordinary, item => (item.after ?? item.before)?.at.file ?? '');
+  const byFile = compact && files.size > 1;
   for (const { items, lookup, name } of [
     { items: [...groups.values()].flat(), name: 'task', lookup: index },
-    { items: ordinary, name: 'roadmap item', lookup: undefined },
+    { items: byFile ? [] : ordinary, name: 'roadmap item', lookup: undefined },
   ]) {
     if (!items.length) continue;
     const first = items[0];
     const action = first?.before ? (first.after ? 'revised' : 'removed from plan') : 'added';
-    group(`${total(items.length, name)} ${items.length === 1 ? action : 'changed'}`, items, lookup);
+    group(`${total(items.length, name)} ${items.length === 1 ? action : 'changed'}`, lookup ? 'tasks' : 'file', items, lookup);
   }
-  const scope = roadmap.filter(change => (change.before ?? change.after)?.unlinked);
-  const paths = Map.groupBy(scope, ({ after, before }) => (after ?? before)?.at.file);
+  if (byFile) {
+    for (const [file, items] of files) group(`<code>${text(file)}</code>`, 'file', items);
+  }
   if (paths.size) {
-    const coverage = [...paths.values()].map(entries => coverageChange(entries, refs)).join('');
-    parts.push({ title: `${total(paths.size, 'linked path')} changed`, body: coverage, links: '' });
+    const coverage = [...paths.values()].map(items => coverageChange(items, refs, entries > paths.size)).join('');
+    const added = [...paths.values()].filter(items => items[0]?.after).length;
+    const note = [added && `${added} newly linked`, paths.size > added && `${paths.size - added} no longer linked`].filter(Boolean).join(' · ');
+    parts.push({ title: `${total(paths.size, 'linked path')} changed`, symbol: 'link', body: coverage, links: '', note });
   }
-  const entries = tasks.length + ordinary.length;
-  const multiple = parts.length > 1 || entries > 1;
-  // Keep the outcome links within a screen even when one group has dozens of entries.
-  const compact = entries > 8;
-  const links = parts.map(({ links, title }, i) => `<div><a href="#group-${i + 1}">${title}</a>${compact ? '' : links}</div>`);
-  const browse = compact
-    ? `<details><summary>Browse by title</summary>${parts.map(part => part.links).join('')}</details>`
-    : '';
   const counts = [
     tasks.length && total(tasks.length, 'task'),
     ordinary.length && total(ordinary.length, 'roadmap item'),
     paths.size && total(paths.size, 'linked path'),
   ].filter(Boolean);
-  const overview = compact && parts.length > 1;
-  return {
-    title: overview ? counts.join(' · ') : parts[0]?.title ?? 'Plan changes',
-    nav: multiple ? `<nav aria-label="Changes">${links.join('')}${browse}</nav>` : '',
-    body: parts.map(({ body, title }, i) => `<div id="group-${i + 1}" role="group" aria-label="${title}">${overview ? `<p class="chapter">${title}</p>` : ''}${body}</div>`).join(''),
-  };
+  const grouped = parts.length > 1;
+  const title = grouped
+    ? counts.join(' · ') + (counts.length === 1 ? ' changed' : '')
+    : parts[0]?.title ?? 'Plan changes';
+  const links = parts.map((part, i) => `<div>${grouped ? `<a class="outcome" href="#group-${i + 1}">${part.title}</a>` : ''}${part.links}</div>`);
+  const nav = entries > 1 && (grouped || parts[0]?.links)
+    ? `<nav aria-label="Changes"><details><summary>Jump to a change</summary><div class="index">${links.join('')}</div></details></nav>`
+    : '';
+  const body = parts.map((part, i) => {
+    if (!grouped) return part.body;
+    const note = part.note ? `<small>${part.note}</small>` : '';
+    return `<details class="chapter"${compact ? '' : ' open'}>
+      <summary><h2>${icon(part.symbol)}<span id="group-${i + 1}-title">${part.title}</span>${note}${icon('chevron')}</h2></summary>
+      <div id="group-${i + 1}" role="group" aria-labelledby="group-${i + 1}-title" tabindex="-1">${part.body}</div></details>`;
+  }).join('');
+  return { title, nav, body };
 }
 
 /**
  * @param {Change[]} group
  * @param {Revisions} refs
+ * @param {boolean} nested
  * @returns {string}
  */
-function coverageChange (group, refs) {
+function coverageChange (group, refs, nested) {
   const item = group[0]?.after ?? group[0]?.before;
   if (!item?.unlinked) return '';
   const added = Boolean(group[0]?.after);
   const url = refs.repo && `https://github.com/${refs.repo}/blob/${added ? refs.head : refs.base}`;
-  return `<section><h2>${added ? 'Newly linked' : 'No longer linked'} · <code>${text(item.at.file)}</code></h2>
+  const heading = nested ? 'h3' : 'h2';
+  return `<section><${heading}>${added ? 'Newly linked' : 'No longer linked'} · <code>${text(item.at.file)}</code></${heading}>
     <p>${total(group.length, 'item')} ${added ? 'entered' : 'left'} the comparison.
     ${added ? '' : 'This does not establish deletion or completion.'}</p>
     ${source(item.unlinked, added ? 'New link' : 'Previous link', url)}
@@ -497,8 +536,8 @@ export function render (report, refs) {
 ${repo ? `<div class="repo">${icon('repo')}${text(repo)}</div>` : ''}
 <div class="revision">${repo ? `<a href="https://github.com/${repo}/compare/${base}...${head}">${range}</a>` : range}</div>
 ${appearance}</div></header>
-<main><div class="lead"><h1>${title}</h1>${layout}</div>
-<div class="workspace">${nav}<div class="changes">${body}</div></div>
+<main><div class="lead"><h1>${title}</h1>${layout}${nav}</div>
+<div class="changes">${body}</div>
 <footer>Built-in Diarium and linked roadmaps only. Project extensions are off.
 <details><summary>How to read this comparison</summary>
 <p>Tasks match by qualified ID. Search the task file for the part after the slash.

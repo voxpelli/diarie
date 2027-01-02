@@ -36,7 +36,7 @@ test('the offline preview defaults to the system theme and split comparisons wit
   ]);
 });
 
-test('a large comparison keeps every outcome visible before the individual title index', async t => {
+test('a large comparison starts at the outcome level and has a separate title index', async t => {
   const file = '.diarium/tasks/tasks-demo.yml';
   const base = plan(t, { 'ROADMAP.md': '# Plan' });
   const head = plan(t, {
@@ -46,12 +46,35 @@ test('a large comparison keeps every outcome visible before the individual title
   const html = render(await compare(base, head), refs);
   assert.match(html, /<h1>1 task · 9 roadmap items<\/h1>/);
   const nav = html.slice(html.indexOf('<nav '), html.indexOf('</nav>'));
-  const [outcomes, titles] = nav.split('<details>');
-  assert.match(outcomes ?? '', /1 task added.*9 roadmap items changed/);
-  assert.doesNotMatch(outcomes ?? '', /Repeat/);
-  assert.equal(titles?.match(/Repeat/g)?.length, 9);
-  assert.match(titles ?? '', /href="#item-9"/);
+  assert.match(nav, /<details><summary>Jump to a change<\/summary>/);
+  assert.equal(nav.match(/Repeat/g)?.length, 9);
+  assert.match(nav, /href="#item-9"/);
+  const [, first, second] = html.split('<details class="chapter"');
+  assert.match(first ?? '', /^>\s*<summary><h2>.*1 task added/);
+  assert.match(second ?? '', /^>\s*<summary><h2>.*9 roadmap items changed.*9 added/);
+  assert.match(second ?? '', /<details class="change">\s*<summary><h3>.*Repeat.*<\/h3><\/summary>\s*<div class="evidence" id="item-9" role="group" aria-labelledby="item-9-title" tabindex="-1">/);
   assert.equal(html.match(/<article /g)?.length, 10);
+});
+
+test('large roadmap comparisons group by escaped file path and keep targets unique across files', () => {
+  const roadmap = Array.from({ length: 10 }, (_, i) => ({
+    after: {
+      state: 'open',
+      title: 'Review',
+      context: '',
+      fields: {},
+      at: { file: i % 2 ? 'ROADMAP.md' : '<script>/plan.md', line: i + 1 },
+    },
+  }));
+  const html = render({ tasks: [], problems: [], roadmap }, refs);
+  assert.doesNotMatch(html, /<script>/);
+  assert.match(html, /<code>&lt;script&gt;\/plan.md<\/code>/);
+  assert.equal(html.match(/<details class="chapter">/g)?.length, 2);
+  assert.equal(html.match(/<small>5 added<\/small>/g)?.length, 2);
+  for (let i = 1; i <= 10; i++) {
+    assert.ok(html.includes(`href="#item-${i}"`));
+    assert.ok(html.includes(`id="item-${i}" role="group" aria-labelledby="item-${i}-title" tabindex="-1"`));
+  }
 });
 
 test('the index links each change to its own evidence even when titles repeat', async t => {
@@ -61,8 +84,8 @@ test('the index links each change to its own evidence even when titles repeat', 
   assert.match(html, /<li>Plan \/ Tools<\/li>/);
   assert.match(html, /ROADMAP\.md#L2/);
   assert.match(html, /ROADMAP\.md#L3/);
-  assert.match(html, /ROADMAP\.md:2<\/code> Same/);
-  assert.match(html, /ROADMAP\.md:3<\/code> Same/);
+  assert.match(html, /ROADMAP\.md:2<\/code> <bdi>Same/);
+  assert.match(html, /ROADMAP\.md:3<\/code> <bdi>Same/);
   const ids = new Set();
   /** @type {string[]} */
   const links = [];
@@ -74,8 +97,9 @@ test('the index links each change to its own evidence even when titles repeat', 
       ids.add(id);
     }
   });
-  assert.equal(links.length, 3);
-  assert.deepEqual(new Set(links), ids);
+  assert.equal(links.length, 2);
+  assert.match(html, /<details class="change">\s*<summary><h2>/);
+  assert.deepEqual(new Set(links.flatMap(link => [link, `${link}-title`])), ids);
 });
 
 /**
@@ -109,14 +133,17 @@ test('a prerequisite can change readiness without edits to the dependent task', 
   const html = render(report, refs);
   assert.ok(html.includes('blocked → ready'));
   assert.ok(html.includes('Recorded status · pending'));
-  assert.match(html, /<h1>1 task became ready<\/h1>/);
+  assert.match(html, /<h1>2 tasks changed<\/h1>/);
+  assert.match(html, /<summary><h2>.*1 task became ready/);
+  assert.equal(html.match(/<details class="chapter" open>/g)?.length, 2);
+  assert.match(html, /<summary><h3>.*Review.*Helped unblock 1 task.*<\/summary>/);
   assert.match(html, /Why it’s ready/);
   assert.match(html, /Dependency <a href="#task-1">demo\/A<\/a> was completed\./);
   assert.match(html, /Helped unblock 1 task<\/dt>\s*<dd><ul><li><a href="#task-2">demo\/B<\/a>/);
   assert.doesNotMatch(html, /Dependencies blocking this task/);
   assert.match(html, /id="task-1"/);
   assert.match(html, /1 task marked completed/);
-  assert.ok(html.indexOf('blocked → ready') < html.indexOf('<h2>Review</h2>'));
+  assert.match(html, /blocked → ready.*dir="auto">Review<\/span>/s);
   assert.ok(html.includes(`/blob/${refs.head}/${file}`));
 });
 
@@ -162,7 +189,7 @@ test('credit only goes to fully explained transitions, even with one shared comp
   const updated = original.replace('pending', 'completed').replace('[A, D]', '[A]');
   const html = render(await compare(plan(t, { [file]: original }), plan(t, { [file]: updated })), refs);
   assert.match(html, /3 tasks became ready/);
-  const impact = html.split('Helped unblock 2 tasks')[1]?.split('</dd>')[0] ?? '';
+  const impact = html.split('Helped unblock 2 tasks</dt>')[1]?.split('</dd>')[0] ?? '';
   assert.match(impact, /demo\/B/);
   assert.match(impact, /demo\/E/);
   assert.doesNotMatch(impact, /demo\/C/);
@@ -176,7 +203,7 @@ test('a regression leads the report even when another task becomes ready', async
 `;
   const updated = original.replace('pending, deps: [A]', 'pending').replace('pending', 'pending, deps: [B]');
   const html = render(await compare(plan(t, { [file]: original }), plan(t, { [file]: updated })), refs);
-  assert.match(html, /<h1>1 task became blocked<\/h1>/);
+  assert.match(html, /<details class="chapter" open>\s*<summary><h2>.*1 task became blocked/);
   assert.match(html, /Why it’s blocked/);
   assert.match(html, /Waiting on dependency <a href="#task-2">demo\/B<\/a>\./);
   assert.match(html, /href="#group-2">1 task became ready/);
@@ -261,6 +288,7 @@ test('adding or removing a task keeps its details and the correct revision link'
   });
   const added = render(await compare(empty, task), refs);
   const removed = render(await compare(task, empty), refs);
+  assert.doesNotMatch(added, /<nav |<details class="(?:chapter|change)"|<summary>Task details/);
   assert.ok(added.includes('Check the result') && added.includes(`/blob/${refs.head}/${file}`));
   assert.ok(removed.includes('Removed') && removed.includes(`/blob/${refs.base}/${file}`));
   assert.ok(!removed.includes(`/blob/${refs.head}/${file}`));

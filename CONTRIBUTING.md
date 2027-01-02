@@ -57,9 +57,15 @@ The report follows your system theme. Use the sun or moon in the header
 to switch this view to light or dark. The monitor restores the system
 setting. Printing always uses a light background.
 
-On wider screens, use the change index to jump between items. Choose
-**Split** to compare values side by side or **Unified** to read them in
-sequence. Narrow screens stack the two versions automatically.
+Single changes open in full. For larger comparisons, select an outcome
+to fold or unfold its group, then select an item to inspect the evidence.
+You can keep several items open. Larger reports start with groups folded
+and separate roadmap changes by file. **Jump to a change** lists titles
+and opens the selected change even inside a folded group.
+
+On wider screens, choose **Split** to compare values side by side or
+**Unified** to read them in sequence. Narrow screens stack the two
+versions automatically.
 
 When a task becomes ready, the report names completed dependencies and
 child tasks if they still belong to the task and explain the transition.
